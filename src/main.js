@@ -90,8 +90,24 @@ function ball(g, x, y, z, r, m) {
     return mesh(g, new T.SphereGeometry(r, 32, 24), m, x, y, z);
 }
 
-// Park floor
-let floor = mesh(scene, new T.CircleGeometry(58, 90), M(0x332448), 0, -0.2, 0);
+// Soft landscaped park ground with a subtle procedural grass texture.
+const groundCanvas = document.createElement('canvas');
+groundCanvas.width = groundCanvas.height = 512;
+const groundCtx = groundCanvas.getContext('2d');
+groundCtx.fillStyle = '#426b5d';
+groundCtx.fillRect(0, 0, 512, 512);
+for (let i = 0; i < 9000; i++) {
+    const shade = ['#527c68', '#365b50', '#6b8b6c', '#789477'][i % 4];
+    groundCtx.fillStyle = shade;
+    groundCtx.globalAlpha = 0.18 + Math.random() * 0.24;
+    groundCtx.fillRect(Math.random() * 512, Math.random() * 512, 1 + Math.random() * 3, 1 + Math.random() * 3);
+}
+groundCtx.globalAlpha = 1;
+const groundTexture = new T.CanvasTexture(groundCanvas);
+groundTexture.wrapS = groundTexture.wrapT = T.RepeatWrapping;
+groundTexture.repeat.set(7, 7);
+const groundMaterial = new T.MeshStandardMaterial({ map: groundTexture, color: 0xffffff, roughness: 1 });
+let floor = mesh(scene, new T.CircleGeometry(58, 120), groundMaterial, 0, -0.2, 0);
 floor.rotation.x = -Math.PI / 2;
 
 let ring = mesh(scene, new T.RingGeometry(10, 13, 80), M(0x80577f), 0, 0.01, 0);
@@ -356,6 +372,8 @@ let socket = null;
 let myId = '';
 let others = new Map();
 let remoteRides = new Map();
+let rideSceneType = '';
+let rideSceneTime = 0;
 let keys = {};
 let joy = { x: 0, y: 0 };
 let near = null;
@@ -555,12 +573,13 @@ function mini(id) {
             [[
                 'Start ride 💫',
                 () => {
-                    ride = id;
-                    rideTime = 0;
-                    rideOrigin = near ? { x: near[1], z: near[2] } : { x: me.position.x, z: me.position.z };
-                    socket?.emit('ride', id);
+                    if (!socket || !socket.connected) {
+                        say('Join the park with both players before starting a ride.');
+                        return;
+                    }
+                    socket.emit('ride', { ride: id, x: me.position.x, z: me.position.z });
                     $('popup').classList.add('hidden');
-                    say('Enjoy the ride together! 💗');
+                    say('You are seated! Waiting for your partner to join this ride. 💗');
                 }
             ]]
         );
@@ -573,7 +592,7 @@ const motes = [];
 /* DREAMLAND VISUAL PASS — paths, sky, garden details and landmarks */
 {
     const stone = M(0x8d719f);
-    const pathMat = M(0x59456f);
+    const pathMat = new T.MeshStandardMaterial({ color: 0xb5a9a0, roughness: 0.92 });
     const leaf = M(0x477d70);
     const flowerMats = [M(0xff9fcf), M(0xc9a5ff), M(0xffdf9f)];
     const glowMat = new T.MeshBasicMaterial({ color: 0xffb8e2 });
@@ -600,12 +619,32 @@ const motes = [];
     }));
     scene.add(stars);
 
-    // Smooth stone promenades connect the main plaza to the attractions.
-    function walkway(points, radius = 1.35) {
-        const path = new T.CatmullRomCurve3(points.map(p => new T.Vector3(p[0], 0.015, p[1])));
-        const road = mesh(scene, new T.TubeGeometry(path, 90, radius, 8, false), pathMat, 0, 0, 0);
-        road.castShadow = false;
+    // Wide, flat promenades: a walkable ribbon instead of raised tube-shaped paths.
+    function walkway(points, width = 2.8) {
+        const path = new T.CatmullRomCurve3(points.map(p => new T.Vector3(p[0], 0.018, p[1])));
+        const divisions = 100;
+        const vertices = [];
+        const indices = [];
+        for (let i = 0; i <= divisions; i++) {
+            const t = i / divisions;
+            const p = path.getPoint(t);
+            const tangent = path.getTangent(t).normalize();
+            const nx = -tangent.z, nz = tangent.x;
+            vertices.push(p.x + nx * width * 0.5, p.y, p.z + nz * width * 0.5);
+            vertices.push(p.x - nx * width * 0.5, p.y, p.z - nz * width * 0.5);
+            if (i < divisions) {
+                const a = i * 2;
+                indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+            }
+        }
+        const geometry = new T.BufferGeometry();
+        geometry.setAttribute('position', new T.Float32BufferAttribute(vertices, 3));
+        geometry.setIndex(indices);
+        geometry.computeVertexNormals();
+        const road = new T.Mesh(geometry, pathMat);
         road.receiveShadow = true;
+        road.castShadow = false;
+        scene.add(road);
         return road;
     }
     walkway([[0, -5], [-1, -10], [-8, -14], [-15, -17]]);
@@ -689,17 +728,20 @@ function frame() {
 
     let dt = Math.min(clock.getDelta(), 0.04);
 
-    wheel.rotation.z += dt * 0.32;
-    carousel.rotation.y += dt * 0.35;
+    if (rideSceneType) {
+        rideSceneTime += dt;
+        if (rideSceneType === 'ferris') wheel.rotation.z += dt * 0.32;
+        if (rideSceneType === 'carousel') carousel.rotation.y += dt * 0.35;
+        if (rideSceneType === 'coaster') {
+            cart.position.copy(curve.getPoint((rideSceneTime * 0.16) % 1));
+            cart.lookAt(curve.getPoint((rideSceneTime * 0.16 + 0.01) % 1));
+        }
+        if (rideSceneTime > 22) {
+            rideSceneType = '';
+            rideSceneTime = 0;
+        }
+    }
     for (const mote of motes) mote.position.y = mote.userData.baseY + Math.sin(clock.elapsedTime * 1.5 + mote.userData.phase) * 0.22;
-
-    cart.position.copy(
-        curve.getPoint((clock.elapsedTime * 0.09) % 1)
-    );
-
-    cart.lookAt(
-        curve.getPoint((clock.elapsedTime * 0.09 + 0.01) % 1)
-    );
 
     // Mirror ride animations for the other player so shared rides feel shared.
     for (const [id, state] of remoteRides) {
@@ -892,6 +934,7 @@ let stick = $('stick');
 let pid = null;
 
 joyEl.onpointerdown = e => {
+    e.preventDefault();
     pid = e.pointerId;
     joyEl.setPointerCapture(pid);
     joyMove(e);
@@ -899,6 +942,7 @@ joyEl.onpointerdown = e => {
 
 joyEl.onpointermove = e => {
     if (pid === e.pointerId) {
+        e.preventDefault();
         joyMove(e);
     }
 };
@@ -1053,17 +1097,29 @@ $('join').addEventListener('click', () => {
         $('log').append(line);
         $('log').scrollTop = $('log').scrollHeight;
     });
-    socket.on('ride', message => {
-        if (!message) return;
-        say((message.name || 'Someone') + ' is enjoying ' + message.ride + '!');
-        const remote = message.id && others.get(message.id);
-        if (remote && ['ferris', 'coaster', 'carousel'].includes(message.ride)) {
-            const point = points.find(p => p[4] === message.ride);
-            remoteRides.set(message.id, {
-                type: message.ride,
-                elapsed: 0,
-                origin: point ? { x: point[1], z: point[2] } : { x: remote.position.x, z: remote.position.z }
-            });
+    socket.on('rideWaiting', message => {
+        say('You are seated. Waiting for your partner to sit on the same ride. 💗');
+    });
+    socket.on('rideTooFar', () => {
+        say('Walk closer to the ride entrance first. 💗');
+    });
+    socket.on('rideStart', message => {
+        if (!message || !['ferris', 'coaster', 'carousel'].includes(message.ride)) return;
+        rideSceneType = message.ride;
+        rideSceneTime = 0;
+        rideTime = 0;
+        const point = points.find(p => p[4] === message.ride);
+        const origin = point ? { x: point[1], z: point[2] } : { x: me?.position.x || 0, z: me?.position.z || 0 };
+        const ids = Array.isArray(message.ids) ? message.ids : [];
+        if (ids.includes(myId)) {
+            ride = message.ride;
+            rideOrigin = { ...origin };
+            say('Your partner joined! The ride is starting! 💗');
+        }
+        for (const id of ids) {
+            if (id === myId) continue;
+            const remote = others.get(id);
+            if (remote) remoteRides.set(id, { type: message.ride, elapsed: 0, origin: { ...origin } });
         }
     });
     socket.on('connect_error', error => {
