@@ -300,7 +300,7 @@ const leafMats = [0x477b45, 0x5d914d, 0x3d7045, 0x719b57, 0x557c4b].map(color =>
     new T.MeshStandardMaterial({ color, map: leafTex, normalMap: leafNormal, normalScale: new T.Vector2(0.22, 0.22), roughness: 0.96, metalness: 0.0 })
 );
 const canopyGeo = new T.IcosahedronGeometry(1, 2);
-for (let i = 0; i < 30; i++) {
+for (let i = 0; i < 36; i++) {
     const angle = i * 2.399963;
     const radius = 20 + (i % 5) * 4.8;
     const x = Math.cos(angle) * radius;
@@ -310,11 +310,11 @@ for (let i = 0; i < 30; i++) {
 
     const root = new T.Group();
     root.position.set(x, 0, z);
-    const scale = 1.28 + Math.random() * 0.42;
+    const scale = 1.48 + Math.random() * 0.48;
     root.scale.setScalar(scale);
     scene.add(root);
 
-    const trunkHeight = 5.2 + Math.random() * 1.8;
+    const trunkHeight = 6.2 + Math.random() * 2.1;
     mesh(root, new T.CylinderGeometry(0.32, 0.62, trunkHeight, 14), bark, 0, trunkHeight / 2, 0);
     // Exposed roots blend the trunk into the lawn.
     for (let k = 0; k < 5; k++) {
@@ -339,18 +339,18 @@ for (let i = 0; i < 30; i++) {
     }
 
     // Overlapping crown masses create a wide, irregular natural canopy.
-    const clusters = 18 + (i % 7);
+    const clusters = 24 + (i % 9);
     for (let k = 0; k < clusters; k++) {
         const a = k * 2.399 + i * 0.7;
         const ring = k % 3;
-        const spread = ring === 0 ? 1.0 : ring === 1 ? 2.0 : 2.65;
+        const spread = ring === 0 ? 1.25 : ring === 1 ? 2.45 : 3.15;
         const cluster = mesh(
             canopy, canopyGeo, leafMats[(i + k) % leafMats.length],
             Math.cos(a) * spread + (Math.random() - 0.5) * 0.55,
             1.0 + Math.random() * 2.1 + (ring === 0 ? 0.5 : 0),
             Math.sin(a) * spread + (Math.random() - 0.5) * 0.55
         );
-        const size = 1.35 + Math.random() * 0.7;
+        const size = 1.55 + Math.random() * 0.82;
         cluster.scale.set(size * (0.95 + Math.random() * 0.35), size * (0.72 + Math.random() * 0.28), size * (0.95 + Math.random() * 0.35));
     }
     treeCanopies.push({ canopy, phase: i * 0.73, amount: 0.008 + Math.random() * 0.008 });
@@ -399,80 +399,94 @@ scene.add(grassBlades);
 // Player character
 function avatar(name, look) {
     const girl = look === 'girl';
-    const body = girl ? 0xff6fae : 0x5b7cff;
-    const hair = girl ? 0x4a2438 : 0x241c34;
     const g = new T.Group();
     const limbs = [];
-    const skin = M(0xffd1bd);
-    const outfit = M(body);
-    const hairMat = M(hair);
-
-    // Rounded proportions, layered outfit and proper shoes.
-    mesh(g, new T.CapsuleGeometry(0.34, 0.48, 5, 12), outfit, 0, 0.93, 0);
-    ball(g, 0, 1.66, 0, 0.39, skin);
-    ball(g, 0, 1.91, -0.035, 0.42, hairMat);
-    ball(g, -0.31, 1.66, -0.01, 0.15, hairMat);
-    ball(g, 0.31, 1.66, -0.01, 0.15, hairMat);
-
-    if (girl) {
-        mesh(g, new T.CapsuleGeometry(0.3, 0.55, 5, 12), hairMat, 0, 1.42, -0.2);
-        mesh(g, new T.ConeGeometry(0.56, 0.62, 24, 1, true), new T.MeshStandardMaterial({ color: body, side: T.DoubleSide }), 0, 0.72, 0);
-        ball(g, 0.27, 2.17, 0.12, 0.11, pink);
-    }
-
-    // Eyes, highlights and a tiny smile.
-    for (const x of [-0.135, 0.135]) {
-        ball(g, x, 1.68, 0.345, 0.065, white);
-        ball(g, x, 1.68, 0.397, 0.033, dark);
-        ball(g, x - 0.01, 1.70, 0.423, 0.012, white);
-    }
-    const smile = mesh(g, new T.TorusGeometry(0.075, 0.012, 6, 16, Math.PI), dark, 0, 1.53, 0.365);
-    smile.rotation.z = Math.PI;
-
-    // Arms angled slightly outward; hands and shoes add a finished silhouette.
+    const skin = new T.MeshStandardMaterial({ color: 0xf2c5a8, roughness: 0.78 });
+    const hairMat = new T.MeshStandardMaterial({ color: girl ? 0x34202b : 0x201b2b, roughness: 0.88 });
+    const jacket = new T.MeshStandardMaterial({ color: girl ? 0x9d477d : 0x345f9f, roughness: 0.72 });
+    const shirt = new T.MeshStandardMaterial({ color: 0xfff2e8, roughness: 0.82 });
+    const pants = new T.MeshStandardMaterial({ color: girl ? 0x342b4e : 0x26344c, roughness: 0.86 });
+    const shoe = new T.MeshStandardMaterial({ color: 0x171827, roughness: 0.55 });
+    const goldTrim = new T.MeshStandardMaterial({ color: 0xf5c66b, metalness: 0.62, roughness: 0.3 });
+    const eyeWhite = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 });
+    const iris = new T.MeshStandardMaterial({ color: girl ? 0x563b32 : 0x4b6d8c, roughness: 0.3 });
+    const dark = new T.MeshStandardMaterial({ color: 0x241c27, roughness: 0.7 });
+    // Neck, tailored torso, shirt inset and jacket panels.
+    cyl(g, 0, 1.39, 0, 0.16, 0.28, skin);
+    mesh(g, new T.CapsuleGeometry(0.34, 0.48, 8, 16), jacket, 0, 0.98, 0);
+    mesh(g, new T.CapsuleGeometry(0.205, 0.48, 8, 12), shirt, 0, 1.0, 0.105);
     for (const side of [-1, 1]) {
-        const arm = mesh(g, new T.CapsuleGeometry(0.095, 0.35, 4, 8), skin, side * 0.43, 0.98, 0);
-        arm.rotation.z = side * -0.18;
-        limbs.push([arm, -side]);
-        ball(g, side * 0.48, 0.69, 0.02, 0.105, skin);
-        limbs.push([mesh(g, new T.CapsuleGeometry(0.115, 0.22, 4, 8), dark, side * 0.17, 0.22, 0.035), side]);
-        limbs.push([ball(g, side * 0.17, 0.12, 0.12, 0.14, dark), side]);
+        const lapel = mesh(g, new T.BoxGeometry(0.13, 0.46, 0.055), shirt, side * 0.13, 1.12, 0.29);
+        lapel.rotation.z = side * -0.28;
+        ball(g, side * 0.13, 0.94, 0.29, 0.035, goldTrim);
     }
-
-    // Collar and a small glowing heart badge.
-    ball(g, 0, 1.24, 0.29, 0.105, gold).scale.set(1.2, 0.5, 0.35);
-    ball(g, 0, 1.02, 0.337, 0.055, pink);
-
+    for (let i = 0; i < 3; i++) ball(g, 0.035, 0.83 + i * 0.14, 0.305, 0.022, goldTrim);
+    // Waist and two articulated trouser legs.
+    box(g, 0, 0.62, 0, 0.52, 0.13, 0.34, pants);
+    box(g, 0, 0.62, 0.19, 0.15, 0.055, 0.025, goldTrim);
+    for (const side of [-1, 1]) {
+        const leg = mesh(g, new T.CapsuleGeometry(0.13, 0.48, 6, 12), pants, side * 0.17, 0.34, 0);
+        limbs.push([leg, side]);
+        const boot = mesh(g, new T.BoxGeometry(0.25, 0.16, 0.42), shoe, side * 0.17, 0.105, 0.095);
+        ball(g, side * 0.17, 0.18, 0.24, 0.035, goldTrim);
+    }
+    // Head, ears, hair cap and layered fringe.
+    ball(g, 0, 1.73, 0, 0.34, skin);
+    for (const side of [-1, 1]) {
+        ball(g, side * 0.34, 1.72, 0, 0.095, skin);
+        ball(g, side * 0.34, 1.72, 0.045, 0.045, new T.MeshStandardMaterial({ color: 0xc78f7b }));
+    }
+    ball(g, 0, 1.98, -0.035, 0.365, hairMat);
+    mesh(g, new T.SphereGeometry(0.34, 28, 18, 0, Math.PI), hairMat, 0, 1.82, 0.015);
+    for (let i = 0; i < 5; i++) {
+        const lock = mesh(g, new T.CapsuleGeometry(0.075, 0.23 + (i % 2) * 0.08, 4, 8), hairMat,
+            (i - 2) * 0.105, 1.91 - Math.abs(i - 2) * 0.035, 0.275);
+        lock.rotation.z = (i - 2) * -0.2;
+    }
+    if (girl) {
+        mesh(g, new T.CapsuleGeometry(0.13, 0.58, 6, 10), hairMat, -0.29, 1.48, -0.08);
+        mesh(g, new T.CapsuleGeometry(0.13, 0.58, 6, 10), hairMat, 0.29, 1.48, -0.08);
+        ball(g, 0.27, 2.12, 0.12, 0.085, new T.MeshStandardMaterial({ color: 0xff8fb9 }));
+    }
+    // Eyes, brows, nose and smile give the face readable expression.
+    for (const side of [-1, 1]) {
+        ball(g, side * 0.125, 1.75, 0.294, 0.075, eyeWhite);
+        ball(g, side * 0.125, 1.75, 0.352, 0.043, iris);
+        ball(g, side * 0.125, 1.75, 0.383, 0.021, dark);
+        ball(g, side * 0.138, 1.77, 0.4, 0.009, eyeWhite);
+        const brow = mesh(g, new T.CapsuleGeometry(0.025, 0.12, 3, 6), hairMat, side * 0.125, 1.86, 0.31);
+        brow.rotation.z = side * 0.12;
+    }
+    ball(g, 0, 1.66, 0.34, 0.045, skin);
+    const smile = mesh(g, new T.TorusGeometry(0.065, 0.009, 6, 18, Math.PI), dark, 0, 1.59, 0.32);
+    smile.rotation.z = Math.PI;
+    // Articulated arms with cuffs and hands.
+    for (const side of [-1, 1]) {
+        const arm = mesh(g, new T.CapsuleGeometry(0.105, 0.34, 6, 12), jacket, side * 0.43, 0.99, 0);
+        arm.rotation.z = side * -0.13;
+        limbs.push([arm, -side]);
+        ball(g, side * 0.47, 0.73, 0.025, 0.105, skin);
+        cyl(g, side * 0.47, 0.81, 0.02, 0.108, 0.075, goldTrim);
+    }
+    // Small heart pin and a subtle back collar.
+    ball(g, 0.22, 1.18, 0.285, 0.055, new T.MeshStandardMaterial({ color: 0xff79b5, emissive: 0x6b173d, emissiveIntensity: 0.35 }));
+    mesh(g, new T.ConeGeometry(0.12, 0.13, 4), shirt, 0, 1.37, 0.13).rotation.x = Math.PI;
     // Floating player nameplate.
     const labelCanvas = document.createElement('canvas');
-    labelCanvas.width = 512;
-    labelCanvas.height = 128;
+    labelCanvas.width = 512; labelCanvas.height = 128;
     const ctx = labelCanvas.getContext('2d');
-    ctx.fillStyle = 'rgba(25,12,43,.78)';
-    ctx.beginPath();
-    ctx.roundRect ? ctx.roundRect(20, 12, 472, 104, 48) : ctx.rect(20, 12, 472, 104);
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(255,210,239,.85)';
-    ctx.lineWidth = 5;
-    ctx.stroke();
-    ctx.fillStyle = '#ffe5f4';
-    ctx.font = 'bold 46px system-ui';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
+    ctx.fillStyle = 'rgba(18,12,34,.78)';
+    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(20, 12, 472, 104, 48) : ctx.rect(20, 12, 472, 104); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,215,235,.9)'; ctx.lineWidth = 5; ctx.stroke();
+    ctx.fillStyle = '#fff0f7'; ctx.font = 'bold 46px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(String(name || 'Player').slice(0, 18), 256, 65);
-    const labelTexture = new T.CanvasTexture(labelCanvas);
-    const label = new T.Sprite(new T.SpriteMaterial({ map: labelTexture, transparent: true, depthWrite: false }));
-    label.position.set(0, 2.55, 0);
-    label.scale.set(2.15, 0.54, 1);
-    g.add(label);
-
+    const label = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(labelCanvas), transparent: true, depthWrite: false }));
+    label.position.set(0, 2.58, 0); label.scale.set(2.15, 0.54, 1); g.add(label);
     scene.add(g);
-    g.userData.name = name;
-    g.userData.look = look;
+    g.userData.name = name; g.userData.look = look;
     g.userData.limbs = limbs.map(([o, side]) => [o, side, o.rotation.x]);
     return g;
 }
-
 const metal = c => new T.MeshStandardMaterial({ color: c, roughness: 0.3, metalness: 0.65 });
 const steel = metal(0xd8d0e8);
 function beam(g, from, to, r, mat) {
