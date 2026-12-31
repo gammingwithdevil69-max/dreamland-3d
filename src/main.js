@@ -80,7 +80,7 @@ function ball(g, x, y, z, r, m) {
 // Hand-painted textures, generated in the browser so nothing can fail to load.
 function paint(draw, rx, ry) {
     const c = document.createElement('canvas');
-    c.width = c.height = 256;
+    c.width = c.height = 512;
     draw(c.getContext('2d'));
     const t = new T.CanvasTexture(c);
     t.colorSpace = T.SRGBColorSpace;
@@ -92,10 +92,10 @@ function paint(draw, rx, ry) {
 function speckle(base, colors, count, w, h) {
     return q => {
         q.fillStyle = base;
-        q.fillRect(0, 0, 256, 256);
-        for (let i = 0; i < count; i++) {
+        q.fillRect(0, 0, 512, 512);
+        for (let i = 0; i < count * 3; i++) {
             q.fillStyle = colors[i % colors.length];
-            q.fillRect(Math.random() * 256, Math.random() * 256, w, h);
+            q.fillRect(Math.random() * 512, Math.random() * 512, w, h);
         }
     };
 }
@@ -105,10 +105,10 @@ const woodTex = paint(speckle('#8a5a3c', ['#a9744c', '#6e452e'], 260, 60, 3), 1,
 const stoneTex = paint(q => {
     q.fillStyle = '#4d405c';
     q.fillRect(0, 0, 256, 256);
-    for (let y = 0; y < 8; y++) {
-        for (let x = -1; x < 8; x++) {
+    for (let y = 0; y < 16; y++) {
+        for (let x = -1; x < 16; x++) {
             q.fillStyle = ['#b7a3b8', '#9d8aa6', '#c4aeb9'][(x + y * 2 + 3) % 3];
-            q.fillRect(x * 32 + (y % 2) * 16 + 2, y * 32 + 2, 28, 28);
+            q.fillRect(x * 16 + (y % 2) * 8 + 1, y * 16 + 1, 14, 14);
         }
     }
 }, 24, 3);
@@ -131,15 +131,30 @@ floor.rotation.x = -Math.PI / 2;
 let ring = mesh(scene, new T.RingGeometry(10, 13, 80), textured(stoneTex), 0, 0.03, 0);
 ring.rotation.x = -Math.PI / 2;
 
-// Trees
+// Trees: layered green crowns, tapered trunks and branching silhouettes.
+const treeLeafMats = [M(0x397b58), M(0x4c9164), M(0x2e694d), M(0x68a56e)];
+const barkMat = new T.MeshStandardMaterial({ color: 0x76503d, map: woodTex, roughness: 0.96 });
 for (let i = 0; i < 30; i++) {
-    let a = i * 2.4;
-    let r = 19 + (i % 4) * 4;
-    let x = Math.cos(a) * r;
-    let z = Math.sin(a) * r;
-
-    cyl(scene, x, 0.8, z, 0.2, 1.6, dark);
-    ball(scene, x, 2, z, 1.1, textured(leafTex));
+    const a = i * 2.4, r = 19 + (i % 4) * 4;
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    const height = 2.5 + (i % 3) * 0.28;
+    mesh(scene, new T.CylinderGeometry(0.12, 0.25, height, 9), barkMat, x, height / 2, z);
+    for (let b = 0; b < 3; b++) {
+        const branch = mesh(scene, new T.CylinderGeometry(0.045, 0.09, 1.15, 7), barkMat,
+            x + Math.cos(a + b * 2.1) * 0.42, height * 0.68, z + Math.sin(a + b * 2.1) * 0.42);
+        branch.rotation.z = Math.cos(a + b * 2.1) * 0.55;
+        branch.rotation.x = Math.sin(a + b * 2.1) * 0.55;
+    }
+    const crown = new T.Group();
+    crown.position.set(x, height + 0.35, z);
+    scene.add(crown);
+    for (let b = 0; b < 7; b++) {
+        const angle = b * Math.PI * 2 / 7;
+        const puff = ball(crown, Math.cos(angle) * 0.68, (b % 2) * 0.28, Math.sin(angle) * 0.68,
+            0.88 + (b % 3) * 0.07, treeLeafMats[(i + b) % treeLeafMats.length]);
+        puff.scale.set(1.05, 0.82, 1.0);
+    }
+    ball(crown, 0, 0.72, 0, 0.95, treeLeafMats[i % treeLeafMats.length]);
 }
 
 // Player character
@@ -741,6 +756,8 @@ function frame() {
     for (const mote of motes) mote.position.y = mote.userData.baseY + Math.sin(clock.elapsedTime * 1.5 + mote.userData.phase) * 0.22;
 
     // Keep the coaster cart parked until its ride is activated.
+    if (ride === 'ferris') wheel.rotation.z += dt * 0.32;
+    if (ride === 'carousel') carousel.rotation.y += dt * 0.35;
     if (ride === 'coaster') {
         cart.position.copy(curve.getPoint((clock.elapsedTime * 0.09) % 1));
         cart.lookAt(curve.getPoint((clock.elapsedTime * 0.09 + 0.01) % 1));
