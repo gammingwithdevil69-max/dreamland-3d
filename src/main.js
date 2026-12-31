@@ -1008,7 +1008,7 @@ const waterNormals = new T.CanvasTexture(waterNormalCanvas);
 waterNormals.wrapS = waterNormals.wrapT = T.RepeatWrapping;
 waterNormals.colorSpace = T.NoColorSpace;
 const reflectionSize = innerWidth < 700 ? 256 : 512;
-const pond = new Water(new T.CircleGeometry(8.5, 64), {
+const pond = new Water(new T.CircleGeometry(12.5, 80), {
     textureWidth: reflectionSize, textureHeight: reflectionSize,
     waterNormals, sunDirection: new T.Vector3(-0.35, 0.8, 0.42).normalize(),
     sunColor: 0xffe6c5, waterColor: 0x315f83, distortionScale: 2.1,
@@ -1628,7 +1628,7 @@ function frame() {
     // Gondolas stay upright; attractions move only while someone is riding.
     for (const c of wheel.children) if (c.isGroup) c.rotation.z = -wheel.rotation.z;
     horses.forEach((o, i) => { o.position.y = 1.4 + Math.sin(clock.elapsedTime * 2 + i) * 0.25; });
-    animateWater(clock.elapsedTime);\n    pond.material.uniforms.time.value = clock.elapsedTime;\n    beamMaterial.uniforms.beamTime.value = clock.elapsedTime;\n    for (const beam of volumetricBeams) { beam.visible = cinematicEffects && daylight > 0.12; }\n    dustMotes.visible = cinematicEffects;\n    const dustAttr = dustGeo.attributes.position;\n    for (let i=0;i<dustCount;i++){ const n=i*3; dustPositions[n+1] += Math.sin(clock.elapsedTime*.55+dustPhases[i])*.0018; dustPositions[n] += Math.cos(clock.elapsedTime*.22+dustPhases[i])*.0012; }\n    dustAttr.needsUpdate = true;
+    animateWater(clock.elapsedTime);\n    pond.material.uniforms.time.value = clock.elapsedTime;\n    beamMaterial.uniforms.beamTime.value = clock.elapsedTime;\n    for (const beam of volumetricBeams) { beam.visible = cinematicEffects && daylight > 0.12; beam.material.uniforms.beamTime.value = clock.elapsedTime; }\n    pond.material.uniforms.sunDirection.value.copy(sun.position).normalize();\n    pond.material.uniforms.sunColor.value.copy(sun.color);\n    dustMotes.visible = cinematicEffects;\n    const dustAttr = dustGeo.attributes.position;\n    for (let i=0;i<dustCount;i++){ const n=i*3; dustPositions[n+1] += Math.sin(clock.elapsedTime*.55+dustPhases[i])*.0018; dustPositions[n] += Math.cos(clock.elapsedTime*.22+dustPhases[i])*.0012; }\n    dustAttr.needsUpdate = true;
     // A slow, varied canopy sway makes the trees feel alive without moving their trunks.
     for (const tree of treeCanopies) {
         tree.canopy.rotation.z = Math.sin(clock.elapsedTime * 0.72 + tree.phase) * tree.amount;
