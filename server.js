@@ -6,6 +6,7 @@ const io = new Server(server, { maxHttpBufferSize: 4096 });
 // Serve only the game's public files.
 app.get(['/', '/index.html'], (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
 app.use('/src', express.static(path.join(__dirname, 'src')));
+app.use('/vendor', express.static(path.join(__dirname, 'node_modules/three/build')));
 
 const rooms = new Map();
 const text = (v, max, fallback = '') => (typeof v === 'string' ? v.replace(/[\u0000-\u001F\u007F]/g, '').trim().slice(0, max) : '') || fallback;
