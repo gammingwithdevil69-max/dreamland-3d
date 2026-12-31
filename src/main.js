@@ -356,6 +356,8 @@ let socket = null;
 let myId = '';
 let others = new Map();
 let remoteRides = new Map();
+let rideSceneType = '';
+let rideSceneTime = 0;
 let keys = {};
 let joy = { x: 0, y: 0 };
 let near = null;
@@ -555,12 +557,13 @@ function mini(id) {
             [[
                 'Start ride 💫',
                 () => {
-                    ride = id;
-                    rideTime = 0;
-                    rideOrigin = near ? { x: near[1], z: near[2] } : { x: me.position.x, z: me.position.z };
-                    socket?.emit('ride', id);
+                    if (!socket || !socket.connected) {
+                        say('Join the park with both players before starting a ride.');
+                        return;
+                    }
+                    socket.emit('ride', { ride: id });
                     $('popup').classList.add('hidden');
-                    say('Enjoy the ride together! 💗');
+                    say('You are seated! Waiting for your partner to join this ride. 💗');
                 }
             ]]
         );
@@ -689,17 +692,20 @@ function frame() {
 
     let dt = Math.min(clock.getDelta(), 0.04);
 
-    wheel.rotation.z += dt * 0.32;
-    carousel.rotation.y += dt * 0.35;
+    if (rideSceneType) {
+        rideSceneTime += dt;
+        if (rideSceneType === 'ferris') wheel.rotation.z += dt * 0.32;
+        if (rideSceneType === 'carousel') carousel.rotation.y += dt * 0.35;
+        if (rideSceneType === 'coaster') {
+            cart.position.copy(curve.getPoint((rideSceneTime * 0.16) % 1));
+            cart.lookAt(curve.getPoint((rideSceneTime * 0.16 + 0.01) % 1));
+        }
+        if (rideSceneTime > 22) {
+            rideSceneType = '';
+            rideSceneTime = 0;
+        }
+    }
     for (const mote of motes) mote.position.y = mote.userData.baseY + Math.sin(clock.elapsedTime * 1.5 + mote.userData.phase) * 0.22;
-
-    cart.position.copy(
-        curve.getPoint((clock.elapsedTime * 0.09) % 1)
-    );
-
-    cart.lookAt(
-        curve.getPoint((clock.elapsedTime * 0.09 + 0.01) % 1)
-    );
 
     // Mirror ride animations for the other player so shared rides feel shared.
     for (const [id, state] of remoteRides) {
@@ -892,6 +898,7 @@ let stick = $('stick');
 let pid = null;
 
 joyEl.onpointerdown = e => {
+    e.preventDefault();
     pid = e.pointerId;
     joyEl.setPointerCapture(pid);
     joyMove(e);
@@ -899,6 +906,7 @@ joyEl.onpointerdown = e => {
 
 joyEl.onpointermove = e => {
     if (pid === e.pointerId) {
+        e.preventDefault();
         joyMove(e);
     }
 };
@@ -1053,17 +1061,26 @@ $('join').addEventListener('click', () => {
         $('log').append(line);
         $('log').scrollTop = $('log').scrollHeight;
     });
-    socket.on('ride', message => {
-        if (!message) return;
-        say((message.name || 'Someone') + ' is enjoying ' + message.ride + '!');
-        const remote = message.id && others.get(message.id);
-        if (remote && ['ferris', 'coaster', 'carousel'].includes(message.ride)) {
-            const point = points.find(p => p[4] === message.ride);
-            remoteRides.set(message.id, {
-                type: message.ride,
-                elapsed: 0,
-                origin: point ? { x: point[1], z: point[2] } : { x: remote.position.x, z: remote.position.z }
-            });
+    socket.on('rideWaiting', message => {
+        say('You are seated. Waiting for your partner to sit on the same ride. 💗');
+    });
+    socket.on('rideStart', message => {
+        if (!message || !['ferris', 'coaster', 'carousel'].includes(message.ride)) return;
+        rideSceneType = message.ride;
+        rideSceneTime = 0;
+        rideTime = 0;
+        const point = points.find(p => p[4] === message.ride);
+        const origin = point ? { x: point[1], z: point[2] } : { x: me?.position.x || 0, z: me?.position.z || 0 };
+        const ids = Array.isArray(message.ids) ? message.ids : [];
+        if (ids.includes(myId)) {
+            ride = message.ride;
+            rideOrigin = { ...origin };
+            say('Your partner joined! The ride is starting! 💗');
+        }
+        for (const id of ids) {
+            if (id === myId) continue;
+            const remote = others.get(id);
+            if (remote) remoteRides.set(id, { type: message.ride, elapsed: 0, origin: { ...origin } });
         }
     });
     socket.on('connect_error', error => {
