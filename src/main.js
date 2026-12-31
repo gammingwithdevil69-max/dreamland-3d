@@ -1,8 +1,6 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
 import { Reflector } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/objects/Reflector.js';
-import { loadCharacterIntoRoot, updateCharacterRig } from './character-rig.js';
-import { applyGrayscaleHeightMap } from './heightmap-terrain.js';
 const scene = new T.Scene();
 scene.background = new T.Color(0x170d35);
 scene.fog = new T.Fog(0x170d35, 45, 110);
@@ -288,19 +286,6 @@ const lawnMaterial = new T.MeshStandardMaterial({ map: grassTex, bumpMap: grassB
 let floor = mesh(scene, new T.CircleGeometry(58, 120), lawnMaterial, 0, -0.2, 0);
 floor.receiveShadow = true;
 floor.rotation.x = -Math.PI / 2;
-
-// Optional grayscale terrain sculpting; without an uploaded map the park stays flat.
-$('heightMapFile')?.addEventListener('change', async event => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    try {
-        await applyGrayscaleHeightMap(floor, file, 2.0);
-        say('Terrain height map applied ✨');
-    } catch (error) {
-        console.error(error);
-        say('Height map could not be loaded');
-    }
-});
 
 let ringMaterial = textured(stoneTex);
 ringMaterial.normalMap = stoneNormal;
@@ -818,7 +803,6 @@ scene.add(flowers);
 
 // Multiplayer and player state
 let me = null;
-let selectedCharacterFile = null;
 let socket = null;
 let myId = '';
 let others = new Map();
@@ -857,12 +841,6 @@ function say(t) {
         $('toast').classList.add('hidden');
     }, 2400);
 }
-
-// The procedural avatar remains the safe fallback until a GLB is selected.
-$('characterFile')?.addEventListener('change', event => {
-    selectedCharacterFile = event.target.files?.[0] || null;
-    if (selectedCharacterFile) say('Character selected — it will load when you enter');
-});
 
 function popup(title, emoji, text, actions = []) {
     $('popup').classList.remove('hidden');
@@ -1400,7 +1378,6 @@ function frame() {
             }
         }
 
-        updateCharacterRig(me, !ride && moveVelocity.length() > 0.55, dt);
         if (ride && rideTime > 40) endRide();
         me.scale.setScalar(ride ? 0.65 : 1);
         $('getoff').classList.toggle('hidden', !ride);
@@ -1706,15 +1683,6 @@ $('join').addEventListener('click', () => {
         if (me) scene.remove(me);
         me = avatar(name, $('look').value);
         me.position.copy(previous || new T.Vector3((Math.random() - 0.5) * 4, 0, 1));
-        if (selectedCharacterFile) {
-            loadCharacterIntoRoot(me, selectedCharacterFile, result => {
-                say('GLB loaded · ' + (result.idle ? 'Idle' : 'no Idle') + ' / ' + (result.walk ? 'Walk' : 'no Walk'));
-            }).catch(error => {
-                console.error(error);
-                say('GLB failed to load — using the built-in character');
-            });
-        }
-
         for (const [id, player] of others) {
             scene.remove(
 
