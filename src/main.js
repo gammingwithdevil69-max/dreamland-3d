@@ -1,14 +1,15 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
 
 const scene = new T.Scene();
 scene.background = new T.Color(0x170d35);
 scene.fog = new T.Fog(0x170d35, 45, 110);
 
-const cam = new T.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 220);
+const cam = new T.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 320);
 const ren = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 
 // Crisp rendering and softer, more natural lighting.
-ren.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+ren.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
 ren.setSize(innerWidth, innerHeight);
 ren.outputColorSpace = T.SRGBColorSpace;
 ren.toneMapping = T.ACESFilmicToneMapping;
@@ -24,7 +25,7 @@ document.body.append(ren.domElement);
 // Third-person orbit camera. Drag the world to look around; wheel/pinch zooms.
 let cameraYaw = 0;
 let cameraPitch = 0.28;
-let cameraDistance = 8.5;
+let cameraDistance = 17;
 let cameraDrag = null;
 let cameraTarget = new T.Vector3();
 let cameraReady = false;
@@ -360,6 +361,104 @@ const points = [
     ['Moon Garden 🌸', -27, 13, 8, 'garden'],
     ['New Year Fireworks 🎆', 0, -34, 9, 'fireworks']
 ];
+
+// Load a complete, production-made theme park environment (CC0 asset).
+let premiumParkReady = false;
+let premiumParkRoot = null;
+function loadPremiumPark() {
+    const loader = new GLTFLoader();
+    $('hint').textContent = 'Building your Dreamland park… ✨';
+    loader.load(
+        'https://cdn.3dassets.dev/assets/28720/v1/model.glb',
+        gltf => {
+            const park = gltf.scene;
+            park.updateMatrixWorld(true);
+            const bounds = new T.Box3().setFromObject(park);
+            const center = bounds.getCenter(new T.Vector3());
+            park.position.x -= center.x;
+            park.position.z -= center.z;
+            park.position.y -= bounds.min.y;
+            park.updateMatrixWorld(true);
+
+            // Replace the placeholder geometry while preserving lights and player avatars.
+            const remotePlayers = new Set(others.values());
+            for (const child of [...scene.children]) {
+                if (child.isLight || child === me || remotePlayers.has(child)) continue;
+                scene.remove(child);
+            }
+
+            park.traverse(object => {
+                if (!object.isMesh) return;
+                object.castShadow = false;
+                object.receiveShadow = true;
+                if (object.material) {
+                    const mats = Array.isArray(object.material) ? object.material : [object.material];
+                    for (const mat of mats) {
+                        if ('roughness' in mat) mat.roughness = Math.max(0.48, mat.roughness);
+                    }
+                }
+            });
+
+            premiumParkRoot = park;
+            scene.add(park);
+            premiumParkReady = true;
+
+            // Calm reflective water frames the park without covering its ground.
+            const water = new T.Mesh(
+                new T.CircleGeometry(88, 128),
+                new T.MeshStandardMaterial({
+                    color: 0x253c61, roughness: 0.28, metalness: 0.22,
+                    transparent: true, opacity: 0.9
+                })
+            );
+            water.rotation.x = -Math.PI / 2;
+            water.position.y = -0.18;
+            water.receiveShadow = false;
+            scene.add(water);
+            // Keep the park above the surrounding water plane.
+            scene.remove(water);
+            scene.add(water);
+            water.renderOrder = -2;
+
+            // Build interaction points from the actual ride locations in the imported scene.
+            const rideSpecs = [
+                ['Ferris Wheel 🎡', 'ferris', 'ferris'],
+                ['Roller Coaster 🎢', 'coaster', 'coaster'],
+                ['Carousel 🎠', 'carousel', 'carousel']
+            ];
+            points.length = 0;
+            for (const [label, keyword, id] of rideSpecs) {
+                const hits = [];
+                park.traverse(object => {
+                    if (object.isMesh && object.name.toLowerCase().includes(keyword)) {
+                        const pos = new T.Vector3();
+                        object.getWorldPosition(pos);
+                        hits.push(pos);
+                    }
+                });
+                if (hits.length) {
+                    const pos = hits.reduce((sum, p) => sum.add(p), new T.Vector3()).multiplyScalar(1 / hits.length);
+                    points.push([label, pos.x, pos.z, 7, id]);
+                }
+            }
+
+            cameraDistance = 18;
+            cameraPitch = 0.42;
+            cam.far = 320;
+            cam.updateProjectionMatrix();
+            scene.fog = new T.Fog(0x19132f, 105, 235);
+            $('hint').textContent = 'Explore the full theme park. Drag to look around, move with the joystick and tap INTERACT near a ride.';
+            say('The full Dreamland park has arrived! 🎡');
+        },
+        undefined,
+        error => {
+            console.error('Dreamland park asset failed to load:', error);
+            $('hint').textContent = 'Explore Dreamland. Drag to look around and use the joystick to move.';
+            say('Park model could not load. Check your connection and refresh.');
+        }
+    );
+}
+loadPremiumPark();
 
 // HTML helpers
 function $(id) {
@@ -895,7 +994,7 @@ ren.domElement.addEventListener('pointerup', endCameraDrag);
 ren.domElement.addEventListener('pointercancel', endCameraDrag);
 
 ren.domElement.addEventListener('wheel', e => {
-    cameraDistance = T.MathUtils.clamp(cameraDistance + e.deltaY * 0.008, 4.5, 15);
+    cameraDistance = T.MathUtils.clamp(cameraDistance + e.deltaY * 0.008, 7, 32);
 }, { passive: true });
 
 // Multiplayer connection
