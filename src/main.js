@@ -1300,6 +1300,79 @@ const points = [
     ['New Year Fireworks 🎆', 0, -34, 9, 'fireworks']
 ];
 
+
+/* Shared couple mini-games and gestures */
+const QUESTIONS = ['What did you first notice about me?', 'Your favourite memory of us?', 'Where should our first trip be?', 'Which song reminds you of me?', 'One thing you want us to do in 2027?', 'What makes you feel most loved?', 'Describe me in three words.'];
+const DARES = ['Send a voice note saying why you like me 🎤', 'Send your cutest selfie 🤳', 'Sing one line for me 🎶', 'Tell me a secret 🤫', 'Give me a new nickname 💕'];
+const funStyle = document.createElement('style');
+funStyle.textContent = `#fun{position:fixed;right:14px;top:36%;z-index:4}
+#funmenu{position:fixed;right:78px;top:50%;transform:translateY(-50%);z-index:8;display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:10px;border-radius:18px;background:#1d1238f2;border:1px solid #ff9fd066;box-shadow:0 8px 28px #0008;max-width:min(310px,70vw)}
+#funmenu.hidden{display:none}
+#funmenu button,#funmenu input{padding:9px 12px;border-radius:14px;border:1px solid #ffffff33;background:#ffffff14;color:#fff;font:600 13px system-ui;min-width:0}
+#funmenu input{grid-column:1/-1;font-size:16px}
+.card2{position:fixed;left:50%;top:22%;transform:translateX(-50%);width:min(420px,80%);z-index:9;padding:14px;border-radius:20px;text-align:center;color:#fff;background:#3a1650ee;box-shadow:0 0 30px #ff6fae99;font:700 17px Georgia,serif;pointer-events:none}
+.fly{position:fixed;bottom:-60px;z-index:8;font-size:38px;pointer-events:none;color:#fff;text-shadow:0 0 10px #ff6fae;animation:fly 6s ease-in forwards}
+@keyframes fly{to{transform:translateY(-115vh);opacity:.2}}
+@media(max-width:700px){#funmenu{right:66px;max-width:68vw}#fun{right:8px}}`;
+document.head.append(funStyle);
+function funElement(tag, props) {
+    const el = Object.assign(document.createElement(tag), props);
+    document.body.append(el);
+    return el;
+}
+function together(message) {
+    const parts = String(message?.text || '').split('~');
+    const kind = parts[1] || '';
+    const value = parts.slice(2).join('~');
+    const who = message?.name || 'Player';
+    const icon = { kiss: '💋', hug: '🤗', rose: '🌹', wish: '🏮' }[kind];
+    if (icon) {
+        for (let i = 0; i < (kind === 'wish' ? 1 : 12); i++) {
+            const e = funElement('div', { className: 'fly', textContent: kind === 'wish' ? icon + ' ' + value : icon });
+            e.style.left = (kind === 'wish' ? 25 : Math.random() * 90) + '%';
+            e.style.animationDelay = i * 0.2 + 's';
+            setTimeout(() => e.remove(), 9000);
+        }
+    }
+    const index = Math.abs(Number.parseInt(value, 10) || 0) % (kind === 'q' ? QUESTIONS.length : DARES.length);
+    const text = kind === 'q' ? '💬 ' + QUESTIONS[index]
+        : kind === 'd' ? '🎲 ' + who + "'s dare for you both: " + DARES[index]
+        : who + (kind === 'wish' ? ' made a wish' : ' sent a ' + kind) + ' 💗';
+    if (!icon && kind !== 'q' && kind !== 'd') return;
+    const card = funElement('div', { className: 'card2', textContent: text });
+    setTimeout(() => card.remove(), kind === 'q' || kind === 'd' ? 12000 : 3500);
+}
+const funMenu = funElement('div', { id: 'funmenu', className: 'hidden' });
+const sendFun = text => {
+    if (me && socket?.connected) socket.emit('chat', text);
+    else say('Connect to the park first 💗');
+    funMenu.classList.add('hidden');
+};
+const funItem = (label, run) => funMenu.append(Object.assign(document.createElement('button'), { textContent: label, onclick: run }));
+funItem('💋 Kiss', () => sendFun('~kiss'));
+funItem('🤗 Hug', () => sendFun('~hug'));
+funItem('🌹 Rose', () => sendFun('~rose'));
+funItem('💬 Question', () => sendFun('~q~' + Math.floor(Math.random() * 100)));
+funItem('🎲 Dare', () => sendFun('~d~' + Math.floor(Math.random() * 100)));
+funItem('📸 Photo', () => {
+    funMenu.classList.add('hidden');
+    if (!me) return say('Enter the park first 💗');
+    ren.render(scene, cam);
+    const link = document.createElement('a');
+    link.href = ren.domElement.toDataURL('image/png');
+    link.download = 'our-dreamland.png';
+    link.click();
+    say('Photo saved 📸');
+});
+const wishInput = Object.assign(document.createElement('input'), { placeholder: 'Type a wish…', maxLength: 60 });
+funMenu.append(wishInput);
+funItem('🏮 Release wish lantern', () => {
+    const wishText = wishInput.value.trim();
+    if (wishText) sendFun('~wish~' + wishText);
+    wishInput.value = '';
+});
+const funButton = funElement('button', { id: 'fun', className: 'round', textContent: '💝', onclick: () => funMenu.classList.toggle('hidden') });
+
 // HTML helpers
 function $(id) {
     return document.getElementById(id);
@@ -2340,6 +2413,7 @@ $('join').addEventListener('click', () => {
     });
     socket.on('chat', message => {
         if (!message) return;
+        if (String(message.text || '').startsWith('~')) return together(message);
         const line = document.createElement('div');
         line.textContent = (message.name || 'Player') + ': ' + (message.text || '');
         $('log').append(line);
