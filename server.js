@@ -9,6 +9,7 @@ app.use('/src', express.static(path.join(__dirname, 'src')));
 
 const rooms = new Map();
 const pendingCouple = new Map();
+const activeCoupleRooms = new Set();
 const text = (v, max, fallback = '') => (typeof v === 'string' ? v.trim().slice(0, max) : '') || fallback;
 const allowed = (v, list, fallback) => list.includes(v) ? v : fallback;
 const color = (v, fallback) => /^#[0-9a-fA-F]{6}$/.test(v || '') ? v : fallback;
@@ -34,6 +35,7 @@ io.on('connection', s => {
     return ++h.n <= count;
   };
   const leave = () => {
+    if (room && activeCoupleRooms.delete(room)) s.to(room).emit('coupleEnd', { by: s.id });
     for (const [requestId, pending] of pendingCouple) {
       if (pending.from === s.id || pending.to === s.id) pendingCouple.delete(requestId);
     }
@@ -93,7 +95,7 @@ io.on('connection', s => {
     const targetId = typeof payload?.to === 'string' ? payload.to : '';
     const room = s.data.room;
     const target = io.sockets.sockets.get(targetId);
-    if (!kind || !room || !target || target.data.room !== room || targetId === s.id) return;
+    if (!kind || !room || activeCoupleRooms.has(room) || !target || target.data.room !== room || targetId === s.id) return;
     // One active proposal per recipient prevents stacked accept dialogs.
     if ([...pendingCouple.values()].some(p => p.to === targetId && p.room === room)) return;
     const requestId = s.id + ':' + Date.now();
@@ -108,7 +110,8 @@ io.on('connection', s => {
     pendingCouple.delete(requestId);
     const requester = io.sockets.sockets.get(pending.from);
     if (!requester || requester.data.room !== pending.room) return;
-    if (payload.accept === true) {
+    if (payload.accept === true && !activeCoupleRooms.has(pending.room)) {
+      activeCoupleRooms.add(pending.room);
       io.to(pending.room).emit('coupleStart', {
         kind: pending.kind, initiatorId: pending.from, accepterId: s.id
       });
@@ -118,7 +121,10 @@ io.on('connection', s => {
   });
 
   s.on('coupleEnd', () => {
-    if (s.data.room) io.to(s.data.room).emit('coupleEnd', { by: s.id });
+    if (s.data.room) {
+      activeCoupleRooms.delete(s.data.room);
+      io.to(s.data.room).emit('coupleEnd', { by: s.id });
+    }
   });
 
   s.on('disconnect', leave);
