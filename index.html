@@ -121,14 +121,22 @@ button,.joy,#chat{touch-action:none}
 #joy{margin-right:auto}
 #interact,#getoff,#sit{background:linear-gradient(90deg,#ff5fa2,#a875ff);color:#fff;border-radius:30px;box-shadow:0 6px 20px #ff5fa288}
 #chat,#popup .card{background:#1d1238e6;border:1px solid #ff9fd055;border-radius:22px}
+
+/* Clear two-avatar picker */
+.avatarPick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 12px}
+.avatarChoice{display:flex;align-items:center;justify-content:center;gap:8px;min-height:56px;border:2px solid #ffffff30;border-radius:16px;background:#ffffff10;color:#fff;font:800 15px system-ui}
+.avatarChoice span{font-size:25px}
+.avatarChoice.on{border-color:#ff9fd0;background:linear-gradient(120deg,#ff5fa255,#a875ff55);box-shadow:0 0 16px #ff6fae55}
+#modal .side{padding:8px}
+#modal .side h1{margin:0}
 </style></head><body>
 <div id="rotate"><div><span class="phone">📱↻</span>Please rotate your phone<br>to landscape to play Dreamland 💗</div></div>
 <div class="top"><div class="glass" id="status">Not connected</div><button class="action" id="fxquality" type="button" style="padding:8px 11px;font-size:10px">✨ FX: ON</button><button class="action hidden" id="exit">Exit</button></div>
 <div class="bottom"><div class="glass hint" id="hint">Drag the world to look around. Use the joystick to explore and tap INTERACT near attractions.</div><div class="joy" id="joy"><div class="stick" id="stick"></div></div><button class="round" id="boom" aria-label="Fireworks">🎆</button><button class="round" id="chatbtn" aria-label="Chat">💬</button><button class="round" id="heart" aria-label="Send a heart">💗</button><button class="round" id="jump">↑</button><button class="action hidden" id="interact">ACTION</button></div>
 <div id="chat" class="glass hidden"><div id="log">Say hello ✨</div><input id="msg" placeholder="Message…"><button id="send">Send</button></div>
-<div id="modal"><div class="glass card"><div style="font-size:42px">🎡💗🎢</div><h1>Dreamland</h1><p>Your shared 3D date park. Meet, explore, ride and play together.</p><input class="field" id="name" value="Zero" placeholder="Your name"><input class="field" id="room" value="SHIVUU2027" placeholder="Shared room code"><select class="field" id="look" aria-label="Character"><option value="boy">I am the boy 🧑</option><option value="girl">I am the girl 👧</option></select>
+<div id="modal"><div class="glass card"><div style="font-size:42px">🎡💗🎢</div><h1>Dreamland</h1><input class="field" id="name" value="Zero" placeholder="Your name"><input type="hidden" id="room" value="SHIVUU2027"><input type="hidden" id="look" value="boy">
 <div id="characterStudio">
-<h3>✨ Character Studio</h3>
+<h3>✨ Choose your avatar</h3><div class="avatarPick" role="group" aria-label="Choose avatar"><button type="button" class="avatarChoice on" data-look="boy"><span>🧑</span> Boy</button><button type="button" class="avatarChoice" data-look="girl"><span>👧</span> Girl</button></div>
 <canvas id="preview" aria-label="Live character preview"></canvas>
 <div class="studioGrid">
 <label>Accessory<select id="charAccessory"><option>None</option><option>Glasses</option><option>Crown</option><option>Flower</option></select></label>
@@ -146,7 +154,7 @@ button,.joy,#chat{touch-action:none}
 </div>
 <button class="studioSave" id="saveCharacter" type="button">Save my character 💗</button>
 <p class="tiny" id="characterSaved">Your look is saved on this device.</p>
-</div><button class="action" id="join">Enter the park ✨</button><p class="tiny">Both players use the same room code and different names.</p></div></div>
+</div><button class="action" id="join">Enter the park ✨</button></div></div>
 <div id="newyear" class="glass hidden"></div><div id="wish" class="hidden">Happy New Year<br>Shivuu Baby 💗<br>2027</div><button class="action hidden" id="getoff">Get off ride ⬇</button><button class="action hidden" id="sit">Sit together 💞</button><div id="popup" class="hidden"><div class="glass card"><div id="emoji" style="font-size:38px">💗</div><h2 id="ptitle"></h2><p id="ptext"></p><div id="opts"></div><button class="action" id="close">Back to park</button></div></div><div id="toast" class="glass hidden"></div>
 <script src="/socket.io/socket.io.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
