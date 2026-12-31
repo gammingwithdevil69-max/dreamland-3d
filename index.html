@@ -188,4 +188,11 @@ button,.joy,#chat{touch-action:none}
     tabs.append(b);
   });
 })();
-</script></body></html>
+</script><style>
+#cakeCutScene{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:18px;background:radial-gradient(circle at 50% 45%,#8d3b79dd,#160d2df2 72%);opacity:0;pointer-events:none;transition:opacity .35s ease}
+#cakeCutScene:not(.done){opacity:1}
+.cakeSceneCard{width:min(520px,92vw);padding:26px 18px;text-align:center;border:1px solid #ffd3eb88;border-radius:28px;background:linear-gradient(145deg,#48204feF,#211338f5);box-shadow:0 0 55px #ff70c788;color:#fff;transform:scale(.86);transition:transform .55s cubic-bezier(.2,.8,.2,1)}
+#cakeCutScene:not(.done) .cakeSceneCard{transform:scale(1)}
+.cakeSceneHearts{font-size:28px;letter-spacing:10px}.cakeSceneTitle{font:900 clamp(23px,5vw,36px) Georgia,serif;color:#ffd6ec;margin:12px 0;text-shadow:0 0 18px #ff69b4}.cakeSceneSub{font:600 14px system-ui;color:#f7d8ee}.cakeSceneEmoji{font-size:clamp(56px,14vw,88px);margin:18px;animation:cakePulse 1.1s ease-in-out infinite alternate}.cakeSceneNames{font:800 18px system-ui;color:#ffe5f5;margin:12px}@keyframes cakePulse{to{transform:scale(1.1) rotate(-3deg);filter:drop-shadow(0 0 18px #ff86c8)}}
+</style>
+</body></html>
