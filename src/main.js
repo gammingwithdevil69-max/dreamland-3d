@@ -1135,9 +1135,16 @@ $('join').addEventListener('click', () => {
     const room = $('room').value.trim().toUpperCase() || 'SHIVUU2027';
 
     $('status').textContent = 'Connecting...';
-    socket = window.io(window.location.origin, {
+    socket = window.io({
+        path: '/socket.io',
+        transports: ['websocket', 'polling'],
+        upgrade: true,
         reconnection: true,
-        timeout: 20000
+        reconnectionAttempts: Infinity,
+        reconnectionDelay: 800,
+        reconnectionDelayMax: 5000,
+        timeout: 15000,
+        forceNew: true
     });
 
     socket.on('connect', () => {
@@ -1243,8 +1250,9 @@ $('join').addEventListener('click', () => {
         }
     });
     socket.on('connect_error', error => {
-        $('status').textContent = 'Connection error';
-        say('Could not connect: ' + (error.message || 'please try again'));
+        $('status').textContent = 'Connection failed — retrying...';
+        say('Server connection failed: ' + (error.message || 'retrying automatically'));
+        console.error('[DREAMLAND] Socket connection error:', error);
     });
     socket.on('disconnect', reason => {
         $('status').textContent = 'Not connected';
