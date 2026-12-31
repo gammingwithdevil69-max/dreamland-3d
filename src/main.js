@@ -640,29 +640,61 @@ $('close').onclick = () => {
     $('popup').classList.add('hidden');
 };
 
-// Particle bursts, used for fireworks and hearts.
+// Bright, layered fireworks with a soft glowing sprite and multicolour sparks.
 const bursts = [];
-function burst(x, y, z, color, speed = 7) {
-    const pos = [], vel = [];
-    for (let i = 0; i < 90; i++) {
-        const d = new T.Vector3().randomDirection().multiplyScalar(speed * (0.4 + Math.random() * 0.6));
+const sparkCanvas = document.createElement('canvas');
+sparkCanvas.width = sparkCanvas.height = 64;
+const sparkCtx = sparkCanvas.getContext('2d');
+const sparkGlow = sparkCtx.createRadialGradient(32, 32, 0, 32, 32, 32);
+sparkGlow.addColorStop(0, 'rgba(255,255,255,1)');
+sparkGlow.addColorStop(0.16, 'rgba(255,255,255,.95)');
+sparkGlow.addColorStop(0.42, 'rgba(255,255,255,.42)');
+sparkGlow.addColorStop(1, 'rgba(255,255,255,0)');
+sparkCtx.fillStyle = sparkGlow;
+sparkCtx.fillRect(0, 0, 64, 64);
+const sparkTexture = new T.CanvasTexture(sparkCanvas);
+function burst(x, y, z, color, speed = 8) {
+    const pos = [], vel = [], colors = [];
+    const base = new T.Color(color);
+    const palette = [base, new T.Color(0xffffff), new T.Color(0xffd8f0), new T.Color(0xffe9a8)];
+    for (let i = 0; i < 150; i++) {
+        const d = new T.Vector3().randomDirection();
+        const power = speed * (0.55 + Math.random() * 0.75);
+        d.multiplyScalar(power);
         pos.push(x, y, z);
         vel.push(d);
+        const tint = palette[Math.random() < 0.68 ? 0 : 1 + Math.floor(Math.random() * 3)];
+        colors.push(tint.r, tint.g, tint.b);
     }
     const geo = new T.BufferGeometry();
     geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
-    const pts = new T.Points(geo, new T.PointsMaterial({ color, size: 0.35, transparent: true, fog: false, depthWrite: false }));
+    geo.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
+    const material = new T.PointsMaterial({
+        size: 1.05, map: sparkTexture, vertexColors: true, transparent: true,
+        opacity: 1, alphaTest: 0.015, sizeAttenuation: true,
+        blending: T.AdditiveBlending, depthWrite: false, fog: false
+    });
+    const pts = new T.Points(geo, material);
     scene.add(pts);
-    bursts.push({ pts, vel, age: 0 });
+    bursts.push({ pts, vel, age: 0, life: 2.35 });
 }
 function fireworks() {
-    for (let i = 0; i < 10; i++) {
+    if (!me) return;
+    const colors = [0xff4fa3, 0x9c75ff, 0xffc857, 0x63f5df, 0x75aaff, 0xffffff];
+    for (let i = 0; i < 8; i++) {
         setTimeout(() => {
-            const side = (Math.random() - 0.5) * 14;
-            const x = (me?.position.x || 0) - Math.sin(cameraYaw) * 16 + Math.cos(cameraYaw) * side;
-            const z = (me?.position.z || 0) - Math.cos(cameraYaw) * 16 - Math.sin(cameraYaw) * side;
-            burst(x, 5 + Math.random() * 6, z, [0xff80c8, 0x9c8aff, 0xffd58a, 0x7fffd4][i % 4]);
-        }, i * 300);
+            if (!me) return;
+            const side = (Math.random() - 0.5) * 22;
+            const depth = 15 + Math.random() * 12;
+            const x = me.position.x - Math.sin(cameraYaw) * depth + Math.cos(cameraYaw) * side;
+            const z = me.position.z - Math.cos(cameraYaw) * depth - Math.sin(cameraYaw) * side;
+            const y = 8 + Math.random() * 10;
+            burst(x, y, z, colors[i % colors.length], 7.5 + Math.random() * 2);
+            // A smaller delayed glitter pop makes each shell feel layered.
+            setTimeout(() => {
+                if (me) burst(x + (Math.random() - 0.5) * 2, y + (Math.random() - 0.5) * 2, z, colors[(i + 2) % colors.length], 3.8);
+            }, 180);
+        }, i * 360);
     }
 }
 
@@ -674,28 +706,42 @@ function wish() {
     wishTimer = setTimeout(() => $('wish').classList.add('hidden'), 8000);
 }
 function endRide() {
-    if (!ride) return;
+    if (!ride || !me) return;
     ride = '';
     rideTime = 0;
     vy = 0;
     me.position.set(rideOrigin.x, 0, rideOrigin.z);
+    me.rotation.set(0, me.rotation.y, 0);
     me.scale.setScalar(1);
+    rideSeat = null;
     cameraDistance = 13;
     cameraPitch = 0.28;
     $('getoff').classList.add('hidden');
 }
 
 function startRide(id) {
-                    ride = id;
-                    if (id === 'ferris') { cameraYaw = 0; cameraPitch = 0.08; cameraDistance = 7; }
-                    const cabins = wheel.children.filter(c => c.isGroup);
-                    wheel.updateMatrixWorld(true);
-                    const at = c => c.getWorldPosition(new T.Vector3());
-                    const partner = [...others.values()].find(o => o.userData.target?.sit);
-                    const score = c => partner ? at(c).distanceTo(partner.userData.target) : at(c).y;
-                    rideSeat = cabins.reduce((best, c) => score(c) < score(best) ? c : best);
-                    rideTime = 0;
-                    rideOrigin = near ? { x: near[1], z: near[2] } : { x: me.position.x, z: me.position.z };
+    if (!me) return;
+    ride = id;
+    rideTime = 0;
+    // Always leave at the exact place the player boarded, not the attraction centre.
+    rideOrigin = { x: me.position.x, z: me.position.z };
+    rideSeat = null;
+    if (id === 'ferris') {
+        const cabins = wheel.children.filter(c => c.isGroup);
+        wheel.updateMatrixWorld(true);
+        const partner = [...others.values()].find(o => o.userData.target?.sit);
+        const at = c => c.getWorldPosition(new T.Vector3());
+        const score = c => partner ? at(c).distanceTo(partner.userData.target) : at(c).y;
+        rideSeat = cabins.reduce((best, c) => score(c) < score(best) ? c : best, cabins[0]);
+        cameraPitch = 0.12;
+        cameraDistance = 8;
+    } else if (id === 'coaster') {
+        cameraDistance = 9;
+        cameraPitch = 0.18;
+    } else if (id === 'carousel') {
+        cameraDistance = 9;
+        cameraPitch = 0.2;
+    }
     $('sit').classList.add('hidden');
 }
 // Each player gets their own side or horse.
@@ -980,16 +1026,21 @@ function frame() {
     if (me) {
         if (ride) {
             rideTime += dt;
-            if (ride === 'ferris') {
-                rideSeat.getWorldPosition(me.position);
-                me.position.y -= 1.3;
-                me.position.x += seat() * 0.22;
+            if (ride === 'ferris' && rideSeat) {
+                // The gondola is a child of the rotating wheel; its local frame stays upright.
+                rideSeat.localToWorld(me.position.set(seat() * 0.34, -0.08, 0.78));
+                me.rotation.set(0, 0, 0);
             } else if (ride === 'coaster') {
                 cart.updateMatrixWorld(true);
-                cart.localToWorld(me.position.set(0, -0.1, seat() * 0.35));
-            } else {
-                const a = seat() > 0 ? 0 : Math.PI / 4;
-                carousel.localToWorld(me.position.set(Math.cos(a) * 3.5, 0.6, Math.sin(a) * 3.5));
+                cart.localToWorld(me.position.set(seat() * 0.22, 0.88, 0.02));
+                const tangent = curve.getTangentAt((shared * 0.09) % 1);
+                me.rotation.y = Math.atan2(tangent.x, tangent.z);
+            } else if (ride === 'carousel') {
+                carousel.updateMatrixWorld(true);
+                const horse = horses[seat() > 0 ? 4 : 0];
+                horse.updateMatrixWorld(true);
+                horse.localToWorld(me.position.set(0, 0.62, 0.08));
+                me.rotation.set(0, horse.getWorldDirection(new T.Vector3()).x, 0);
             }
         } else {
             // Camera-relative movement: joystick forward follows the camera view.
@@ -1102,8 +1153,10 @@ function frame() {
             p.setXYZ(j, p.getX(j) + d.x * dt, p.getY(j) + d.y * dt, p.getZ(j) + d.z * dt);
         });
         p.needsUpdate = true;
-        b.pts.material.opacity = Math.max(0, 1 - b.age / 1.8);
-        if (b.age > 1.8) {
+        const life = b.life || 2.35;
+        b.pts.material.opacity = Math.max(0, 1 - b.age / life);
+        b.vel.forEach(d => d.multiplyScalar(1 - dt * 0.22));
+        if (b.age > life) {
             scene.remove(b.pts);
             b.pts.geometry.dispose();
             b.pts.material.dispose();
