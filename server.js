@@ -76,7 +76,7 @@ io.on('connection', s => {
   s.on('move', p => {
     const v = rooms.get(s.data.room)?.get(s.id);
     if (!v || !p || typeof p !== 'object' || !allow('move', 30, 1000)) return;
-    Object.assign(v, { x: num(p.x, 55), y: Math.max(0, num(p.y, 20)), z: num(p.z, 48), rot: num(p.rot, 7), sit: p.sit === 1 ? 1 : 0, ride: ['ferris', 'coaster', 'carousel', 'bench'].includes(p.ride) ? p.ride : '' });
+    Object.assign(v, { x: num(p.x, 55), y: Math.max(0, num(p.y, 20)), z: num(p.z, 48), rot: num(p.rot, 7), sit: p.sit === 1 ? 1 : 0, ride: ['ferris', 'coaster', 'carousel', 'bench', 'coupleswing', 'newyearship'].includes(p.ride) ? p.ride : '' });
     s.to(s.data.room).volatile.emit('playerMove', v);
   });
 
