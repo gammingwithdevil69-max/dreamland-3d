@@ -93,6 +93,34 @@ button,.joy,#chat{touch-action:none}
 #modal::before,#modal::after{content:"💗  ✨  💕";position:fixed;left:8%;bottom:-40px;font-size:26px;white-space:pre;pointer-events:none;animation:rise 9s linear infinite}
 #modal::after{left:68%;animation-delay:4.5s}
 @keyframes rise{to{transform:translateY(-110vh) rotate(12deg);opacity:0}}
+
+/* Landscape-first UI */
+#modal{padding:10px;overflow:hidden}
+#modal .card{display:grid;grid-template-columns:minmax(180px,34%) 1fr;gap:12px;width:min(860px,100%);height:100%;max-height:440px;padding:12px;margin:auto;overflow:hidden;text-align:center}
+.side,.main{display:flex;flex-direction:column;min-height:0}
+.side{align-items:center;justify-content:center;border-radius:22px;background:radial-gradient(circle at 50% 45%,#a0559f77,#1b103377)}
+#modal .side h1{font-size:34px;margin:0}
+.side p{font-size:11px;margin:0 8px}
+#modal #preview{position:static;width:auto;height:auto;flex:1;min-height:0;max-width:100%;aspect-ratio:220/250;margin:4px 0;background:none}
+.tabs{display:flex;gap:6px;background:#0d082299;padding:5px;border-radius:30px}
+.tabs button{flex:1;padding:9px;border:0;border-radius:24px;background:none;color:#e8d8f3;font:700 14px system-ui}
+.tabs button.on{background:linear-gradient(90deg,#ff5fa2,#a875ff);color:#fff}
+.pane{flex:1;min-height:0;overflow:auto;padding:8px 2px}
+.pane[hidden]{display:none}
+.pane .field{margin:4px 0;width:100%;box-sizing:border-box}
+#modal #characterStudio{display:block;margin:0;padding:0;border:0;background:none}
+#characterStudio h3{display:none}
+#modal #join{position:static;margin:0;flex:none}
+/* In-game HUD */
+#status{font-size:11px;border-radius:30px;padding:8px 14px}
+.round{width:54px;height:54px;background:linear-gradient(145deg,#3b2460cc,#170f30cc);border:2px solid #ff9fd066;box-shadow:0 4px 16px #0008,0 0 12px #ff6fae44;font-size:23px}
+.round:active{transform:scale(.9)}
+#jump{background:linear-gradient(145deg,#ff5fa2,#a875ff);color:#fff}
+#joy{border:2px solid #ff9fd088;background:#170f3077;box-shadow:0 0 18px #ff6fae55}
+.bottom .hint{display:none}
+#joy{margin-right:auto}
+#interact,#getoff,#sit{background:linear-gradient(90deg,#ff5fa2,#a875ff);color:#fff;border-radius:30px;box-shadow:0 6px 20px #ff5fa288}
+#chat,#popup .card{background:#1d1238e6;border:1px solid #ff9fd055;border-radius:22px}
 </style></head><body>
 <div id="rotate"><div><span class="phone">📱↻</span>Please rotate your phone<br>to landscape to play Dreamland 💗</div></div>
 <div class="top"><div class="glass" id="status">Not connected</div><button class="action" id="fxquality" type="button" style="padding:8px 11px;font-size:10px">✨ FX: ON</button><button class="action hidden" id="exit">Exit</button></div>
@@ -122,4 +150,34 @@ button,.joy,#chat{touch-action:none}
 <div id="newyear" class="glass hidden"></div><div id="wish" class="hidden">Happy New Year<br>Shivuu Baby 💗<br>2027</div><button class="action hidden" id="getoff">Get off ride ⬇</button><button class="action hidden" id="sit">Sit together 💞</button><div id="popup" class="hidden"><div class="glass card"><div id="emoji" style="font-size:38px">💗</div><h2 id="ptitle"></h2><p id="ptext"></p><div id="opts"></div><button class="action" id="close">Back to park</button></div></div><div id="toast" class="glass hidden"></div>
 <script src="/socket.io/socket.io.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
-<script type="module" src="/src/main.js"></script></body></html>
+<script type="module" src="/src/main.js"></script>
+<script>
+(() => {
+  const card = document.querySelector('#modal .card');
+  if (!card || card.querySelector('.side')) return;
+  const make = (cls, parent) => { const d = document.createElement('div'); d.className = cls; parent.append(d); return d; };
+  const [icons, title, intro] = card.children;
+  const tip = card.lastElementChild;
+  const join = document.getElementById('join');
+  const side = make('side', card), main = make('main', card);
+  icons.remove();
+  side.append(title, document.getElementById('preview'), intro);
+  const tabs = make('tabs', main), play = make('pane', main), style = make('pane', main);
+  play.append(document.getElementById('name'), document.getElementById('room'), document.getElementById('look'), tip);
+  style.append(document.getElementById('characterStudio'));
+  main.append(join);
+  style.hidden = true;
+  [['💞 Play', play], ['✨ My look', style]].forEach(([label, pane], i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = label;
+    b.className = i ? '' : 'on';
+    b.onclick = () => {
+      play.hidden = pane !== play;
+      style.hidden = pane !== style;
+      [...tabs.children].forEach(x => x.classList.toggle('on', x === b));
+    };
+    tabs.append(b);
+  });
+})();
+</script></body></html>
