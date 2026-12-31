@@ -16,7 +16,8 @@ const character = v => {
   return {
     skin:color(v.skin,'#f2c29b'), hairColor:color(v.hairColor,'#4a2c20'), eyeColor:color(v.eyeColor,'#3a2418'),
     topColor:color(v.topColor,'#4a6cf7'), bottomColor:color(v.bottomColor,'#34385e'), shoeColor:color(v.shoeColor,'#ff7eb6'),
-    hair:allowed(v.hair,['Spiky','Short','Long','Bun','Ponytail','None'],'Spiky'),
+    accessory:allowed(v.accessory,['None','Glasses','Crown','Flower'],'None'),
+    hair:allowed(v.hair,['Spiky','Short','Bob','Long','Curly','Bun','Ponytail','None'],'Spiky'),
     face:allowed(v.face,['Round','Oval','Wide'],'Round'), eyes:allowed(v.eyes,['Normal','Big','Happy'],'Normal'),
     top:allowed(v.top,['Hoodie','T-shirt','Jacket'],'Hoodie'), bottom:allowed(v.bottom,['Pants','Shorts','Skirt'],'Pants')
   };
