@@ -737,6 +737,8 @@ function avatar(name, look, custom = {}) {
     const girl = look === 'girl';
     const g = new T.Group();
     const limbs = [];
+    const legLimbs = [];
+    const armLimbs = [];
     const materials = [];
     const material = (color, roughness = 0.78, metalness = 0) => {
         const m = new T.MeshStandardMaterial({ color, roughness, metalness });
@@ -811,6 +813,7 @@ function avatar(name, look, custom = {}) {
             add(legPivot,new T.BoxGeometry(0.25,0.15,0.39),shoeMat,0,-0.57,0.09);
             sphere(legPivot,0,-0.54,0.29,0.027,trimMat);
             limbs.push([legPivot,side]);
+            legLimbs.push(legPivot);
         }
     }
 
@@ -900,6 +903,7 @@ function avatar(name, look, custom = {}) {
         thumb.rotation.z=side*-0.65;
         arm.rotation.z=side*0.08;
         limbs.push([arm,-side]);
+        armLimbs.push(arm);
     }
 
     // Optional character-studio accessories, attached to the head so they follow animation.
@@ -948,6 +952,8 @@ function avatar(name, look, custom = {}) {
     g.userData.look=look;
     g.userData.character=cfg;
     g.userData.limbs=limbs.map(([part,side])=>[part,side,part.rotation.x]);
+    g.userData.legLimbs=legLimbs;
+    g.userData.armLimbs=armLimbs;
     g.userData.dispose=()=>{
         g.traverse(o=>{ if(o.isMesh){ o.geometry?.dispose(); } });
         materials.forEach(m=>m.dispose());
@@ -1636,7 +1642,7 @@ function mini(id) {
         return;
     }
     if (id === 'bench') {
-        popup('Sit together 🪑','💕','Take a little break together in the garden.',[[ 'Sit down 💗',()=>{ if(!me)return; ride='bench'; rideOrigin={x:me.position.x,z:me.position.z}; rideTime=0; me.position.set(-9,0.55,8); me.rotation.y=0.5; $('popup').classList.add('hidden'); $('getoff').classList.remove('hidden'); socket?.emit('ride','Sit Bench'); say('Enjoy your little break together 💗'); } ]]);
+        popup('Sit together 🪑','💕','Take a little break together in the garden.',[[ 'Sit down 💗',()=>{ if(!me)return; ride='bench'; rideOrigin={x:me.position.x,z:me.position.z}; rideTime=0; me.position.set(-9,0,8); me.rotation.y=0.5; $('popup').classList.add('hidden'); $('getoff').classList.remove('hidden'); socket?.emit('ride','Sit Bench'); say('Enjoy your little break together 💗'); } ]]);
         return;
     }
     if (id === 'love') {
@@ -1860,8 +1866,8 @@ const motes = [];
         g.position.set(x, 0, z);
         g.rotation.y = rot;
         scene.add(g);
-        box(g, 0, 0.62, 0, 2.5, 0.18, 0.72, wood);
-        box(g, 0, 1.12, -0.28, 2.5, 0.9, 0.16, wood);
+        box(g, 0, 0.46, 0, 2.5, 0.16, 0.72, wood);
+        box(g, 0, 0.98, -0.28, 2.5, 0.88, 0.16, wood);
         for (const bx of [-0.92, 0.92]) {
             box(g, bx, 0.3, 0, 0.14, 0.6, 0.58, dark);
         }
@@ -2005,9 +2011,12 @@ function frame() {
                 const tangent = curve.getTangentAt((shared * 0.09) % 1);
                 me.rotation.set(0, Math.atan2(tangent.x, tangent.z), 0);
             } else if (ride === 'bench') {
-                // Keep the avatar seated at the bench, facing the garden path.
-                me.position.set(-9, 0.55, 8);
+                // Root stays at ground level: the bench seat is below the pelvis.
+                // Bend both legs forward and bring the hands gently toward the lap.
+                me.position.set(-9, 0, 8);
                 me.rotation.set(0, 0.5, 0);
+                for (const leg of (me.userData.legLimbs || [])) leg.rotation.set(-1.02, 0, 0);
+                for (const arm of (me.userData.armLimbs || [])) arm.rotation.set(-0.42, arm.rotation.y, arm.rotation.z);
             } else if (ride === 'carousel') {
                 carousel.updateMatrixWorld(true);
                 const horse = horses[seat() > 0 ? 4 : 0];
@@ -2188,7 +2197,9 @@ function frame() {
         u.lastZ = o.position.z;
         const intensity = Math.min(1, moved * 7);
         const swing = !(o === me && ride) ? Math.sin(clock.elapsedTime * 10.5) * 0.62 * intensity : 0;
-        for (const [part, side, baseX] of u.limbs) part.rotation.x = baseX + swing * side;
+        if (!(o === me && ride === 'bench')) {
+            for (const [part, side, baseX] of u.limbs) part.rotation.x = baseX + swing * side;
+        }
     }
 
     // Limit mobile GPU submission to ~40 FPS while keeping input/physics updates smooth.
@@ -2549,7 +2560,7 @@ $('join').addEventListener('click', () => {
     socket.on('ride', message => {
         if (message?.ride === 'Fireworks') wish();
         if (message?.ride === 'Cake Cut') playCakeCut(false);
-        if (message?.ride === 'Sit Bench' && !ride && me) { ride='bench'; rideOrigin={x:me.position.x,z:me.position.z}; me.position.set(-9,0.55,8); me.rotation.y=0.5; $('getoff').classList.remove('hidden'); }
+        if (message?.ride === 'Sit Bench' && !ride && me) { ride='bench'; rideOrigin={x:me.position.x,z:me.position.z}; me.position.set(-9,0,8); me.rotation.y=0.5; $('getoff').classList.remove('hidden'); }
         if (['ferris', 'coaster', 'carousel'].includes(message?.ride)) {
             $('sit').classList.remove('hidden');
             $('sit').onclick = () => {
