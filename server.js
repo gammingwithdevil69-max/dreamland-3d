@@ -9,6 +9,18 @@ app.use('/src', express.static(path.join(__dirname, 'src')));
 
 const rooms = new Map();
 const text = (v, max, fallback = '') => (typeof v === 'string' ? v.trim().slice(0, max) : '') || fallback;
+const allowed = (v, list, fallback) => list.includes(v) ? v : fallback;
+const color = (v, fallback) => /^#[0-9a-fA-F]{6}$/.test(v || '') ? v : fallback;
+const character = v => {
+  v = v && typeof v === 'object' ? v : {};
+  return {
+    skin:color(v.skin,'#f2c29b'), hairColor:color(v.hairColor,'#4a2c20'), eyeColor:color(v.eyeColor,'#3a2418'),
+    topColor:color(v.topColor,'#4a6cf7'), bottomColor:color(v.bottomColor,'#34385e'), shoeColor:color(v.shoeColor,'#ff7eb6'),
+    hair:allowed(v.hair,['Spiky','Short','Long','Bun','Ponytail','None'],'Spiky'),
+    face:allowed(v.face,['Round','Oval','Wide'],'Round'), eyes:allowed(v.eyes,['Normal','Big','Happy'],'Normal'),
+    top:allowed(v.top,['Hoodie','T-shirt','Jacket'],'Hoodie'), bottom:allowed(v.bottom,['Pants','Shorts','Skirt'],'Pants')
+  };
+};
 const num = (v, limit) => (Number.isFinite(v) ? Math.max(-limit, Math.min(limit, v)) : 0);
 
 io.on('connection', s => {
@@ -44,13 +56,14 @@ io.on('connection', s => {
       if (typeof acknowledge === 'function') acknowledge({ ok: false, message: 'Room is full' });
       return;
     }
-    m.set(s.id, { id: s.id, name, look, x: 0, y: 0, z: 0, rot: 0 });
+    const custom = character(p.character);
+    m.set(s.id, { id: s.id, name, look, character: custom, x: 0, y: 0, z: 0, rot: 0 });
     s.join(room);
     const joined = { id: s.id, players: [...m.values()] };
     s.emit('joined', joined);
     // Explicit acknowledgement lets the client report a real join result instead of hanging silently.
     if (typeof acknowledge === 'function') acknowledge({ ok: true });
-    s.to(room).emit('playerJoined', { id: s.id, name, look });
+    s.to(room).emit('playerJoined', { id: s.id, name, look, character: custom });
   });
 
   s.on('move', p => {
