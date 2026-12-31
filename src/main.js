@@ -30,22 +30,55 @@ let cameraDrag = null;
 let cameraTarget = new T.Vector3();
 let cameraReady = false;
 
-scene.add(new T.HemisphereLight(0xb9b0ff, 0x3a2440, 1.35));
+const hemi = new T.HemisphereLight(0xb9c9ff, 0x3a3d43, 1.15);
+scene.add(hemi);
 
-let sun = new T.DirectionalLight(0xffc9d9, 1.7);
+let sun = new T.DirectionalLight(0xffe1bd, 1.65);
 sun.position.set(-15, 28, 12);
 sun.castShadow = true;
 sun.shadow.mapSize.set(innerWidth < 700 ? 1024 : 2048, innerWidth < 700 ? 1024 : 2048);
-sun.shadow.camera.left = -55;
-sun.shadow.camera.right = 55;
-sun.shadow.camera.top = 55;
-sun.shadow.camera.bottom = -55;
+// Tight, player-centred shadow frustum keeps useful soft shadows on mobile.
+sun.shadow.camera.left = -24;
+sun.shadow.camera.right = 24;
+sun.shadow.camera.top = 24;
+sun.shadow.camera.bottom = -24;
+sun.shadow.camera.near = 0.5;
+sun.shadow.camera.far = 85;
+sun.shadow.normalBias = 0.035;
 sun.shadow.bias = -0.00025;
 scene.add(sun);
 
 let glow = new T.PointLight(0xff70c7, 100, 60);
 glow.position.set(0, 10, 0);
 scene.add(glow);
+
+// Four low-cost torch lights: no shadow maps, short range, and smoothly faded by night level.
+const torches = [];
+const torchPositions = [[-15, -12], [15, -12], [-15, 13], [15, 13]];
+for (let i = 0; i < torchPositions.length; i++) {
+    const [x, z] = torchPositions[i];
+    const holder = new T.Group();
+    holder.position.set(x, 0, z);
+    scene.add(holder);
+    const postMat = new T.MeshStandardMaterial({ color: 0x493044, roughness: 0.82 });
+    const metalMat = new T.MeshStandardMaterial({ color: 0xc28a48, metalness: 0.68, roughness: 0.32 });
+    const post = new T.Mesh(new T.CylinderGeometry(0.075, 0.12, 2.25, 8), postMat);
+    post.position.y = 1.12;
+    post.castShadow = true;
+    holder.add(post);
+    const cup = new T.Mesh(new T.CylinderGeometry(0.22, 0.12, 0.2, 8), metalMat);
+    cup.position.y = 2.28;
+    holder.add(cup);
+    const flameMat = new T.MeshBasicMaterial({ color: 0xffa34d });
+    const flame = new T.Mesh(new T.SphereGeometry(0.13, 8, 6), flameMat);
+    flame.scale.set(0.72, 1.65, 0.72);
+    flame.position.y = 2.48;
+    holder.add(flame);
+    const light = new T.PointLight(0xffa65a, 0, 9, 2);
+    light.position.set(0, 2.55, 0);
+    holder.add(light);
+    torches.push({ holder, flame, light, phase: i * 1.71 });
+}
 
 // A soft procedural studio environment gives metal, glass and glossy paint
 // something believable to reflect without adding expensive extra lights.
@@ -272,14 +305,9 @@ const leafNormal = normalFromCanvas(leafTex.image, 1.0, 2, 2);
 const woodNormal = normalFromCanvas(woodTex.image, 2.0, 1, 1);
 const stoneNormal = normalFromCanvas(stoneTex.image, 2.4, 24, 3);
 
-// Sunset sky.
-scene.background = paint(q => {
-    const g = q.createLinearGradient(0, 0, 0, 256);
-    [[0, '#0b1030'], [0.4, '#3b2a66'], [0.68, '#a3507f'], [1, '#ffb27a']].forEach(([at, c]) => g.addColorStop(at, c));
-    q.fillStyle = g;
-    q.fillRect(0, 0, 256, 256);
-}, 1, 1);
-scene.fog = new T.Fog(0x6b3d70, 55, 130);
+// Dynamic sky and atmospheric fog are color-matched by the day/night controller below.
+scene.background = new T.Color(0x18213b);
+scene.fog = new T.Fog(0x18213b, 55, 130);
 
 // Park floor
 const lawnMaterial = new T.MeshStandardMaterial({ map: grassTex, bumpMap: grassBump, bumpScale: 0.08, normalMap: grassNormal, normalScale: new T.Vector2(0.32, 0.32), roughness: 0.98 });
@@ -1287,6 +1315,50 @@ function frame() {
     requestAnimationFrame(frame);
 
     let dt = Math.min(clock.getDelta(), 0.04);
+
+    // One smooth 4-minute cycle: night -> sunrise -> noon -> sunset -> night.
+    // Trigonometric interpolation avoids abrupt lighting/color steps.
+    const cycle = (clock.elapsedTime % 240) / 240;
+    const sunAngle = cycle * Math.PI * 2 - Math.PI / 2;
+    const sunHeight = Math.sin(sunAngle);
+    const daylight = T.MathUtils.smoothstep(sunHeight, -0.18, 0.42);
+    const twilight = Math.exp(-Math.pow(sunHeight / 0.19, 2)) * (1 - daylight * 0.35);
+    const night = 1 - daylight;
+    const skyNight = new T.Color(0x101a36);
+    const skyDay = new T.Color(0x87bce5);
+    const skyDawn = new T.Color(0xf39a78);
+    const skyColor = skyNight.clone().lerp(skyDay, daylight).lerp(skyDawn, twilight * 0.68);
+    const fogNight = new T.Color(0x20243e);
+    const fogDay = new T.Color(0x9bbbd0);
+    const fogDawn = new T.Color(0xc98279);
+    const fogColor = fogNight.clone().lerp(fogDay, daylight).lerp(fogDawn, twilight * 0.58);
+    const sunColor = new T.Color(0xffe6c5).lerp(new T.Color(0xffa16f), twilight * 0.9);
+    scene.background.copy(skyColor);
+    scene.fog.color.copy(fogColor);
+    hemi.color.copy(new T.Color(0x9dbbdf).lerp(new T.Color(0x5b4a72), night * 0.62));
+    hemi.groundColor.copy(new T.Color(0x52634d).lerp(new T.Color(0x171a30), night * 0.82));
+    hemi.intensity = 0.24 + daylight * 1.18;
+    sun.color.copy(sunColor);
+    sun.intensity = 0.08 + daylight * 1.85 + twilight * 0.35;
+    sun.position.set(Math.cos(sunAngle) * 34, Math.max(5, 8 + Math.max(0, sunHeight) * 42), Math.sin(sunAngle) * 30);
+    // Follow the local player so the useful shadow area stays around the action.
+    const shadowFocus = me ? me.position : cameraTarget;
+    sun.target.position.set(shadowFocus.x, 0, shadowFocus.z);
+    sun.position.x += shadowFocus.x;
+    sun.position.z += shadowFocus.z;
+    sun.target.updateMatrixWorld();
+    sun.shadow.camera.updateProjectionMatrix();
+    ren.toneMappingExposure = 0.82 + daylight * 0.42;
+    scene.environmentIntensity = 0.48 + daylight * 0.58;
+    for (const torch of torches) {
+        const flicker = 0.82 + 0.18 * Math.sin(clock.elapsedTime * 13 + torch.phase) +
+            0.08 * Math.sin(clock.elapsedTime * 23 + torch.phase * 2.1);
+        const power = night * flicker;
+        torch.light.intensity = power * 2.1;
+        torch.flame.scale.y = 1.45 + flicker * 0.32;
+        torch.flame.material.color.setHSL(0.075 + Math.sin(clock.elapsedTime * 9 + torch.phase) * 0.008, 0.95, 0.55 + flicker * 0.08);
+        torch.flame.visible = power > 0.025;
+    }
 
     // Keep the snow volume centered on the active player and recycle flakes
     // below the ground so snowfall remains continuous while exploring.
