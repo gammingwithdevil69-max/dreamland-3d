@@ -80,12 +80,12 @@ function addLightBeam(x, z, height, radius, tint = 0xffd7a0, opacity = 0.2) {
 }
 for (const [x,z] of [[-15,-12],[15,-12],[-15,13],[15,13]]) addLightBeam(x,z,5.8,1.15,0xffb86c,0.2);
 // Broad sun shafts through the park canopy; decorative only.
-for (const [x,z] of [[-24,-25],[-8,-29],[12,-27],[27,-8],[-29,8],[22,25]]) {
+for (const [x,z] of (mobileQuality ? [] : [[-24,-25],[-8,-29],[12,-27],[27,-8],[-29,8],[22,25]])) {
     const beam = addLightBeam(x,z,15,3.1,0xffe0b0,0.075);
     beam.rotation.z = -0.22; beam.rotation.x = 0.12;
 }
 // Sparse floating dust motes, one draw call and no per-particle objects.
-const dustCount = mobileQuality ? 48 : 120;
+const dustCount = mobileQuality ? 24 : 120;
 const dustPositions = new Float32Array(dustCount*3);
 const dustPhases = new Float32Array(dustCount);
 for(let i=0;i<dustCount;i++){ dustPositions[i*3]=(Math.random()-.5)*48; dustPositions[i*3+1]=Math.random()*9+.5; dustPositions[i*3+2]=(Math.random()-.5)*48; dustPhases[i]=Math.random()*Math.PI*2; }
@@ -153,7 +153,7 @@ environmentMap.dispose();
 pmrem.dispose();
 
 // Lightweight 3D snowfall: a single point draw with per-flake motion.
-const snowCount = innerWidth < 700 ? 520 : 1100;
+const snowCount = mobileQuality ? 280 : 1100;
 const snowGeometry = new T.BufferGeometry();
 const snowPositions = new Float32Array(snowCount * 3);
 const snowDrift = new Float32Array(snowCount * 3);
@@ -890,10 +890,13 @@ function avatar(name, look, custom = {}) {
         capsule(arm,skin,0.073,0.29,side*0.14,-0.47,0);
         sphere(arm,side*0.14,-0.66,0.015,0.085,skin);
         for(let finger=0;finger<4;finger++) {
-            const f=capsule(arm,skin,0.018,0.07,side*(0.09+finger*0.045),-0.75,0.035);
-            f.rotation.z=side*0.06;
+            // Keep all four fingers centred across the palm, mirrored on each hand.
+            const spread = (finger - 1.5) * 0.045;
+            const f=capsule(arm,skin,0.016,0.075,side*(0.14 + spread),-0.755,0.055);
+            f.rotation.z=side * (spread * 1.8);
         }
-        const thumb=capsule(arm,skin,0.02,0.065,side*0.055,-0.68,0.09);
+        // Thumb branches outward from the side of the palm instead of crossing it.
+        const thumb=capsule(arm,skin,0.019,0.07,side*0.245,-0.685,0.075);
         thumb.rotation.z=side*-0.65;
         arm.rotation.z=side*0.08;
         limbs.push([arm,-side]);
@@ -1842,6 +1845,7 @@ const motes = [];
 
 // Main animation
 const clock = new T.Clock();
+let lastMobileRender = 0;
 
 function frame() {
     requestAnimationFrame(frame);
@@ -2134,6 +2138,12 @@ function frame() {
         for (const [part, side, baseX] of u.limbs) part.rotation.x = baseX + swing * side;
     }
 
+    // Limit mobile GPU submission to ~40 FPS while keeping input/physics updates smooth.
+    if (mobileQuality) {
+        const now = performance.now();
+        if (now - lastMobileRender < 25) return;
+        lastMobileRender = now;
+    }
     ren.render(scene, cam);
 }
 
@@ -2146,7 +2156,7 @@ function initCharacterPreview() {
     if (!canvas || !T.WebGLRenderer) return;
     try {
         previewRenderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' });
-        previewRenderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.25));
+        previewRenderer.setPixelRatio(Math.min(devicePixelRatio || 1, mobileQuality ? 1 : 1.25));
         previewRenderer.setSize(canvas.clientWidth || 220, canvas.clientHeight || 250, false);
         previewRenderer.outputColorSpace = T.SRGBColorSpace;
         previewScene = new T.Scene();
@@ -2164,13 +2174,9 @@ function initCharacterPreview() {
             renderCharacterPreview();
         };
         if (typeof ResizeObserver !== 'undefined') new ResizeObserver(resize).observe(canvas);
-        const spin = () => {
-            if (!previewRenderer) return;
-            if (previewAvatar) previewAvatar.rotation.y += 0.0035;
-            renderCharacterPreview();
-            requestAnimationFrame(spin);
-        };
-        requestAnimationFrame(spin);
+        // Render only when the preview changes or resizes; a second continuous
+        // WebGL loop wastes GPU time while the main park is already animating.
+        renderCharacterPreview();
     } catch (err) { console.warn('Character preview unavailable', err); }
 }
 function renderCharacterPreview() {
