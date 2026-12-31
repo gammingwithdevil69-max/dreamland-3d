@@ -80,7 +80,7 @@ function ball(g, x, y, z, r, m) {
 // Hand-painted textures, generated in the browser so nothing can fail to load.
 function paint(draw, rx, ry) {
     const c = document.createElement('canvas');
-    c.width = c.height = 256;
+    c.width = c.height = 512;
     draw(c.getContext('2d'));
     const t = new T.CanvasTexture(c);
     t.colorSpace = T.SRGBColorSpace;
@@ -92,10 +92,10 @@ function paint(draw, rx, ry) {
 function speckle(base, colors, count, w, h) {
     return q => {
         q.fillStyle = base;
-        q.fillRect(0, 0, 256, 256);
-        for (let i = 0; i < count; i++) {
+        q.fillRect(0, 0, 512, 512);
+        for (let i = 0; i < count * 3; i++) {
             q.fillStyle = colors[i % colors.length];
-            q.fillRect(Math.random() * 256, Math.random() * 256, w, h);
+            q.fillRect(Math.random() * 512, Math.random() * 512, w, h);
         }
     };
 }
@@ -105,10 +105,10 @@ const woodTex = paint(speckle('#8a5a3c', ['#a9744c', '#6e452e'], 260, 60, 3), 1,
 const stoneTex = paint(q => {
     q.fillStyle = '#4d405c';
     q.fillRect(0, 0, 256, 256);
-    for (let y = 0; y < 8; y++) {
-        for (let x = -1; x < 8; x++) {
+    for (let y = 0; y < 16; y++) {
+        for (let x = -1; x < 16; x++) {
             q.fillStyle = ['#b7a3b8', '#9d8aa6', '#c4aeb9'][(x + y * 2 + 3) % 3];
-            q.fillRect(x * 32 + (y % 2) * 16 + 2, y * 32 + 2, 28, 28);
+            q.fillRect(x * 16 + (y % 2) * 8 + 1, y * 16 + 1, 14, 14);
         }
     }
 }, 24, 3);
@@ -131,15 +131,30 @@ floor.rotation.x = -Math.PI / 2;
 let ring = mesh(scene, new T.RingGeometry(10, 13, 80), textured(stoneTex), 0, 0.03, 0);
 ring.rotation.x = -Math.PI / 2;
 
-// Trees
+// Trees: layered green crowns, tapered trunks and branching silhouettes.
+const treeLeafMats = [M(0x397b58), M(0x4c9164), M(0x2e694d), M(0x68a56e)];
+const barkMat = new T.MeshStandardMaterial({ color: 0x76503d, map: woodTex, roughness: 0.96 });
 for (let i = 0; i < 30; i++) {
-    let a = i * 2.4;
-    let r = 19 + (i % 4) * 4;
-    let x = Math.cos(a) * r;
-    let z = Math.sin(a) * r;
-
-    cyl(scene, x, 0.8, z, 0.2, 1.6, dark);
-    ball(scene, x, 2, z, 1.1, textured(leafTex));
+    const a = i * 2.4, r = 19 + (i % 4) * 4;
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    const height = 2.5 + (i % 3) * 0.28;
+    mesh(scene, new T.CylinderGeometry(0.12, 0.25, height, 9), barkMat, x, height / 2, z);
+    for (let b = 0; b < 3; b++) {
+        const branch = mesh(scene, new T.CylinderGeometry(0.045, 0.09, 1.15, 7), barkMat,
+            x + Math.cos(a + b * 2.1) * 0.42, height * 0.68, z + Math.sin(a + b * 2.1) * 0.42);
+        branch.rotation.z = Math.cos(a + b * 2.1) * 0.55;
+        branch.rotation.x = Math.sin(a + b * 2.1) * 0.55;
+    }
+    const crown = new T.Group();
+    crown.position.set(x, height + 0.35, z);
+    scene.add(crown);
+    for (let b = 0; b < 7; b++) {
+        const angle = b * Math.PI * 2 / 7;
+        const puff = ball(crown, Math.cos(angle) * 0.68, (b % 2) * 0.28, Math.sin(angle) * 0.68,
+            0.88 + (b % 3) * 0.07, treeLeafMats[(i + b) % treeLeafMats.length]);
+        puff.scale.set(1.05, 0.82, 1.0);
+    }
+    ball(crown, 0, 0.72, 0, 0.95, treeLeafMats[i % treeLeafMats.length]);
 }
 
 // Player character
@@ -165,14 +180,26 @@ function avatar(name, body, hair) {
     const smile = mesh(g, new T.TorusGeometry(0.075, 0.012, 6, 16, Math.PI), dark, 0, 1.53, 0.365);
     smile.rotation.z = Math.PI;
 
-    // Arms angled slightly outward; hands and shoes add a finished silhouette.
+    // Articulated limbs: shoulders and hips pivot so walking/jumping is visible.
+    const rig = { arms: [], legs: [] };
     for (const side of [-1, 1]) {
-        const arm = mesh(g, new T.CapsuleGeometry(0.095, 0.35, 4, 8), skin, side * 0.43, 0.98, 0);
-        arm.rotation.z = side * -0.18;
-        ball(g, side * 0.48, 0.69, 0.02, 0.105, skin);
-        mesh(g, new T.CapsuleGeometry(0.115, 0.22, 4, 8), dark, side * 0.17, 0.22, 0.035);
-        ball(g, side * 0.17, 0.12, 0.12, 0.14, dark);
+        const armPivot = new T.Group();
+        armPivot.position.set(side * 0.39, 1.22, 0);
+        g.add(armPivot);
+        const arm = mesh(armPivot, new T.CapsuleGeometry(0.095, 0.35, 5, 10), skin, 0, -0.22, 0);
+        arm.rotation.z = side * -0.12;
+        ball(armPivot, 0, -0.47, 0.015, 0.105, skin);
+        rig.arms.push(armPivot);
+
+        const legPivot = new T.Group();
+        legPivot.position.set(side * 0.17, 0.43, 0);
+        g.add(legPivot);
+        mesh(legPivot, new T.CapsuleGeometry(0.115, 0.28, 5, 10), outfit, 0, -0.19, 0);
+        ball(legPivot, 0, -0.36, 0.12, 0.14, dark);
+        rig.legs.push(legPivot);
     }
+    g.userData.rig = rig;
+    g.userData.walkPhase = Math.random() * Math.PI * 2;
 
     // Collar and a small glowing heart badge.
     ball(g, 0, 1.24, 0.29, 0.105, gold).scale.set(1.2, 0.5, 0.35);
@@ -203,6 +230,7 @@ function avatar(name, body, hair) {
 
     scene.add(g);
     g.userData.name = name;
+    g.userData.rig = g.userData.rig || { arms: [], legs: [] };
     return g;
 }
 
@@ -723,17 +751,17 @@ function frame() {
 
     let dt = Math.min(clock.getDelta(), 0.04);
 
-    wheel.rotation.z += dt * 0.32;
-    carousel.rotation.y += dt * 0.35;
+    // Attractions stay still until a player actually boards/starts them.
+    carousel.rotation.y = 0;
     for (const mote of motes) mote.position.y = mote.userData.baseY + Math.sin(clock.elapsedTime * 1.5 + mote.userData.phase) * 0.22;
 
-    cart.position.copy(
-        curve.getPoint((clock.elapsedTime * 0.09) % 1)
-    );
-
-    cart.lookAt(
-        curve.getPoint((clock.elapsedTime * 0.09 + 0.01) % 1)
-    );
+    // Keep the coaster cart parked until its ride is activated.
+    if (ride === 'ferris') wheel.rotation.z += dt * 0.32;
+    if (ride === 'carousel') carousel.rotation.y += dt * 0.35;
+    if (ride === 'coaster') {
+        cart.position.copy(curve.getPoint((clock.elapsedTime * 0.09) % 1));
+        cart.lookAt(curve.getPoint((clock.elapsedTime * 0.09 + 0.01) % 1));
+    }
 
     if (me) {
         if (ride) {
@@ -748,7 +776,7 @@ function frame() {
                 carousel.localToWorld(me.position.set(3.5, 0.6, 0));
             }
         } else {
-            // Camera-relative movement: joystick forward follows the camera view.
+            // Camera-relative movement with normalized input and smooth acceleration.
             let side =
                 (keys.KeyD || keys.ArrowRight ? 1 : 0) -
                 (keys.KeyA || keys.ArrowLeft ? 1 : 0) +
@@ -767,11 +795,21 @@ function frame() {
 
             let x = side * Math.cos(cameraYaw) + forward * Math.sin(cameraYaw);
             let z = -side * Math.sin(cameraYaw) - forward * Math.cos(cameraYaw);
-
-            if (Math.abs(x) + Math.abs(z) > 0.01) {
+            const moving = Math.hypot(x, z) > 0.08;
+            const targetSpeed = moving ? 7.2 : 0;
+            me.userData.moveSpeed = T.MathUtils.damp(me.userData.moveSpeed || 0, targetSpeed, moving ? 13 : 18, dt);
+            if (moving) {
                 me.rotation.y = Math.atan2(x, z);
-                me.position.x += x * 6 * dt;
-                me.position.z += z * 6 * dt;
+                me.position.x += x * me.userData.moveSpeed * dt;
+                me.position.z += z * me.userData.moveSpeed * dt;
+            }
+            const rig = me.userData.rig;
+            if (rig) {
+                me.userData.walkPhase = (me.userData.walkPhase || 0) + dt * (moving ? 10 : 2);
+                const swing = moving ? Math.sin(me.userData.walkPhase) * 0.62 : 0;
+                rig.legs.forEach((part, i) => { part.rotation.x = swing * (i === 0 ? 1 : -1); });
+                rig.arms.forEach((part, i) => { part.rotation.x = -swing * (i === 0 ? 1 : -1) * 0.72; });
+                me.position.y = moving ? Math.abs(Math.sin(me.userData.walkPhase * 2)) * 0.045 : 0;
             }
 
             if (keys.Space && me.position.y < 0.03) {
@@ -850,7 +888,15 @@ function frame() {
         const t = o.userData.target;
         if (!t) continue;
         const k = 1 - Math.pow(0.0001, dt);
+        const moved = o.position.distanceTo(t) > 0.025;
         o.position.lerp(t, k);
+        const rig = o.userData.rig;
+        if (rig) {
+            o.userData.walkPhase = (o.userData.walkPhase || 0) + dt * (moved ? 10 : 2);
+            const swing = moved ? Math.sin(o.userData.walkPhase) * 0.58 : 0;
+            rig.legs.forEach((part, i) => { part.rotation.x = swing * (i === 0 ? 1 : -1); });
+            rig.arms.forEach((part, i) => { part.rotation.x = -swing * (i === 0 ? 1 : -1) * 0.72; });
+        }
         o.rotation.y += Math.atan2(Math.sin(t.rot - o.rotation.y), Math.cos(t.rot - o.rotation.y)) * k;
     }
     for (let i = bursts.length - 1; i >= 0; i--) {
@@ -945,6 +991,7 @@ let stick = $('stick');
 let pid = null;
 
 joyEl.onpointerdown = e => {
+    e.preventDefault();
     pid = e.pointerId;
     joyEl.setPointerCapture(pid);
     joyMove(e);
@@ -957,6 +1004,7 @@ joyEl.onpointermove = e => {
 };
 
 function joyMove(e) {
+    e.preventDefault();
     let r = joyEl.getBoundingClientRect();
 
     let x = e.clientX - r.left - r.width / 2;
