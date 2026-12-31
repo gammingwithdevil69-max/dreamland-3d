@@ -2759,11 +2759,12 @@ addEventListener('resize', () => {
 
 // Browser-generated, copyright-free ambient soundscape. Audio starts only
 // after the player taps the sound button (mobile autoplay policy).
-let soundOn = false;
-let audioContext = null;
-let ambientGain = null;
-let soundStartedAt = 0;
-let lastBirdChirp = 0;
+// These are read by the animation loop before the audio UI is initialized.
+var soundOn = false;
+var audioContext = null;
+var ambientGain = null;
+var soundStartedAt = 0;
+var lastBirdChirp = 0;
 function startDreamlandSound(){
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if(!AudioCtx) { say('Audio is not supported on this browser'); return; }
