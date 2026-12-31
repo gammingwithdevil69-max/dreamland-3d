@@ -64,7 +64,7 @@ io.on('connection', s => {
 
   s.on('ride', r => {
     const ride = text(r, 30);
-    if (ride && s.data.room && allow('ride', 5, 5000)) s.to(s.data.room).emit('ride', { name: s.data.name, ride });
+    if (ride && s.data.room && allow('ride', 5, 5000)) s.to(s.data.room).emit('ride', { id: s.id, name: s.data.name, ride });
   });
 
   s.on('disconnect', leave);
