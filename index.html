@@ -142,66 +142,88 @@ button,.joy,#chat{touch-action:none}
 .letGo{position:fixed;z-index:12;left:50%;top:calc(76px + env(safe-area-inset-top));transform:translateX(-50%);min-height:44px}
 .coupleCinematic{position:fixed;z-index:18;left:50%;top:30%;transform:translate(-50%,-50%) scale(.9);padding:15px 24px;border:1px solid #ffd1eb88;border-radius:22px;background:#211133c9;box-shadow:0 0 35px #ff72b866;color:#ffe5f5;text-align:center;font:800 clamp(19px,4vw,28px) Georgia,serif;opacity:0;pointer-events:none;transition:opacity .35s,transform .5s;white-space:nowrap}
 .coupleCinematic.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+
+/* Fresh Dreamland entry experience */
+#modal{z-index:10;display:grid;place-items:center;padding:clamp(12px,3vw,34px);overflow:auto;background:radial-gradient(ellipse at 15% 8%,#7542a4 0,transparent 42%),radial-gradient(ellipse at 92% 92%,#b63d86 0,transparent 38%),linear-gradient(135deg,#100b27,#21103d 48%,#10152e)}
+#modal:before,#modal:after{display:none}
+.entryShell{width:min(920px,100%);min-height:min(570px,calc(100dvh - 24px));display:grid;grid-template-columns:1.04fr .96fr;overflow:hidden;border:1px solid #f8c5e74a;border-radius:30px;background:#170e2ce8;box-shadow:0 28px 100px #05020dcc,0 0 55px #e66cb52a;backdrop-filter:blur(20px)}
+.entryHero{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:440px;padding:28px 20px;background:radial-gradient(ellipse at 50% 35%,#75478f 0,#392451 48%,#211632 100%);border-right:1px solid #ffffff16;overflow:hidden}
+.entryHero:before{content:"";position:absolute;width:330px;height:330px;border:1px solid #ffc2e52c;border-radius:50%;box-shadow:0 0 0 28px #ffc2e509,0 0 0 58px #ffc2e506}
+.entryEyebrow,.entryTiny{position:relative;color:#f3c8e5;font:800 9px/1.4 system-ui;letter-spacing:.24em;text-align:center}
+.entryLogo{position:relative;margin-top:10px;color:#fff2fa;font:italic 900 clamp(32px,5vw,53px)/1 Georgia,serif;letter-spacing:.02em;text-shadow:0 0 25px #ff9bd988}
+.entryLogo span{color:#f6a7d4}
+.entryOrbits{position:relative;display:flex;gap:28px;margin:12px 0 0;color:#ffb9dc;font-size:19px}
+.entryTagline{position:relative;margin:4px 0 12px;color:#e7d2eb;font:italic 14px Georgia,serif}
+.entryPreviewFrame{position:relative;width:min(245px,65%);height:240px;overflow:hidden;border:1px solid #ffd1ec55;border-radius:24px;background:radial-gradient(circle at 50% 35%,#9b68aa,#352044 72%);box-shadow:0 10px 35px #09041488,inset 0 0 35px #ffc1e51c}
+#modal #preview{width:100%;height:100%;display:block;position:static;aspect-ratio:auto;margin:0;border-radius:0;background:transparent}
+.entryTiny{margin-top:14px;font-size:8px;color:#d6b5d9}
+.entryPanel{display:flex;flex-direction:column;justify-content:center;padding:clamp(24px,5vw,54px);min-width:0}
+.entryWelcome{font:800 10px system-ui;letter-spacing:.25em;color:#e7a9d1}
+.entryPanel h2{margin:8px 0;color:#fff0fa;font:italic 800 clamp(30px,4vw,42px)/1.08 Georgia,serif}
+.entrySub{margin:0 0 25px;color:#cbb9d9;font-size:13px;line-height:1.6}
+.entryLabel{display:block;margin:0 0 9px;color:#e6cde7;font:800 10px system-ui;letter-spacing:.16em}
+#modal .entryName{width:100%;height:50px;margin:0 0 22px;padding:0 16px;text-align:left;border:1px solid #d9a6d65c;border-radius:14px;background:#0d0827;color:#fff;font-size:16px}
+.entryChoices{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 24px}
+.entryChoices .avatarChoice{display:flex;align-items:center;justify-content:center;gap:10px;min-height:64px;border:1px solid #ffffff26;border-radius:16px;background:#ffffff09;color:#f8eaf7;font-size:14px}
+.entryChoices .avatarChoice span{font-size:26px}
+.entryChoices .avatarChoice.on{border-color:#ff9dd0;background:linear-gradient(120deg,#ff5eaa35,#9b78ff35);box-shadow:0 0 22px #ed77bd22}
+#modal .entryJoin{width:100%;min-height:58px;margin:0;border:0;border-radius:16px;background:linear-gradient(105deg,#ff6aa9,#c16bdb 55%,#8178f5);color:#fff;font:900 13px system-ui;letter-spacing:.12em;box-shadow:0 12px 30px #c65bbd45}
+.entryJoin span{margin-left:9px}
+.entryJoin:disabled{opacity:.75;filter:saturate(.7)}
+.entryStatus{margin-top:14px;min-height:20px;text-align:center;color:#c6a9d3;font:700 9px system-ui;letter-spacing:.13em}
+#status{max-width:70vw}
+@media(max-width:650px){.entryShell{grid-template-columns: minmax(0,1fr) minmax(0,1fr);min-height:min(450px,calc(100dvh - 20px));border-radius:22px}.entryHero{min-height:0;padding:15px 8px}.entryPreviewFrame{width:86%;height:clamp(145px,42vh,225px)}.entryLogo{font-size:clamp(25px,6vw,38px)}.entryTagline{font-size:11px;text-align:center}.entryPanel{padding:17px 13px}.entryPanel h2{font-size:clamp(23px,5vw,34px)}.entrySub{font-size:11px;margin-bottom:17px}.entryChoices .avatarChoice{min-height:52px;gap:4px;flex-direction:column;font-size:11px}.entryChoices .avatarChoice span{font-size:21px}#modal .entryName{height:44px;font-size:14px}.entryChoices{margin-bottom:17px}#modal .entryJoin{min-height:50px;font-size:10px;letter-spacing:.06em}.entryEyebrow{font-size:7px}.entryTiny{font-size:6px}}
+@media(max-width:380px){.entryShell{grid-template-columns:1fr;max-height:calc(100dvh - 16px);overflow:auto}.entryHero{min-height:190px;padding:12px}.entryPreviewFrame{height:115px;width:130px}.entryLogo{font-size:27px}.entryOrbits{margin:4px}.entryTagline{margin:0}.entryPanel{padding:16px 20px}.entrySub{margin-bottom:10px}.entryChoices{margin-bottom:12px}}
 </style></head><body>
 <div id="rotate"><div><span class="phone">📱↻</span>Please rotate your phone<br>to landscape to play Dreamland 💗</div></div>
 <div class="top"><div class="glass" id="status">Not connected</div><button class="action" id="fxquality" type="button" style="padding:8px 11px;font-size:10px">✨ FX: ON</button><button class="action" id="soundToggle" type="button" style="padding:8px 11px;font-size:10px">🔇 Sound OFF</button><button class="action hidden" id="exit">Exit</button></div>
 <div class="bottom"><div class="glass hint" id="hint">Drag the world to look around. Use the joystick to explore and tap INTERACT near attractions.</div><div class="joy" id="joy"><div class="stick" id="stick"></div></div><button class="round" id="boom" aria-label="Fireworks">🎆</button><button class="round" id="chatbtn" aria-label="Chat">💬</button><button class="round" id="heart" aria-label="Send a heart">💗</button><button class="round" id="jump">↑</button><button class="action hidden" id="interact">ACTION</button></div>
 <div id="chat" class="glass hidden"><div id="log">Say hello ✨</div><input id="msg" placeholder="Message…"><button id="send">Send</button></div>
-<div id="modal"><div class="glass card"><div style="font-size:42px">🎡💗🎢</div><h1>Dreamland</h1><input class="field" id="name" value="Zero" placeholder="Your name"><input type="hidden" id="room" value="SHIVUU2027"><input type="hidden" id="look" value="boy">
-<div id="characterStudio">
-<h3>✨ Choose your avatar</h3><div class="avatarPick" role="group" aria-label="Choose avatar"><button type="button" class="avatarChoice on" data-look="boy"><span>🧑</span> Boy</button><button type="button" class="avatarChoice" data-look="girl"><span>👧</span> Girl</button></div>
-<canvas id="preview" aria-label="Live character preview"></canvas>
-<div class="studioGrid">
-<label>Accessory<select id="charAccessory"><option>None</option><option>Glasses</option><option>Crown</option><option>Flower</option></select></label>
-<label>Hair style<select id="charHair"><option>Spiky</option><option>Short</option><option>Bob</option><option>Long</option><option>Curly</option><option>Bun</option><option>Ponytail</option><option>None</option></select></label>
-<label>Face shape<select id="charFace"><option>Round</option><option>Oval</option><option>Wide</option></select></label>
-<label>Eyes<select id="charEyes"><option>Normal</option><option>Big</option><option>Happy</option></select></label>
-<label>Outfit<select id="charTop"><option>Hoodie</option><option>T-shirt</option><option>Jacket</option></select></label>
-<label>Bottom<select id="charBottom"><option>Pants</option><option>Shorts</option><option>Skirt</option></select></label>
-<label>Skin colour<input id="charSkin" type="color" value="#f2c29b"></label>
-<label>Hair colour<input id="charHairColor" type="color" value="#4a2c20"></label>
-<label>Eye colour<input id="charEyeColor" type="color" value="#3a2418"></label>
-<label>Top colour<input id="charTopColor" type="color" value="#4a6cf7"></label>
-<label>Bottom colour<input id="charBottomColor" type="color" value="#34385e"></label>
-<label>Shoe colour<input id="charShoeColor" type="color" value="#ff7eb6"></label>
+<div id="modal">
+  <section class="entryShell">
+    <div class="entryHero">
+      <div class="entryEyebrow">A LITTLE WORLD MADE FOR TWO</div>
+      <div class="entryLogo">DREAM<span>LAND</span></div>
+      <div class="entryOrbits"><span>✦</span><span>♡</span><span>✧</span></div>
+      <p class="entryTagline">Your own little place under the stars.</p>
+      <div class="entryPreviewFrame"><canvas id="preview" width="360" height="420" aria-label="Character preview"></canvas></div>
+      <div class="entryTiny">EXPLORE · PLAY · MAKE MEMORIES</div>
+    </div>
+    <div class="entryPanel">
+      <div class="entryWelcome">WELCOME TO</div>
+      <h2>Your Dreamland</h2>
+      <p class="entrySub">Choose your character and step into our world.</p>
+      <label class="entryLabel" for="name">YOUR NAME</label>
+      <input class="field entryName" id="name" value="Zero" maxlength="18" autocomplete="nickname" placeholder="Enter your name">
+      <input type="hidden" id="room" value="SHIVUU2027">
+      <input type="hidden" id="look" value="boy">
+      <div class="entryLabel">CHOOSE YOUR AVATAR</div>
+      <div class="entryChoices">
+        <button type="button" class="avatarChoice on" data-look="boy"><span>🧑🏻</span><b>Boy</b></button>
+        <button type="button" class="avatarChoice" data-look="girl"><span>👧🏻</span><b>Girl</b></button>
+      </div>
+      <button class="action entryJoin" id="join" type="button">ENTER DREAMLAND <span>✦</span></button>
+      <div class="entryStatus" id="entryStatus">PRIVATE ROOM · SHIVUU2027</div>
+      <div id="characterStudio" hidden>
+        <select id="charAccessory"><option>None</option><option>Glasses</option><option>Crown</option><option>Flower</option></select>
+        <select id="charHair"><option>Spiky</option><option>Short</option><option>Bob</option><option>Long</option><option>Curly</option><option>Bun</option><option>Ponytail</option><option>None</option></select>
+        <select id="charFace"><option>Round</option><option>Oval</option><option>Wide</option></select>
+        <select id="charEyes"><option>Normal</option><option>Big</option><option>Happy</option></select>
+        <select id="charTop"><option>Hoodie</option><option>T-shirt</option><option>Jacket</option></select>
+        <select id="charBottom"><option>Pants</option><option>Shorts</option><option>Skirt</option></select>
+        <input id="charSkin" type="color" value="#f2c29b"><input id="charHairColor" type="color" value="#4a2c20">
+        <input id="charEyeColor" type="color" value="#3a2418"><input id="charTopColor" type="color" value="#4a6cf7">
+        <input id="charBottomColor" type="color" value="#34385e"><input id="charShoeColor" type="color" value="#ff7eb6">
+        <button id="saveCharacter" type="button">Save</button><span id="characterSaved"></span>
+      </div>
+    </div>
+  </section>
 </div>
-<button class="studioSave" id="saveCharacter" type="button">Save my character 💗</button>
-<p class="tiny" id="characterSaved">Your look is saved on this device.</p>
-</div><button class="action" id="join">Enter the park ✨</button></div></div>
 <div id="newyear" class="glass hidden"></div><div id="wish" class="hidden">Happy New Year<br>Shivuu Baby 💗<br>2027</div><button class="action hidden" id="getoff">Get off ride ⬇</button><button class="action hidden" id="sit">Sit together 💞</button><div id="popup" class="hidden"><div class="glass card"><div id="emoji" style="font-size:38px">💗</div><h2 id="ptitle"></h2><p id="ptext"></p><div id="opts"></div><button class="action" id="close">Back to park</button></div></div><div id="toast" class="glass hidden"></div>
 <script src="/socket.io/socket.io.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <script type="module" src="/src/main.js"></script>
-<script>
-(() => {
-  const card = document.querySelector('#modal .card');
-  if (!card || card.querySelector('.side')) return;
-  const make = (cls, parent) => { const d = document.createElement('div'); d.className = cls; parent.append(d); return d; };
-  const [icons, title, intro] = card.children;
-  const tip = card.lastElementChild;
-  const join = document.getElementById('join');
-  const side = make('side', card), main = make('main', card);
-  icons.remove();
-  side.append(title, document.getElementById('preview'), intro);
-  const tabs = make('tabs', main), play = make('pane', main), style = make('pane', main);
-  play.append(document.getElementById('name'), document.getElementById('room'), document.getElementById('look'), tip);
-  style.append(document.getElementById('characterStudio'));
-  main.append(join);
-  style.hidden = true;
-  [['💞 Play', play], ['✨ My look', style]].forEach(([label, pane], i) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.textContent = label;
-    b.className = i ? '' : 'on';
-    b.onclick = () => {
-      play.hidden = pane !== play;
-      style.hidden = pane !== style;
-      [...tabs.children].forEach(x => x.classList.toggle('on', x === b));
-    };
-    tabs.append(b);
-  });
-})();
-</script><style>
+<style>
 #cakeCutScene{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:18px;background:radial-gradient(circle at 50% 45%,#8d3b79dd,#160d2df2 72%);opacity:0;pointer-events:none;transition:opacity .35s ease}
 #cakeCutScene:not(.done){opacity:1}
 .cakeSceneCard{width:min(520px,92vw);padding:26px 18px;text-align:center;border:1px solid #ffd3eb88;border-radius:28px;background:linear-gradient(145deg,#48204feF,#211338f5);box-shadow:0 0 55px #ff70c788;color:#fff;transform:scale(.86);transition:transform .55s cubic-bezier(.2,.8,.2,1)}
