@@ -9,7 +9,7 @@ const cam = new T.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 320);
 const ren = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 
 // Crisp rendering and softer, more natural lighting.
-ren.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
+ren.setPixelRatio(Math.min(devicePixelRatio || 1, innerWidth < 700 ? 1.2 : 1.5));
 ren.setSize(innerWidth, innerHeight);
 ren.outputColorSpace = T.SRGBColorSpace;
 ren.toneMapping = T.ACESFilmicToneMapping;
@@ -35,7 +35,7 @@ scene.add(new T.HemisphereLight(0xb9b0ff, 0x3a2440, 1.35));
 let sun = new T.DirectionalLight(0xffc9d9, 1.7);
 sun.position.set(-15, 28, 12);
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.mapSize.set(innerWidth < 700 ? 1024 : 2048, innerWidth < 700 ? 1024 : 2048);
 sun.shadow.camera.left = -55;
 sun.shadow.camera.right = 55;
 sun.shadow.camera.top = 55;
@@ -347,7 +347,7 @@ function avatar(name, look) {
     scene.add(g);
     g.userData.name = name;
     g.userData.look = look;
-    g.userData.limbs = limbs.map(([o, side]) => [o, side, o.position.z]);
+    g.userData.limbs = limbs.map(([o, side]) => [o, side, o.rotation.x]);
     return g;
 }
 
@@ -692,6 +692,7 @@ let rideSeat = null;
 let rideTime = 0;
 let rideOrigin = { x: 0, z: 0 };
 let vy = 0;
+let moveVelocity = new T.Vector2();
 let last = 0;
 
 const points = [
@@ -815,6 +816,7 @@ function endRide() {
     if (!ride || !me) return;
     ride = '';
     rideTime = 0;
+    moveVelocity.set(0, 0);
     vy = 0;
     me.position.set(rideOrigin.x, 0, rideOrigin.z);
     me.rotation.set(0, me.rotation.y, 0);
@@ -1140,12 +1142,12 @@ function frame() {
             if (ride === 'ferris' && rideSeat) {
                 // The gondola is a child of the rotating wheel; its local frame stays upright.
                 // Sit down inside the gondola, with feet on its floor rather than above its rim.
-                rideSeat.localToWorld(me.position.set(seat() * 0.27, -1.12, 0.02));
+                rideSeat.localToWorld(me.position.set(seat() * 0.27, -0.72, 0.02));
                 me.rotation.set(0, rideSeat.rotation.y, 0);
             } else if (ride === 'coaster') {
                 cart.updateMatrixWorld(true);
                 // Place the avatar on the cart's actual top surface and align with the track.
-                cart.localToWorld(me.position.set(seat() * 0.25, 0.92, 0.02));
+                cart.localToWorld(me.position.set(seat() * 0.25, 0.72, 0.02));
                 const tangent = curve.getTangentAt((shared * 0.09) % 1);
                 me.rotation.set(0, Math.atan2(tangent.x, tangent.z), 0);
             } else if (ride === 'carousel') {
@@ -1153,7 +1155,7 @@ function frame() {
                 const horse = horses[seat() > 0 ? 4 : 0];
                 horse.updateMatrixWorld(true);
                 // Rider sits just above the horse's back, facing its head.
-                horse.localToWorld(me.position.set(0, 1.02, 0.02));
+                horse.localToWorld(me.position.set(0, 0.72, 0.02));
                 const horseDirection = horse.getWorldDirection(new T.Vector3());
                 me.rotation.set(0, Math.atan2(horseDirection.x, horseDirection.z), 0);
             }
@@ -1178,11 +1180,15 @@ function frame() {
             let x = side * Math.cos(cameraYaw) + forward * Math.sin(cameraYaw);
             let z = -side * Math.sin(cameraYaw) - forward * Math.cos(cameraYaw);
 
-            if (Math.abs(x) + Math.abs(z) > 0.01) {
+            const inputLength = Math.hypot(x, z);
+            if (inputLength > 0.01) {
                 me.rotation.y = Math.atan2(x, z);
-                me.position.x += x * 6 * dt;
-                me.position.z += z * 6 * dt;
             }
+            // Smooth acceleration and braking prevent the instant, slippery movement
+            // that feels especially awkward on touch screens.
+            moveVelocity.lerp(new T.Vector2(x, z), 1 - Math.exp(-13 * dt));
+            me.position.x += moveVelocity.x * 6.8 * dt;
+            me.position.z += moveVelocity.y * 6.8 * dt;
 
             if (keys.Space && me.position.y < 0.03) {
                 vy = 6;
@@ -1292,8 +1298,9 @@ function frame() {
         const moved = u.lastX === undefined ? 0 : Math.hypot(o.position.x - u.lastX, o.position.z - u.lastZ);
         u.lastX = o.position.x;
         u.lastZ = o.position.z;
-        const swing = !(o === me && ride) && moved > 0.01 ? Math.sin(clock.elapsedTime * 10) * 0.14 : 0;
-        for (const [part, side, z] of u.limbs) part.position.z = z + swing * side;
+        const intensity = Math.min(1, moved * 7);
+        const swing = !(o === me && ride) ? Math.sin(clock.elapsedTime * 10.5) * 0.62 * intensity : 0;
+        for (const [part, side, baseX] of u.limbs) part.rotation.x = baseX + swing * side;
     }
 
     ren.render(scene, cam);
