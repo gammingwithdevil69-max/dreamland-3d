@@ -704,104 +704,198 @@ function loadCharacterStudio() {
     for(const [id,key] of Object.entries(map)) if($(id)) $(id).value=characterConfig[key];
 }
 function avatar(name, look, custom = {}) {
-    const cfg = {...DEFAULT_CHARACTER, ...custom};
+    const cfg = { ...DEFAULT_CHARACTER, ...(custom && typeof custom === 'object' ? custom : {}) };
     const girl = look === 'girl';
     const g = new T.Group();
     const limbs = [];
-    const skin = new T.MeshStandardMaterial({ color: cfg.skin || 0xf2c5a8, roughness: 0.78 });
-    const hairMat = new T.MeshStandardMaterial({ color: cfg.hairColor || (girl ? 0x34202b : 0x201b2b), roughness: 0.88 });
-    const jacket = new T.MeshStandardMaterial({ color: cfg.topColor || (girl ? 0x9d477d : 0x345f9f), roughness: 0.72 });
-    const shirt = new T.MeshStandardMaterial({ color: 0xfff2e8, roughness: 0.82 });
-    const pants = new T.MeshStandardMaterial({ color: cfg.bottomColor || (girl ? 0x342b4e : 0x26344c), roughness: 0.86 });
-    const shoe = new T.MeshStandardMaterial({ color: cfg.shoeColor || 0x171827, roughness: 0.55 });
-    const goldTrim = new T.MeshStandardMaterial({ color: 0xf5c66b, metalness: 0.62, roughness: 0.3 });
-    const eyeWhite = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 });
-    const iris = new T.MeshStandardMaterial({ color: cfg.eyeColor || (girl ? 0x563b32 : 0x4b6d8c), roughness: 0.3 });
-    const dark = new T.MeshStandardMaterial({ color: 0x241c27, roughness: 0.7 });
-    // Neck, tailored torso, shirt inset and jacket panels.
-    cyl(g, 0, 1.39, 0, 0.16, 0.28, skin);
-    mesh(g, new T.CapsuleGeometry(0.34, 0.48, 8, 16), jacket, 0, 0.98, 0);
-    mesh(g, new T.CapsuleGeometry(0.205, 0.48, 8, 12), shirt, 0, 1.0, 0.105);
-    for (const side of [-1, 1]) {
-        const lapel = mesh(g, new T.BoxGeometry(0.13, 0.46, 0.055), shirt, side * 0.13, 1.12, 0.29);
-        lapel.rotation.z = side * -0.28;
-        ball(g, side * 0.13, 0.94, 0.29, 0.035, goldTrim);
-    }
-    for (let i = 0; i < 3; i++) ball(g, 0.035, 0.83 + i * 0.14, 0.305, 0.022, goldTrim);
-    // Waist and two articulated trouser legs.
-    box(g, 0, 0.62, 0, 0.52, 0.13, 0.34, pants);
-    box(g, 0, 0.62, 0.19, 0.15, 0.055, 0.025, goldTrim);
-    for (const side of [-1, 1]) {
-        const leg = mesh(g, new T.CapsuleGeometry(0.13, 0.48, 6, 12), pants, side * 0.17, 0.34, 0);
-        limbs.push([leg, side]);
-        const boot = mesh(g, new T.BoxGeometry(0.25, 0.16, 0.42), shoe, side * 0.17, 0.105, 0.095);
-        ball(g, side * 0.17, 0.18, 0.24, 0.035, goldTrim);
-    }
-    // Head, ears, hair cap and layered fringe.
-    const faceScale = cfg.face === 'Oval' ? [0.92,1.12,0.95] : cfg.face === 'Wide' ? [1.12,0.94,0.98] : [1,1,1];
-    const headMesh = ball(g, 0, 1.73, 0, 0.34, skin); headMesh.scale.set(...faceScale);
-    for (const side of [-1, 1]) {
-        ball(g, side * 0.34, 1.72, 0, 0.095, skin);
-        ball(g, side * 0.34, 1.72, 0.045, 0.045, new T.MeshStandardMaterial({ color: 0xc78f7b }));
-    }
-    ball(g, 0, 1.98, -0.035, 0.365, hairMat);
-    mesh(g, new T.SphereGeometry(0.34, 28, 18, 0, Math.PI), hairMat, 0, 1.82, 0.015);
-    for (let i = 0; i < (cfg.hair === 'None' ? 0 : cfg.hair === 'Short' ? 3 : 5); i++) {
-        const lock = mesh(g, new T.CapsuleGeometry(0.075, 0.23 + (i % 2) * 0.08, 4, 8), hairMat,
-            (i - 2) * 0.105, 1.91 - Math.abs(i - 2) * 0.035, 0.275);
-        lock.rotation.z = (i - 2) * -0.2;
-    }
-    if (girl || cfg.hair === 'Long' || cfg.hair === 'Ponytail') {
-        if(cfg.hair !== 'Ponytail') mesh(g, new T.CapsuleGeometry(0.13, 0.58, 6, 10), hairMat, -0.29, 1.48, -0.08);
-        if(cfg.hair !== 'Ponytail') mesh(g, new T.CapsuleGeometry(0.13, 0.58, 6, 10), hairMat, 0.29, 1.48, -0.08);
-        if(girl) ball(g, 0.27, 2.12, 0.12, 0.085, new T.MeshStandardMaterial({ color: 0xff8fb9 }));
-    }
-    // Eyes, brows, nose and smile give the face readable expression.
-    for (const side of [-1, 1]) {
-        ball(g, side * 0.125, 1.75, 0.294, cfg.eyes === 'Big' ? 0.09 : 0.075, eyeWhite);
-        if(cfg.eyes !== 'Happy') ball(g, side * 0.125, 1.75, 0.352, 0.043, iris);
-        if(cfg.eyes !== 'Happy') ball(g, side * 0.125, 1.75, 0.383, 0.021, dark);
-        ball(g, side * 0.138, 1.77, 0.4, 0.009, eyeWhite);
-        const brow = mesh(g, new T.CapsuleGeometry(0.025, 0.12, 3, 6), hairMat, side * 0.125, 1.86, 0.31);
-        brow.rotation.z = side * 0.12;
-    }
-    ball(g, 0, 1.66, 0.34, 0.045, skin);
-    const smile = mesh(g, new T.TorusGeometry(0.065, 0.009, 6, 18, Math.PI), dark, 0, 1.59, 0.32);
-    smile.rotation.z = Math.PI;
-    // Articulated arms with cuffs and hands.
-    for (const side of [-1, 1]) {
-        // Resting near-T-pose silhouette with clear shoulder/elbow separation.
-        const arm = mesh(g, new T.CapsuleGeometry(0.095, 0.43, 5, 8), jacket, side * 0.54, 1.24, 0);
-        arm.rotation.z = side * -1.18;
-        limbs.push([arm, -side]);
-        cyl(g, side * 0.78, 1.25, 0, 0.095, 0.07, goldTrim);
-        ball(g, side * 0.88, 1.25, 0.015, 0.105, skin);
-        // Five separated low-poly fingers, thumb angled forward.
-        for(let finger=0;finger<4;finger++){
-            const fx=side*(0.84+finger*0.055), fy=1.17-(finger%2)*0.018;
-            const digit=mesh(g,new T.CapsuleGeometry(0.022,0.075,2,5),skin,fx+side*0.09,fy,0.025);
-            digit.rotation.z=side*0.08;
+    const materials = [];
+    const material = (color, roughness = 0.78, metalness = 0) => {
+        const m = new T.MeshStandardMaterial({ color, roughness, metalness });
+        materials.push(m);
+        return m;
+    };
+    const skin = material(cfg.skin || '#f2c29b');
+    const hairMat = material(cfg.hairColor || (girl ? '#34202b' : '#201b2b'), 0.9);
+    const topMat = material(cfg.topColor || (girl ? '#9d477d' : '#345f9f'), 0.76);
+    const shirtMat = material('#fff2e8', 0.82);
+    const pantsMat = material(cfg.bottomColor || (girl ? '#342b4e' : '#26344c'), 0.86);
+    const shoeMat = material(cfg.shoeColor || '#171827', 0.55);
+    const trimMat = material('#f5c66b', 0.3, 0.62);
+    const whiteMat = material('#ffffff', 0.3);
+    const irisMat = material(cfg.eyeColor || (girl ? '#563b32' : '#4b6d8c'), 0.3);
+    const darkMat = material('#241c27', 0.7);
+    const pinkMat = material('#ff8fb9', 0.5);
+    const add = (parent, geo, mat, x=0, y=0, z=0) => {
+        const o = new T.Mesh(geo, mat);
+        o.position.set(x,y,z);
+        o.castShadow = true;
+        o.receiveShadow = false;
+        parent.add(o);
+        return o;
+    };
+    const sphere = (parent,x,y,z,r,mat,sx=1,sy=1,sz=1) => {
+        const o=add(parent,new T.SphereGeometry(r,16,12),mat,x,y,z);
+        o.scale.set(sx,sy,sz);
+        return o;
+    };
+    const capsule = (parent,mat,r,length,x,y,z) =>
+        add(parent,new T.CapsuleGeometry(r,length,4,8),mat,x,y,z);
+
+    // Body and outfit are built from separate pieces so each studio choice
+    // changes the actual silhouette instead of only changing a colour.
+    const torso = new T.Group();
+    g.add(torso);
+    add(torso,new T.CylinderGeometry(0.115,0.14,0.25,12),skin,0,1.39,0);
+    if (cfg.top === 'Hoodie') {
+        const hoodie=add(torso,new T.CapsuleGeometry(0.34,0.48,6,12),topMat,0,0.99,0);
+        hoodie.scale.set(1,1,0.9);
+        sphere(torso,0,1.34,-0.18,0.205,topMat,1,0.8,0.8);
+        add(torso,new T.CylinderGeometry(0.012,0.012,0.28,6),shirtMat,0,0.88,0.29);
+    } else if (cfg.top === 'T-shirt') {
+        add(torso,new T.CapsuleGeometry(0.31,0.48,6,12),topMat,0,0.99,0);
+        add(torso,new T.CapsuleGeometry(0.16,0.42,5,10),shirtMat,0,1.0,0.17);
+    } else {
+        add(torso,new T.CapsuleGeometry(0.34,0.48,6,12),topMat,0,0.99,0);
+        add(torso,new T.CapsuleGeometry(0.17,0.43,5,10),shirtMat,0,1.0,0.19);
+        for (const side of [-1,1]) {
+            const lapel=add(torso,new T.BoxGeometry(0.13,0.44,0.045),shirtMat,side*0.13,1.12,0.285);
+            lapel.rotation.z=side*-0.27;
         }
-        const thumb=mesh(g,new T.CapsuleGeometry(0.025,0.065,2,5),skin,side*0.84,1.16,0.105);
-        thumb.rotation.z=side*-0.72;
+        for(let i=0;i<3;i++) sphere(torso,0,0.84+i*0.14,0.305,0.018,trimMat);
     }
-    // Small heart pin and a subtle back collar.
-    ball(g, 0.22, 1.18, 0.285, 0.055, new T.MeshStandardMaterial({ color: 0xff79b5, emissive: 0x6b173d, emissiveIntensity: 0.35 }));
-    mesh(g, new T.ConeGeometry(0.12, 0.13, 4), shirt, 0, 1.37, 0.13).rotation.x = Math.PI;
-    // Floating player nameplate.
-    const labelCanvas = document.createElement('canvas');
-    labelCanvas.width = 512; labelCanvas.height = 128;
-    const ctx = labelCanvas.getContext('2d');
-    ctx.fillStyle = 'rgba(18,12,34,.78)';
-    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(20, 12, 472, 104, 48) : ctx.rect(20, 12, 472, 104); ctx.fill();
-    ctx.strokeStyle = 'rgba(255,215,235,.9)'; ctx.lineWidth = 5; ctx.stroke();
-    ctx.fillStyle = '#fff0f7'; ctx.font = 'bold 46px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(String(name || 'Player').slice(0, 18), 256, 65);
-    const label = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(labelCanvas), transparent: true, depthWrite: false }));
-    label.position.set(0, 2.58, 0); label.scale.set(2.15, 0.54, 1); g.add(label);
+
+    // Bottom choices: trousers, shorts, or a flared skirt.
+    add(torso,new T.CylinderGeometry(0.245,0.255,0.13,16),pantsMat,0,0.64,0);
+    if (cfg.bottom === 'Skirt') {
+        add(torso,new T.CylinderGeometry(0.22,0.43,0.42,16),pantsMat,0,0.39,0);
+    } else {
+        for(const side of [-1,1]) {
+            const legPivot=new T.Group();
+            legPivot.position.set(side*0.16,0.59,0);
+            torso.add(legPivot);
+            if(cfg.bottom==='Shorts') {
+                add(legPivot,new T.CylinderGeometry(0.135,0.13,0.23,12),pantsMat,0,-0.12,0);
+                capsule(legPivot,skin,0.105,0.32,0,-0.39,0);
+            } else {
+                capsule(legPivot,pantsMat,0.125,0.48,0,-0.28,0);
+            }
+            add(legPivot,new T.BoxGeometry(0.25,0.15,0.39),shoeMat,0,-0.57,0.09);
+            sphere(legPivot,0,-0.54,0.29,0.027,trimMat);
+            limbs.push([legPivot,side]);
+        }
+    }
+
+    // Head, scaled face, ears and selectable hairstyle.
+    const head = new T.Group();
+    head.position.y=1.72;
+    g.add(head);
+    const faceScale = cfg.face==='Oval' ? [0.92,1.12,0.95] : cfg.face==='Wide' ? [1.12,0.94,0.98] : [1,1,1];
+    const face=sphere(head,0,0,0,0.34,skin,...faceScale);
+    for(const side of [-1,1]) {
+        sphere(head,side*0.32,-0.015,0,0.09,skin);
+        sphere(head,side*0.32,-0.015,0.045,0.043,pinkMat);
+    }
+    const hairType=cfg.hair || 'Spiky';
+    if(hairType!=='None') {
+        // Back hair first, then a cap that follows the head contour.
+        if(hairType==='Long') {
+            capsule(head,hairMat,0.12,0.68,-0.27,-0.37,-0.08);
+            capsule(head,hairMat,0.12,0.68,0.27,-0.37,-0.08);
+        }
+        const cap=add(head,new T.SphereGeometry(0.355,20,14,0,Math.PI*2,0,Math.PI*0.57),hairMat,0,0.045,-0.015);
+        cap.scale.set(faceScale[0]*1.03,1.02,1);
+        if(hairType==='Spiky') {
+            for(let i=-2;i<=2;i++){
+                const spike=add(head,new T.ConeGeometry(0.09,0.25,7),hairMat,i*0.13,0.31-Math.abs(i)*0.025,0.015);
+                spike.rotation.z=-i*0.24;
+            }
+        } else if(hairType==='Bun') {
+            sphere(head,0,0.39,-0.13,0.17,hairMat,1,0.9,1);
+        } else if(hairType==='Ponytail') {
+            const tail=capsule(head,hairMat,0.105,0.43,0,-0.12,-0.39);
+            tail.rotation.x=-0.35;
+            sphere(head,0,0.22,-0.17,0.105,pinkMat);
+        } else if(hairType==='Long') {
+            for(const side of [-1,1]) capsule(head,hairMat,0.105,0.54,side*0.31,-0.22,-0.03);
+        } else if(hairType==='Short') {
+            for(let i=-1;i<=1;i++) {
+                const lock=capsule(head,hairMat,0.07,0.16,i*0.15,0.19,0.19);
+                lock.rotation.z=-i*0.18;
+            }
+        } else {
+            for(let i=-2;i<=2;i++) {
+                const lock=capsule(head,hairMat,0.07,0.17,i*0.13,0.20-Math.abs(i)*0.025,0.22);
+                lock.rotation.z=-i*0.16;
+            }
+        }
+    }
+
+    // Expression variants with properly placed pupils and highlights.
+    for(const side of [-1,1]) {
+        const eyeX=side*0.125;
+        if(cfg.eyes==='Happy') {
+            const arc=add(head,new T.TorusGeometry(0.058,0.012,6,14,Math.PI),darkMat,eyeX,-0.015,0.294);
+            arc.rotation.z=Math.PI;
+        } else {
+            const eyeRadius=cfg.eyes==='Big'?0.088:0.067;
+            sphere(head,eyeX,-0.015,0.292,eyeRadius,whiteMat,1,1.12,0.48);
+            sphere(head,eyeX,-0.018,0.332,eyeRadius*0.61,irisMat,1,1.08,0.5);
+            sphere(head,eyeX,-0.018,0.354,eyeRadius*0.31,darkMat,1,1,0.5);
+            sphere(head,eyeX+0.018,0.012,0.37,0.014,whiteMat);
+        }
+        const brow= capsule(head,hairMat,0.018,0.095,eyeX,0.105,0.285);
+        brow.rotation.z=side*0.12;
+    }
+    sphere(head,0,-0.105,0.31,0.035,skin);
+    const smile=add(head,new T.TorusGeometry(0.055,0.009,5,14,Math.PI),darkMat,0,-0.16,0.30);
+    smile.rotation.z=Math.PI;
+
+    // Arms are shoulder pivots with the sleeve and hand attached, so the walk
+    // cycle no longer rotates detached arm meshes around their own centres.
+    for(const side of [-1,1]) {
+        const arm=new T.Group();
+        arm.position.set(side*0.31,1.25,0);
+        torso.add(arm);
+        const sleeveLength=cfg.top==='T-shirt'?0.2:0.43;
+        capsule(arm,topMat,0.085,sleeveLength,side*0.06,-sleeveLength*0.45,0);
+        capsule(arm,skin,0.073,0.29,side*0.14,-0.47,0);
+        sphere(arm,side*0.14,-0.66,0.015,0.085,skin);
+        for(let finger=0;finger<4;finger++) {
+            const f=capsule(arm,skin,0.018,0.07,side*(0.09+finger*0.045),-0.75,0.035);
+            f.rotation.z=side*0.06;
+        }
+        const thumb=capsule(arm,skin,0.02,0.065,side*0.055,-0.68,0.09);
+        thumb.rotation.z=side*-0.65;
+        arm.rotation.z=side*0.08;
+        limbs.push([arm,-side]);
+    }
+
+    // Small heart badge and readable player nameplate.
+    sphere(torso,0.22,1.17,0.29,0.05,material('#ff79b5',0.45));
+    const labelCanvas=document.createElement('canvas');
+    labelCanvas.width=512; labelCanvas.height=128;
+    const ctx=labelCanvas.getContext('2d');
+    ctx.fillStyle='rgba(18,12,34,.78)';
+    ctx.beginPath();
+    if(ctx.roundRect) ctx.roundRect(20,12,472,104,48); else ctx.rect(20,12,472,104);
+    ctx.fill();
+    ctx.strokeStyle='rgba(255,215,235,.9)'; ctx.lineWidth=5; ctx.stroke();
+    ctx.fillStyle='#fff0f7'; ctx.font='bold 46px system-ui'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(String(name||'Player').slice(0,18),256,65);
+    const labelTexture=new T.CanvasTexture(labelCanvas);
+    const label=new T.Sprite(new T.SpriteMaterial({map:labelTexture,transparent:true,depthWrite:false}));
+    label.position.set(0,2.58,0); label.scale.set(2.15,0.54,1); g.add(label);
+
+    g.userData.name=name;
+    g.userData.look=look;
+    g.userData.character=cfg;
+    g.userData.limbs=limbs.map(([part,side])=>[part,side,part.rotation.x]);
+    g.userData.dispose=()=>{
+        g.traverse(o=>{ if(o.isMesh){ o.geometry?.dispose(); } });
+        materials.forEach(m=>m.dispose());
+        labelTexture.dispose();
+    };
     scene.add(g);
-    g.userData.name = name; g.userData.look = look; g.userData.character = cfg;
-    g.userData.limbs = limbs.map(([o, side]) => [o, side, o.rotation.x]);
     return g;
 }
 const metal = c => new T.MeshStandardMaterial({ color: c, roughness: 0.3, metalness: 0.65 });
