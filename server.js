@@ -84,6 +84,41 @@ io.on('connection', s => {
     if (ride && s.data.room && allow('ride', 5, 5000)) s.to(s.data.room).emit('ride', { name: s.data.name, ride });
   });
 
+  const pendingCouple = new Map();
+
+  s.on('coupleRequest', payload => {
+    const kind = payload && ['embrace', 'hands', 'dance'].includes(payload.kind) ? payload.kind : '';
+    const targetId = typeof payload?.to === 'string' ? payload.to : '';
+    const room = s.data.room;
+    const target = io.sockets.sockets.get(targetId);
+    if (!kind || !room || !target || target.data.room !== room || targetId === s.id) return;
+    // One active proposal per recipient prevents stacked accept dialogs.
+    if ([...pendingCouple.values()].some(p => p.to === targetId && p.room === room)) return;
+    const requestId = s.id + ':' + Date.now();
+    pendingCouple.set(requestId, { from: s.id, to: targetId, room, kind });
+    target.emit('coupleRequest', { requestId, fromId: s.id, fromName: s.data.name, kind });
+  });
+
+  s.on('coupleRespond', payload => {
+    const requestId = typeof payload?.requestId === 'string' ? payload.requestId : '';
+    const pending = pendingCouple.get(requestId);
+    if (!pending || pending.to !== s.id || pending.room !== s.data.room) return;
+    pendingCouple.delete(requestId);
+    const requester = io.sockets.sockets.get(pending.from);
+    if (!requester || requester.data.room !== pending.room) return;
+    if (payload.accept === true) {
+      io.to(pending.room).emit('coupleStart', {
+        kind: pending.kind, initiatorId: pending.from, accepterId: s.id
+      });
+    } else {
+      requester.emit('coupleDeclined', { kind: pending.kind, by: s.data.name });
+    }
+  });
+
+  s.on('coupleEnd', () => {
+    if (s.data.room) io.to(s.data.room).emit('coupleEnd', { by: s.id });
+  });
+
   s.on('disconnect', leave);
 });
 
