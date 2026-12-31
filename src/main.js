@@ -316,6 +316,153 @@ let floor = mesh(scene, new T.CircleGeometry(58, 120), lawnMaterial, 0, -0.2, 0)
 floor.receiveShadow = true;
 floor.rotation.x = -Math.PI / 2;
 
+// Procedural outer landscape: deterministic multi-octave value noise, streamed in 32m chunks.
+function hash2(ix, iz, seed = 0) {
+    let n = Math.imul(ix ^ seed, 374761393) + Math.imul(iz + seed, 668265263);
+    n = Math.imul(n ^ (n >>> 13), 1274126177);
+    return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
+}
+const smoothNoise = (x, z, seed = 0) => {
+    const ix = Math.floor(x), iz = Math.floor(z), fx = x - ix, fz = z - iz;
+    const u = fx * fx * (3 - 2 * fx), v = fz * fz * (3 - 2 * fz);
+    const a = T.MathUtils.lerp(hash2(ix, iz, seed), hash2(ix + 1, iz, seed), u);
+    const b = T.MathUtils.lerp(hash2(ix, iz + 1, seed), hash2(ix + 1, iz + 1, seed), u);
+    return T.MathUtils.lerp(a, b, v) * 2 - 1;
+};
+function terrainHeight(x, z) {
+    let sum = 0, amp = 1, freq = 0.012, norm = 0;
+    for (let octave = 0; octave < 5; octave++) {
+        sum += smoothNoise(x * freq, z * freq, 71 + octave * 19) * amp;
+        norm += amp; amp *= 0.52; freq *= 2.05;
+    }
+    const edge = T.MathUtils.smoothstep(Math.hypot(x, z), 52, 78);
+    return Math.max(-1.7, sum / norm * 8.5 * edge - 1.1);
+}
+const terrainColors = [
+    new T.Color(0x344f43), new T.Color(0x61734c),
+    new T.Color(0x817b66), new T.Color(0xb2b5ad)
+];
+function buildTerrainChunk(cx, cz) {
+    const group = new T.Group();
+    group.position.set(cx * 32, 0, cz * 32);
+    const segments = 14, positions = [], colors = [], indices = [];
+    const color = new T.Color();
+    for (let z = 0; z <= segments; z++) for (let x = 0; x <= segments; x++) {
+        const wx = cx * 32 + (x / segments - 0.5) * 32;
+        const wz = cz * 32 + (z / segments - 0.5) * 32;
+        const h = terrainHeight(wx, wz);
+        positions.push((x / segments - 0.5) * 32, h, (z / segments - 0.5) * 32);
+        const t = T.MathUtils.clamp((h + 1.2) / 9.5, 0, 1);
+        if (t < 0.42) color.copy(terrainColors[0]).lerp(terrainColors[1], t / 0.42);
+        else if (t < 0.78) color.copy(terrainColors[1]).lerp(terrainColors[2], (t - 0.42) / 0.36);
+        else color.copy(terrainColors[2]).lerp(terrainColors[3], (t - 0.78) / 0.22);
+        colors.push(color.r, color.g, color.b);
+        if (x < segments && z < segments) {
+            const a = z * (segments + 1) + x, b = a + segments + 1;
+            indices.push(a, b, a + 1, b, b + 1, a + 1);
+        }
+    }
+    const geo = new T.BufferGeometry();
+    geo.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
+    geo.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
+    geo.setIndex(indices); geo.computeVertexNormals();
+    const ground = new T.Mesh(geo, new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true }));
+    ground.receiveShadow = true; ground.castShadow = false;
+    group.add(ground);
+
+    // Sparse deterministic low-poly trees and boulders, kept outside the playable park.
+    for (let i = 0; i < 3; i++) {
+        const px = (hash2(cx * 13 + i, cz * 17, 5) - 0.5) * 27;
+        const pz = (hash2(cx * 19 + i, cz * 11, 8) - 0.5) * 27;
+        const wx = cx * 32 + px, wz = cz * 32 + pz;
+        if (Math.hypot(wx, wz) < 65 || Math.hypot(wx, wz) > 155) continue;
+        const y = terrainHeight(wx, wz);
+        const trunk = new T.Mesh(new T.CylinderGeometry(0.12, 0.2, 2.2, 5), new T.MeshStandardMaterial({ color: 0x59402e, roughness: 1 }));
+        trunk.position.set(px, y + 1.1, pz); trunk.castShadow = false; group.add(trunk);
+        const crown = new T.Mesh(new T.IcosahedronGeometry(1.05, 1), new T.MeshStandardMaterial({ color: 0x476b49, roughness: 1, flatShading: true }));
+        crown.position.set(px, y + 2.65, pz); crown.scale.set(1.15, 1.25, 1.1); crown.castShadow = false; group.add(crown);
+    }
+    for (let i = 0; i < 5; i++) {
+        const px = (hash2(cx * 23 + i, cz * 7, 13) - 0.5) * 28;
+        const pz = (hash2(cx * 3 + i, cz * 29, 17) - 0.5) * 28;
+        const wx = cx * 32 + px, wz = cz * 32 + pz;
+        if (Math.hypot(wx, wz) < 63 || Math.hypot(wx, wz) > 158) continue;
+        const rock = new T.Mesh(new T.IcosahedronGeometry(0.45 + hash2(i, cx + cz, 21) * 0.8, 0),
+            new T.MeshStandardMaterial({ color: 0x777b80, roughness: 1, flatShading: true }));
+        rock.position.set(px, terrainHeight(wx, wz) + 0.15, pz);
+        rock.rotation.set(hash2(i, cx, 31), hash2(i, cz, 33), hash2(cx, cz, i) * 0.4);
+        rock.castShadow = false; group.add(rock);
+    }
+    return group;
+}
+const terrainChunks = new Map();
+let lastTerrainChunkX = 99999, lastTerrainChunkZ = 99999;
+function refreshTerrainChunks(px = 0, pz = 0) {
+    const ccx = Math.floor(px / 32), ccz = Math.floor(pz / 32);
+    if (ccx === lastTerrainChunkX && ccz === lastTerrainChunkZ) return;
+    lastTerrainChunkX = ccx; lastTerrainChunkZ = ccz;
+    for (const group of terrainChunks.values()) {
+        scene.remove(group);
+        group.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+    }
+    terrainChunks.clear();
+    for (let z = ccz - 3; z <= ccz + 3; z++) for (let x = ccx - 3; x <= ccx + 3; x++) {
+        if (Math.hypot(x * 32, z * 32) > 178) continue;
+        const chunk = buildTerrainChunk(x, z);
+        terrainChunks.set(x + ',' + z, chunk); scene.add(chunk);
+    }
+}
+refreshTerrainChunks();
+
+// Calm reflective-looking water plane below the surrounding terrain.
+const outerWater = new T.Mesh(new T.CircleGeometry(205, 72),
+    new T.MeshStandardMaterial({ color: 0x456d87, roughness: 0.28, metalness: 0.12 }));
+outerWater.rotation.x = -Math.PI / 2; outerWater.position.y = -2.1;
+outerWater.receiveShadow = false; outerWater.castShadow = false; scene.add(outerWater);
+
+// Three decorative low-poly mountain rings; no collision, no shadows, distant atmospheric colors.
+function buildMountainRing(radius, count, height, seed, baseColor, snowColor) {
+    const root = new T.Group();
+    const base = new T.Color(baseColor), snow = new T.Color(snowColor);
+    for (let i = 0; i < count; i++) {
+        const angle = (i / count) * Math.PI * 2 + hash2(i, seed, 31) * 0.12;
+        const r = radius + (hash2(i, seed, 32) - 0.5) * 12;
+        const h = height * (0.58 + hash2(i, seed, 33) * 0.78);
+        const w = 15 + hash2(i, seed, 34) * 12;
+        const segments = 7, rings = 4, verts = [], cols = [], inds = [];
+        for (let y = 0; y <= rings; y++) {
+            const t = y / rings;
+            for (let j = 0; j <= segments; j++) {
+                const a = j / segments * Math.PI * 2;
+                const jag = 0.82 + hash2(i * 9 + j, seed + y, 35) * 0.36;
+                const rr = w * (1 - t * 0.92) * jag;
+                verts.push(Math.cos(a) * rr, t * h, Math.sin(a) * rr);
+                const c = base.clone().lerp(snow, T.MathUtils.smoothstep(t, 0.72 + hash2(i, j, 37) * 0.08, 0.93));
+                cols.push(c.r, c.g, c.b);
+                if (y < rings && j < segments) {
+                    const a0 = y * (segments + 1) + j, b0 = a0 + segments + 1;
+                    inds.push(a0, b0, a0 + 1, b0, b0 + 1, a0 + 1);
+                }
+            }
+        }
+        const geo = new T.BufferGeometry();
+        geo.setAttribute('position', new T.Float32BufferAttribute(verts, 3));
+        geo.setAttribute('color', new T.Float32BufferAttribute(cols, 3));
+        geo.setIndex(inds); geo.computeVertexNormals();
+        const mat = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide, fog: true });
+        const peak = new T.Mesh(geo, mat);
+        peak.position.set(Math.cos(angle) * r, -1.8, Math.sin(angle) * r);
+        peak.rotation.y = -angle; peak.castShadow = false; peak.receiveShadow = false;
+        root.add(peak);
+    }
+    scene.add(root); return root;
+}
+buildMountainRing(172, 30, 34, 101, 0x52634f, 0xdce8ed);
+buildMountainRing(215, 36, 42, 202, 0x657f9a, 0xe3edf5);
+buildMountainRing(258, 42, 51, 303, 0x8daac3, 0xf0f5fb);
+cam.far = 420;
+cam.updateProjectionMatrix();
+
 let ringMaterial = textured(stoneTex);
 ringMaterial.normalMap = stoneNormal;
 ringMaterial.normalScale.set(0.65, 0.65);
@@ -1360,6 +1507,8 @@ function frame() {
         torch.flame.material.color.setHSL(0.075 + Math.sin(clock.elapsedTime * 9 + torch.phase) * 0.008, 0.95, 0.55 + flicker * 0.08);
         torch.flame.visible = power > 0.025;
     }
+
+    refreshTerrainChunks(me ? me.position.x : 0, me ? me.position.z : 0);
 
     // Keep the snow volume centered on the active player and recycle flakes
     // below the ground so snowfall remains continuous while exploring.
