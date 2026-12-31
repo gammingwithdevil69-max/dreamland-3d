@@ -1,6 +1,6 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
-import { Reflector } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/objects/Reflector.js';
+import { Water } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/objects/Water.js';
 const scene = new T.Scene();
 scene.background = new T.Color(0x170d35);
 scene.fog = new T.Fog(0x170d35, 45, 110);
@@ -52,6 +52,44 @@ scene.add(sun.target);
 let glow = new T.PointLight(0xff70c7, 100, 60);
 glow.position.set(0, 10, 0);
 scene.add(glow);
+
+// Lightweight fake volumetric shafts: gradient cones, additive blend, no shadow maps.
+let cinematicEffects = true;
+const beamMaterial = new T.ShaderMaterial({
+    transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending,
+    uniforms: { beamOpacity: { value: 0.22 }, beamTint: { value: new T.Color(0xffd7a0) }, beamTime: { value: 0 } },
+    vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+    fragmentShader: `uniform float beamOpacity; uniform vec3 beamTint; uniform float beamTime; varying vec2 vUv;
+      void main(){ float radial=pow(max(0.0,1.0-abs(vUv.x-.5)*2.0),2.4);
+      float fade=smoothstep(0.0,.18,vUv.y)*(1.0-smoothstep(.72,1.0,vUv.y));
+      float pulse=.88+.12*sin(beamTime*1.7+vUv.y*8.0);
+      gl_FragColor=vec4(beamTint,radial*fade*beamOpacity*pulse); }`
+});
+const volumetricBeams = [];
+function addLightBeam(x, z, height, radius, tint = 0xffd7a0, opacity = 0.2) {
+    const mat = beamMaterial.clone();
+    mat.uniforms.beamTint.value.setHex(tint);
+    mat.uniforms.beamOpacity.value = opacity;
+    const cone = new T.Mesh(new T.ConeGeometry(radius, height, 18, 1, true), mat);
+    cone.position.set(x, height * 0.5 + 0.25, z);
+    cone.castShadow = false; cone.receiveShadow = false;
+    scene.add(cone); volumetricBeams.push(cone); return cone;
+}
+for (const [x,z] of [[-15,-12],[15,-12],[-15,13],[15,13]]) addLightBeam(x,z,5.8,1.15,0xffb86c,0.2);
+// Broad sun shafts through the park canopy; decorative only.
+for (const [x,z] of [[-24,-25],[-8,-29],[12,-27],[27,-8],[-29,8],[22,25]]) {
+    const beam = addLightBeam(x,z,15,3.1,0xffe0b0,0.075);
+    beam.rotation.z = -0.22; beam.rotation.x = 0.12;
+}
+// Sparse floating dust motes, one draw call and no per-particle objects.
+const dustCount = innerWidth < 700 ? 90 : 180;
+const dustPositions = new Float32Array(dustCount*3);
+const dustPhases = new Float32Array(dustCount);
+for(let i=0;i<dustCount;i++){ dustPositions[i*3]=(Math.random()-.5)*48; dustPositions[i*3+1]=Math.random()*9+.5; dustPositions[i*3+2]=(Math.random()-.5)*48; dustPhases[i]=Math.random()*Math.PI*2; }
+const dustGeo = new T.BufferGeometry();
+dustGeo.setAttribute('position',new T.BufferAttribute(dustPositions,3));
+const dustMat = new T.PointsMaterial({color:0xffe7c4,size:innerWidth<700?0.055:0.075,transparent:true,opacity:.5,depthWrite:false});
+const dustMotes = new T.Points(dustGeo,dustMat); dustMotes.frustumCulled=false; scene.add(dustMotes);
 
 // Four low-cost torch lights: no shadow maps, short range, and smoothly faded by night level.
 const torches = [];
@@ -955,13 +993,34 @@ const flowTex = paint(q => {
 }, 1, 1.6);
 const water = color => new T.MeshBasicMaterial({ map: flowTex, color, transparent: true, depthWrite: false });
 mesh(scene, new T.PlaneGeometry(4.2, 7.6), water(0xbfe4ff), 0, 3.8, -26.2).castShadow = false;
-const pond = new Reflector(new T.CircleGeometry(6.8, 64), { textureWidth: 384, textureHeight: 384, color: 0x7f93b8 });
+// Water.js planar reflection pond. A tiny procedural normal map avoids external asset requests.
+const waterNormalCanvas = document.createElement('canvas');
+waterNormalCanvas.width = waterNormalCanvas.height = 128;
+const wnctx = waterNormalCanvas.getContext('2d');
+wnctx.fillStyle = '#8080ff'; wnctx.fillRect(0, 0, 128, 128);
+for (let i = 0; i < 520; i++) {
+    const x = Math.random() * 128, y = Math.random() * 128;
+    wnctx.strokeStyle = `rgba(${105 + Math.random()*45},${105 + Math.random()*45},255,.42)`;
+    wnctx.lineWidth = 1 + Math.random() * 2;
+    wnctx.beginPath(); wnctx.moveTo(x, y); wnctx.quadraticCurveTo(x + 5, y - 3, x + 10, y + 1); wnctx.stroke();
+}
+const waterNormals = new T.CanvasTexture(waterNormalCanvas);
+waterNormals.wrapS = waterNormals.wrapT = T.RepeatWrapping;
+waterNormals.colorSpace = T.NoColorSpace;
+const reflectionSize = innerWidth < 700 ? 256 : 512;
+const pond = new Water(new T.CircleGeometry(8.5, 64), {
+    textureWidth: reflectionSize, textureHeight: reflectionSize,
+    waterNormals, sunDirection: new T.Vector3(-0.35, 0.8, 0.42).normalize(),
+    sunColor: 0xffe6c5, waterColor: 0x315f83, distortionScale: 2.1,
+    size: 0.8, alpha: 0.92, fog: true
+});
 pond.rotation.x = -Math.PI / 2;
-pond.position.set(0, 0.06, -20);
+pond.position.set(0, 0.065, -20);
+pond.material.uniforms.size.value = 0.8;
 scene.add(pond);
 const rippleTex = flowTex.clone();
 rippleTex.repeat.set(3, 3);
-const ripple = mesh(scene, new T.CircleGeometry(6.8, 64), new T.MeshBasicMaterial({ map: rippleTex, transparent: true, opacity: 0.13, depthWrite: false }), 0, 0.08, -20);
+const ripple = mesh(scene, new T.CircleGeometry(8.5, 64), new T.MeshBasicMaterial({ map: rippleTex, transparent: true, opacity: 0.075, depthWrite: false }), 0, 0.08, -20);
 ripple.rotation.x = -Math.PI / 2;
 ripple.castShadow = false;
 const spray = new T.Points(new T.BufferGeometry(), new T.PointsMaterial({ color: 0xdff2ff, size: 0.22, transparent: true, opacity: 0.8 }));
@@ -1569,7 +1628,7 @@ function frame() {
     // Gondolas stay upright; attractions move only while someone is riding.
     for (const c of wheel.children) if (c.isGroup) c.rotation.z = -wheel.rotation.z;
     horses.forEach((o, i) => { o.position.y = 1.4 + Math.sin(clock.elapsedTime * 2 + i) * 0.25; });
-    animateWater(clock.elapsedTime);
+    animateWater(clock.elapsedTime);\n    pond.material.uniforms.time.value = clock.elapsedTime;\n    beamMaterial.uniforms.beamTime.value = clock.elapsedTime;\n    for (const beam of volumetricBeams) { beam.visible = cinematicEffects && daylight > 0.12; }\n    dustMotes.visible = cinematicEffects;\n    const dustAttr = dustGeo.attributes.position;\n    for (let i=0;i<dustCount;i++){ const n=i*3; dustPositions[n+1] += Math.sin(clock.elapsedTime*.55+dustPhases[i])*.0018; dustPositions[n] += Math.cos(clock.elapsedTime*.22+dustPhases[i])*.0012; }\n    dustAttr.needsUpdate = true;
     // A slow, varied canopy sway makes the trees feel alive without moving their trunks.
     for (const tree of treeCanopies) {
         tree.canopy.rotation.z = Math.sin(clock.elapsedTime * 0.72 + tree.phase) * tree.amount;
@@ -1804,7 +1863,7 @@ addEventListener('resize', () => {
     ren.setSize(innerWidth, innerHeight);
 });
 
-$('heart').onclick = () => {
+$('fxquality').onclick = () => {\n    cinematicEffects = !cinematicEffects;\n    $('fxquality').textContent = cinematicEffects ? '✨ FX: ON' : '✨ FX: OFF';\n    say(cinematicEffects ? 'Light beams and floating dust enabled' : 'Extra visual effects disabled for performance');\n};\n\n$('heart').onclick = () => {
     if (!me) return;
     burst(me.position.x, me.position.y + 2.5, me.position.z, 0xff5fae, 2);
     socket?.emit('ride', 'a heart');
