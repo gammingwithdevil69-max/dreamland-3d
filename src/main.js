@@ -706,7 +706,14 @@ function frame() {
         const remote = others.get(id);
         if (!remote) { remoteRides.delete(id); continue; }
         state.elapsed += dt;
-        if (state.elapsed > 22) { remoteRides.delete(id); continue; }
+        if (state.elapsed > 22) {
+            if (state.latest) {
+                remote.position.set(state.latest.x, state.latest.y, state.latest.z);
+                remote.rotation.y = state.latest.rot;
+            }
+            remoteRides.delete(id);
+            continue;
+        }
         if (state.type === 'ferris') {
             remote.position.set(state.origin.x + Math.sin(state.elapsed * 0.32) * 2.4,
                 Math.max(0, 3.8 + Math.cos(state.elapsed * 0.32) * 2.2), state.origin.z);
@@ -1016,8 +1023,20 @@ $('join').addEventListener('click', () => {
     socket.on('playerMove', player => {
         const remote = player && others.get(player.id);
         if (!remote) return;
-        remote.position.set(Number(player.x) || 0, Math.max(0, Number(player.y) || 0), Number(player.z) || 0);
-        remote.rotation.y = Number(player.rot) || 0;
+        const latest = {
+            x: Number(player.x) || 0,
+            y: Math.max(0, Number(player.y) || 0),
+            z: Number(player.z) || 0,
+            rot: Number(player.rot) || 0
+        };
+        const activeRide = remoteRides.get(player.id);
+        if (activeRide) {
+            // Keep receiving authoritative movement while showing the ride animation.
+            activeRide.latest = latest;
+        } else {
+            remote.position.set(latest.x, latest.y, latest.z);
+            remote.rotation.y = latest.rot;
+        }
     });
     socket.on('playerLeft', player => {
         const remote = player && others.get(player.id);
