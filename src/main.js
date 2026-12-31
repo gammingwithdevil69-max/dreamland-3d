@@ -2018,33 +2018,9 @@ function joyEnd() {
 
 joyEl.onpointerup = joyEnd;
 joyEl.onpointercancel = joyEnd;
+joyEl.onlostpointercapture = joyEnd;
 
-// Camera touch/mouse controls. Drag on the 3D world to orbit.
-ren.domElement.addEventListener('pointerdown', e => {
-    if (e.pointerType === 'mouse' && e.button !== 0) return;
-    cameraDrag = { id: e.pointerId, x: e.clientX, y: e.clientY };
-    ren.domElement.setPointerCapture(e.pointerId);
-});
-
-ren.domElement.addEventListener('pointermove', e => {
-    if (!cameraDrag || cameraDrag.id !== e.pointerId) return;
-    const dx = e.clientX - cameraDrag.x;
-    const dy = e.clientY - cameraDrag.y;
-    cameraDrag.x = e.clientX;
-    cameraDrag.y = e.clientY;
-    cameraYaw -= dx * 0.006;
-    cameraPitch = T.MathUtils.clamp(cameraPitch + dy * 0.004, -0.12, 0.82);
-});
-
-function endCameraDrag(e) {
-    if (cameraDrag && cameraDrag.id === e.pointerId) cameraDrag = null;
-}
-ren.domElement.addEventListener('pointerup', endCameraDrag);
-ren.domElement.addEventListener('pointercancel', endCameraDrag);
-
-ren.domElement.addEventListener('wheel', e => {
-    cameraDistance = T.MathUtils.clamp(cameraDistance + e.deltaY * 0.008, 7, 32);
-}, { passive: true });
+// Camera is controlled by the multi-touch pointer handlers above.
 
 // Multiplayer connection
 $('join').addEventListener('click', () => {
