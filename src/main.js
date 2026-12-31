@@ -6,7 +6,7 @@ scene.background = new T.Color(0x170d35);
 scene.fog = new T.Fog(0x170d35, 45, 110);
 
 const cam = new T.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 320);
-const mobileQuality = innerWidth < 700;
+const mobileQuality = innerWidth < 700 || (navigator.maxTouchPoints > 0 && innerWidth < 1200);
 const ren = new T.WebGLRenderer({ antialias: !mobileQuality, powerPreference: 'high-performance' });
 
 // Mobile-first GPU budget: avoid rendering above native resolution on phones.
