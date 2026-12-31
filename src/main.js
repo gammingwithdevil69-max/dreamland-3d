@@ -47,6 +47,7 @@ sun.shadow.camera.far = 85;
 sun.shadow.normalBias = 0.035;
 sun.shadow.bias = -0.00025;
 scene.add(sun);
+scene.add(sun.target);
 
 let glow = new T.PointLight(0xff70c7, 100, 60);
 glow.position.set(0, 10, 0);
