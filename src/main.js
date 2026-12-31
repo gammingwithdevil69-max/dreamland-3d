@@ -1372,11 +1372,13 @@ for(const x of [-1.65,1.65]){
 }
 beam(coupleSwing,[-1.65,4.1,0],[1.65,4.1,0],.16,metal(0xd8b7d5));
 const swingPivot=new T.Group(); swingPivot.position.set(0,4.1,0); coupleSwing.add(swingPivot);
-const swingSeat=new T.Group(); swingSeat.position.y=-4.1; swingPivot.add(swingSeat);
-for(const x of [-1.05,1.05]) beam(swingSeat,[x,4.05,-1.75],[x,1.2,-1.75],.035,metal(0xffd9ec));
-box(swingSeat,0,1.12,-1.75,2.5,.18,.72,swingWood);
-box(swingSeat,0,1.65,-2.05,2.5,.95,.16,swingWood);
-for(let x=-1.1;x<=1.11;x+=.22) ball(swingSeat,x,1.23,-1.36,.055,gold);
+const swingSeat=new T.Group(); swingPivot.add(swingSeat);
+// Hangers run from the pivot beam down to the seat. The whole assembly
+// rotates as one pendulum, keeping the seat level relative to its hangers.
+for(const x of [-1.05,1.05]) beam(swingSeat,[x,0,0],[x,-2.92,-1.75],.045,metal(0xffd9ec));
+box(swingSeat,0,-2.98,-1.75,2.5,.18,.72,swingWood);
+box(swingSeat,0,-2.45,-2.05,2.5,.95,.16,swingWood);
+for(let x=-1.1;x<=1.11;x+=.22) ball(swingSeat,x,-2.87,-1.36,.055,gold);
 const swingLamp=new T.PointLight(0xffb6df,1.8,9); swingLamp.position.set(-13,3.2,1); scene.add(swingLamp);
 
 // New Year letter on a decorated writing table.
@@ -2332,7 +2334,11 @@ const motes = [];
 const newYearWorldKeep = new Set([
     islandLand, islandBeach, islandOcean, islandMoon, islandStars,
     newYearGateGroup, heartStage, heartHalo, coupleSwing, swingLamp,
-    letterTable, newYearShip, fairyLights, lampHalos, lanterns, petals
+    letterTable, newYearShip, fairyLights, lampHalos, lanterns, petals,
+    // Keep the useful island-side atmosphere and furnishings from the original build.
+    flowers, pond, dustMotes, ...volumetricBeams,
+    ...streetLamps.map(x => x.group || x.root || x.lantern?.parent).filter(Boolean),
+    ...butterflies.map(x => x.group), ...birds.map(x => x.group), ...motes
 ]);
 for (const child of [...scene.children]) {
     if (child.isLight || child.material === skyDomeMaterial || child === sun.target || newYearWorldKeep.has(child)) continue;
@@ -2428,8 +2434,10 @@ function frame() {
     wheel.rotation.z = rideActive('ferris') ? shared * 0.32 : 0;
     // The couple swing moves gently even while empty; riders follow its pivot.
     // Pendulum motion rotates around the top beam, not the ground.
-    const swingAngle=Math.sin(clock.elapsedTime*0.92)*0.30;
+    const swingAngle=Math.sin(clock.elapsedTime*1.05)*0.34;
     swingPivot.rotation.x=swingAngle;
+    // A tiny secondary damped-looking sway adds life without twisting the seat.
+    swingPivot.rotation.z=Math.sin(clock.elapsedTime*.52)*.012;
     heartStage.rotation.y=Math.sin(clock.elapsedTime*.32)*.045;
     heartHalo.intensity=3.0+Math.sin(clock.elapsedTime*2.1)*.55;
 
