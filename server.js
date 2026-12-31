@@ -8,7 +8,7 @@ app.get(['/', '/index.html'], (req, res) => res.sendFile(path.join(__dirname, 'i
 app.use('/src', express.static(path.join(__dirname, 'src')));
 
 const rooms = new Map();
-const text = (v, max, fallback = '') => (typeof v === 'string' ? v.replace(/[\\u0000-\\u001F\\u007F]/g, '').trim().slice(0, max) : '') || fallback;
+const text = (v, max, fallback = '') => (typeof v === 'string' ? v.replace(/[\u0000-\u001F\u007F]/g, '').trim().slice(0, max) : '') || fallback;
 const num = (v, limit) => (Number.isFinite(v) ? Math.max(-limit, Math.min(limit, v)) : 0);
 
 io.on('connection', s => {
