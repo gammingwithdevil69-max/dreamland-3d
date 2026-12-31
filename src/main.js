@@ -1022,7 +1022,10 @@ $('join').addEventListener('click', () => {
     socket.on('playerLeft', player => {
         const remote = player && others.get(player.id);
         if (remote) scene.remove(remote);
-        if (player) others.delete(player.id);
+        if (player) {
+            others.delete(player.id);
+            remoteRides.delete(player.id);
+        }
     });
     socket.on('chat', message => {
         if (!message) return;
