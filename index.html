@@ -1,0 +1,51 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>Dreamland 💗</title><style>
+:root{color-scheme:dark;--pink:#ffb8df;--violet:#c8a8ff;--glass:rgba(24,13,48,.72);--line:rgba(255,211,241,.22)}
+*{box-sizing:border-box}
+html,body{width:100%;height:100%;margin:0;overflow:hidden}
+body{background:radial-gradient(ellipse at 50% 15%,#49305f 0%,#1b1034 55%,#10091f 100%);color:#fff;font:500 14px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,sans-serif;letter-spacing:.01em}
+canvas{display:block;touch-action:none}
+.glass{background:linear-gradient(145deg,rgba(38,22,67,.82),rgba(18,10,37,.72));border:1px solid var(--line);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-radius:18px;box-shadow:0 12px 34px #09041455,inset 0 1px #ffffff12;padding:12px}
+.top{position:fixed;top:12px;left:12px;right:12px;display:flex;align-items:center;justify-content:space-between;gap:9px;pointer-events:none;z-index:2}
+.top>*{pointer-events:auto}
+.brand{color:#ffe0f2;font-weight:950;letter-spacing:.14em;font-size:13px;text-shadow:0 0 18px #ff8ccf88}
+#status{font-size:11px;color:#f5dff4;max-width:48%;text-align:center}
+.bottom{position:fixed;bottom:max(14px,env(safe-area-inset-bottom));left:14px;right:14px;display:flex;align-items:end;justify-content:space-between;gap:10px;pointer-events:none;z-index:2}
+.hint{max-width:min(44%,330px);font-size:11px;color:#f2dff8;line-height:1.45}
+.action{pointer-events:auto;border:1px solid #ffffff42;border-radius:999px;padding:12px 19px;background:linear-gradient(110deg,#ffb5dc,#c7a7ff);color:#30143d;font-weight:900;font-size:12px;letter-spacing:.04em;box-shadow:0 7px 24px #d37fbd40;cursor:pointer;transition:transform .18s,filter .18s}
+.action:active{transform:scale(.96);filter:brightness(1.08)}
+#interact{white-space:nowrap}
+.joy{pointer-events:auto;touch-action:none;width:112px;height:112px;flex:0 0 112px;border-radius:50%;background:radial-gradient(circle,#ffffff20,#ffffff08);border:1px solid #ffffff55;box-shadow:inset 0 0 24px #ffffff10;position:relative}
+.stick{position:absolute;left:32px;top:32px;width:46px;height:46px;border-radius:50%;background:linear-gradient(145deg,#ffd8f0,#b994f5);box-shadow:0 4px 18px #13092388}
+.round{pointer-events:auto;border:1px solid #ffffff55;background:#ffffff20;color:white;border-radius:50%;width:52px;height:52px;font-size:22px;flex:0 0 52px;box-shadow:0 8px 20px #09041455}
+#modal,#popup{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 35%,#4c285c99,#0d0719eF 75%);display:flex;overflow:auto;padding:20px;z-index:5}
+.card{margin:auto;flex:none;width:min(430px,100%);text-align:center;padding:30px 25px;border-radius:26px;background:linear-gradient(155deg,rgba(51,28,78,.94),rgba(19,11,39,.96));border:1px solid #f6c9e955;box-shadow:0 24px 80px #05020caa,inset 0 1px #ffffff20}
+.card h1{font:700 clamp(38px,10vw,54px)/1.05 Georgia,serif;letter-spacing:.02em;color:#ffe0f2;margin:12px 0;text-shadow:0 0 28px #ff9bd766}
+.card h2{font:700 27px Georgia,serif;color:#ffe0f2;margin:8px 0}
+.card p{color:#e8d8f3;line-height:1.65;margin:12px 0 18px}
+.field{display:block;width:100%;padding:14px 15px;margin:10px 0;background:#ffffff12;border:1px solid #ffffff35;border-radius:13px;color:white;font-size:16px;outline:none}
+.field:focus{border-color:#f5b8e0;box-shadow:0 0 0 3px #f5b8e022}
+.field::placeholder{color:#c8b4d7}
+.card #join{width:100%;margin-top:8px;padding:15px}
+.hidden{display:none!important}
+#chat{position:fixed;bottom:145px;left:12px;width:min(270px,67vw);font-size:11px;z-index:2}
+#log{max-height:86px;overflow:auto;color:#f3e6f7;overflow-wrap:anywhere;margin-bottom:7px}
+#msg{width:69%;padding:9px;background:#ffffff16;color:white;border:1px solid #ffffff25;border-radius:9px}
+#send{padding:9px 11px;border:0;border-radius:9px;background:#e9b5e5;color:#2b1639;font-weight:800}
+#toast{position:fixed;top:70px;left:50%;transform:translateX(-50%);z-index:8;max-width:90vw;text-align:center;color:#ffe7f5}
+#popup .card{max-width:380px}
+.tiny{font-size:11px;color:#d7c3eb}
+@media(max-width:560px){.top{top:8px;left:8px;right:8px}.top .glass{padding:9px 10px}.brand{font-size:11px}.bottom{left:9px;right:9px;gap:7px}.hint{max-width:36%;font-size:10px;padding:9px}.joy{width:96px;height:96px;flex-basis:96px}.stick{left:25px;top:25px}.round{width:46px;height:46px;flex-basis:46px}.action{padding:11px 13px;font-size:11px}#chat{bottom:122px;left:9px;width:min(230px,62vw)}.card{padding:25px 19px}}
+#joy{order:-1}.hint{flex:0 1 auto;margin-right:auto}#interact{order:1}#heart,#jump{order:2}#msg{font-size:16px}@media(max-width:560px){.hint{display:none}#joy{margin-right:auto}#log{max-height:54px}}
+#newyear{position:fixed;top:calc(78px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);white-space:nowrap;font:700 17px Georgia,serif;color:#ffe0f2;z-index:3;pointer-events:none}#toast{top:135px}
+#chatbtn{order:2}select.field option{color:#000}#newyear{font-size:13px;padding:7px 12px}
+#wish{position:fixed;top:24%;left:0;right:0;text-align:center;font:700 38px/1.3 Georgia,serif;color:#fff;text-shadow:0 0 12px #ff4fa3,0 0 34px #ff4fa3;z-index:4;pointer-events:none}#boom{order:2}#interact,#getoff{position:fixed;right:12px;bottom:90px;z-index:3}
+#sit{position:fixed;left:50%;transform:translateX(-50%);bottom:150px;z-index:3}
+</style></head><body>
+<div class="top"><div class="glass" id="status">Not connected</div><button class="action hidden" id="exit">Exit</button></div>
+<div class="bottom"><div class="glass hint" id="hint">Drag the world to look around. Use the joystick to explore and tap INTERACT near attractions.</div><div class="joy" id="joy"><div class="stick" id="stick"></div></div><button class="round" id="boom" aria-label="Fireworks">🎆</button><button class="round" id="chatbtn" aria-label="Chat">💬</button><button class="round" id="heart" aria-label="Send a heart">💗</button><button class="round" id="jump">↑</button><button class="action hidden" id="interact">INTERACT</button></div>
+<div id="chat" class="glass hidden"><div id="log">Say hello ✨</div><input id="msg" placeholder="Message…"><button id="send">Send</button></div>
+<div id="modal"><div class="glass card"><div style="font-size:42px">🎡💗🎢</div><h1>Dreamland</h1><p>Your shared 3D date park. Meet, explore, ride and play together.</p><input class="field" id="name" value="Zero" placeholder="Your name"><input class="field" id="room" value="SHIVUU2027" placeholder="Shared room code"><select class="field" id="look" aria-label="Character"><option value="boy">I am the boy 🧑</option><option value="girl">I am the girl 👧</option></select><button class="action" id="join">Enter the park ✨</button><p class="tiny">Both players use the same room code and different names.</p></div></div>
+<div id="newyear" class="glass hidden"></div><div id="wish" class="hidden">Happy New Year<br>Shivuu Baby 💗<br>2027</div><button class="action hidden" id="getoff">Get off ride ⬇</button><button class="action hidden" id="sit">Sit together 💞</button><div id="popup" class="hidden"><div class="glass card"><div id="emoji" style="font-size:38px">💗</div><h2 id="ptitle"></h2><p id="ptext"></p><div id="opts"></div><button class="action" id="close">Back to park</button></div></div><div id="toast" class="glass hidden"></div>
+<script src="/socket.io/socket.io.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script type="module" src="/src/main.js"></script></body></html>

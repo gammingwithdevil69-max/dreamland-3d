@@ -1,0 +1,68 @@
+const express = require('express'), http = require('http'), path = require('path');
+const { Server } = require('socket.io');
+const app = express(), server = http.createServer(app);
+const io = new Server(server, { maxHttpBufferSize: 4096 });
+
+// Serve only the game's public files.
+app.get(['/', '/index.html'], (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
+app.use('/src', express.static(path.join(__dirname, 'src')));
+
+const rooms = new Map();
+const text = (v, max, fallback = '') => (typeof v === 'string' ? v.trim().slice(0, max) : '') || fallback;
+const num = (v, limit) => (Number.isFinite(v) ? Math.max(-limit, Math.min(limit, v)) : 0);
+
+io.on('connection', s => {
+  // Per-connection rate limit: max `count` events of a kind in each window.
+  const hits = {};
+  const allow = (kind, count, ms) => {
+    const now = Date.now(), h = hits[kind];
+    if (!h || now - h.start >= ms) { hits[kind] = { start: now, n: 1 }; return true; }
+    return ++h.n <= count;
+  };
+  const leave = () => {
+    const { room, name } = s.data, m = rooms.get(room);
+    if (!m) return;
+    m.delete(s.id);
+    s.leave(room);
+    s.to(room).emit('playerLeft', { id: s.id, name });
+    if (!m.size) rooms.delete(room);
+    s.data = {};
+  };
+
+  s.on('join', p => {
+    if (!allow('join', 5, 10000)) return;
+    p = p && typeof p === 'object' ? p : {};
+    const room = text(p.room, 16, 'SHIVUU2027').toUpperCase(), name = text(p.name, 18, 'Player');
+    leave();
+    const look = p.look === 'girl' ? 'girl' : 'boy';
+    s.data = { room, name };
+    if (!rooms.has(room)) rooms.set(room, new Map());
+    const m = rooms.get(room);
+    if (m.size >= 2) { s.data = {}; s.emit('full'); return; }
+    m.set(s.id, { id: s.id, name, look, x: 0, y: 0, z: 0, rot: 0 });
+    s.join(room);
+    s.emit('joined', { id: s.id, players: [...m.values()] });
+    s.to(room).emit('playerJoined', { id: s.id, name, look });
+  });
+
+  s.on('move', p => {
+    const v = rooms.get(s.data.room)?.get(s.id);
+    if (!v || !p || typeof p !== 'object' || !allow('move', 30, 1000)) return;
+    Object.assign(v, { x: num(p.x, 55), y: Math.max(0, num(p.y, 20)), z: num(p.z, 48), rot: num(p.rot, 7), sit: p.sit === 1 ? 1 : 0 });
+    s.to(s.data.room).volatile.emit('playerMove', v);
+  });
+
+  s.on('chat', t => {
+    const msg = text(t, 120);
+    if (msg && s.data.room && allow('chat', 5, 5000)) io.to(s.data.room).emit('chat', { name: s.data.name, text: msg });
+  });
+
+  s.on('ride', r => {
+    const ride = text(r, 30);
+    if (ride && s.data.room && allow('ride', 5, 5000)) s.to(s.data.room).emit('ride', { name: s.data.name, ride });
+  });
+
+  s.on('disconnect', leave);
+});
+
+server.listen(process.env.PORT || 3000);
