@@ -22,6 +22,17 @@ ren.domElement.style.inset = '0';
 ren.domElement.style.zIndex = '0';
 document.body.append(ren.domElement);
 
+function resizeRenderer() {
+    const width = Math.max(1, window.innerWidth);
+    const height = Math.max(1, window.innerHeight);
+    cam.aspect = width / height;
+    cam.updateProjectionMatrix();
+    ren.setSize(width, height);
+    ren.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+}
+window.addEventListener('resize', resizeRenderer, { passive: true });
+window.addEventListener('orientationchange', () => setTimeout(resizeRenderer, 120), { passive: true });
+
 // Third-person orbit camera. Drag the world to look around; wheel/pinch zooms.
 let cameraYaw = 0;
 let cameraPitch = 0.28;
@@ -1111,7 +1122,7 @@ $('join').addEventListener('click', () => {
     socket.on('playerMove', player => {
         const remote = player && others.get(player.id);
         if (!remote) return;
-        remote.position.set(Number(player.x) || 0, 0, Number(player.z) || 0);
+        remote.position.set(Number(player.x) || 0, Number(player.y) || 0, Number(player.z) || 0);
         remote.rotation.y = Number(player.rot) || 0;
     });
     socket.on('playerLeft', player => {
