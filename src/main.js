@@ -1760,8 +1760,10 @@ function frame() {
             // Smooth acceleration and braking prevent the instant, slippery movement
             // that feels especially awkward on touch screens.
             moveVelocity.lerp(new T.Vector2(x, z), 1 - Math.exp(-13 * dt));
-            me.position.x += moveVelocity.x * 6.8 * dt;
-            me.position.z += moveVelocity.y * 6.8 * dt;
+            const push = Math.min(1, Math.hypot(joy.x, joy.y));
+            const moveSpeed = 3.2 + push * 5.2; // gentle push walks; full stick runs
+            me.position.x += moveVelocity.x * moveSpeed * dt;
+            me.position.z += moveVelocity.y * moveSpeed * dt;
 
             if (keys.Space && me.position.y < 0.03) {
                 vy = 6;
@@ -1789,6 +1791,11 @@ function frame() {
             cameraTarget.y + Math.sin(cameraPitch) * cameraDistance + 0.45,
             cameraTarget.z + Math.cos(cameraYaw) * horizontal
         );
+        // Keep the follow camera above the sampled terrain and inside the world bounds.
+        desiredCamera.x = T.MathUtils.clamp(desiredCamera.x, -185, 185);
+        desiredCamera.z = T.MathUtils.clamp(desiredCamera.z, -185, 185);
+        const groundY = terrainHeight(desiredCamera.x, desiredCamera.z);
+        desiredCamera.y = Math.max(desiredCamera.y, groundY + 1.35);
 
         if (!cameraReady) {
             cam.position.copy(desiredCamera);
@@ -1899,31 +1906,13 @@ $('interact').onclick = () => {
     if (near) mini(near[4]);
 };
 
-$('jump').onclick = () => {
+$('jump').addEventListener('pointerdown', e => { e.preventDefault();
     if (me && me.position.y < 0.05) {
         vy = 6;
     }
-};
-
-addEventListener('keydown', e => {
-    if (e.target.tagName === 'INPUT') return;
-
-    keys[e.code] = true;
-
-    if (e.code === 'KeyE' && near) {
-        mini(near[4]);
-    }
 });
 
-addEventListener('keyup', e => {
-    keys[e.code] = false;
-});
-
-// Don't leave keys stuck when typing or switching away.
-const clearKeys = () => { keys = {}; };
-addEventListener('blur', clearKeys);
-addEventListener('focusin', clearKeys);
-
+// Touch-first build: no keyboard controls are required.
 // Keep the view correct after rotation or window resize.
 addEventListener('resize', () => {
     cam.aspect = innerWidth / innerHeight;
@@ -1943,22 +1932,35 @@ $('heart').onclick = () => {
     socket?.emit('ride', 'a heart');
 };
 
-// Pinch to zoom.
+// Independent touch pointers: one finger orbits, two fingers pinch-zoom.
 const fingers = new Map();
 let pinch = 0;
-ren.domElement.addEventListener('pointerdown', e => fingers.set(e.pointerId, e));
+ren.domElement.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse') return;
+    fingers.set(e.pointerId, {x:e.clientX,y:e.clientY});
+    if (fingers.size === 1) cameraDrag = {id:e.pointerId,x:e.clientX,y:e.clientY};
+    else cameraDrag = null;
+});
 ren.domElement.addEventListener('pointermove', e => {
     if (!fingers.has(e.pointerId)) return;
-    fingers.set(e.pointerId, e);
-    if (fingers.size !== 2) return;
-    const [p, q] = [...fingers.values()];
-    const d = Math.hypot(p.clientX - q.clientX, p.clientY - q.clientY);
-    if (pinch) cameraDistance = T.MathUtils.clamp(cameraDistance * pinch / d, 7, 32);
-    pinch = d;
-    cameraDrag = null;
+    const previous = fingers.get(e.pointerId);
+    fingers.set(e.pointerId, {x:e.clientX,y:e.clientY});
+    if (fingers.size >= 2) {
+        const pts=[...fingers.values()];
+        const d=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
+        if(pinch>0) cameraDistance=T.MathUtils.clamp(cameraDistance*pinch/Math.max(1,d),6.5,30);
+        pinch=d; cameraDrag=null; return;
+    }
+    if(cameraDrag && cameraDrag.id===e.pointerId){
+        cameraYaw-=(e.clientX-previous.x)*0.006;
+        cameraPitch=T.MathUtils.clamp(cameraPitch+(e.clientY-previous.y)*0.004,-0.12,0.82);
+    }
 });
-for (const type of ['pointerup', 'pointercancel']) {
-    ren.domElement.addEventListener(type, e => { fingers.delete(e.pointerId); pinch = 0; });
+for(const type of ['pointerup','pointercancel','pointerout']){
+    ren.domElement.addEventListener(type,e=>{
+        fingers.delete(e.pointerId); pinch=0;
+        if(cameraDrag?.id===e.pointerId) cameraDrag=null;
+    });
 }
 
 $('chatbtn').onclick = () => $('chat').classList.toggle('hidden');
@@ -1976,12 +1978,15 @@ let stick = $('stick');
 let pid = null;
 
 joyEl.onpointerdown = e => {
+    e.preventDefault();
+    if(pid!==null) return;
     pid = e.pointerId;
     joyEl.setPointerCapture(pid);
     joyMove(e);
 };
 
 joyEl.onpointermove = e => {
+    e.preventDefault();
     if (pid === e.pointerId) {
         joyMove(e);
     }
