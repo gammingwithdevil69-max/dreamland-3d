@@ -308,7 +308,37 @@ const stoneNormal = normalFromCanvas(stoneTex.image, 2.4, 24, 3);
 
 // Dynamic sky and atmospheric fog are color-matched by the day/night controller below.
 scene.background = new T.Color(0x18213b);
-scene.fog = new T.Fog(0x18213b, 55, 130);
+scene.fog = new T.Fog(0x18213b, 75, 360);
+
+// Gradient sky dome, color-matched to the live day/night palette in the render loop.
+const skyDomeMaterial = new T.ShaderMaterial({
+    side: T.BackSide, depthWrite: false, fog: false,
+    uniforms: {
+        skyTop: { value: new T.Color(0x18213b) },
+        skyHorizon: { value: new T.Color(0x7b688b) },
+        skyGlow: { value: new T.Color(0xf39a78) }
+    },
+    vertexShader: `varying float vSkyY;
+        void main() {
+            vSkyY = normalize(position).y;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }`,
+    fragmentShader: `uniform vec3 skyTop;
+        uniform vec3 skyHorizon;
+        uniform vec3 skyGlow;
+        varying float vSkyY;
+        void main() {
+            float h = clamp(vSkyY * 0.5 + 0.5, 0.0, 1.0);
+            vec3 c = mix(skyHorizon, skyTop, smoothstep(0.18, 0.95, h));
+            float band = exp(-pow((h - 0.48) * 8.0, 2.0));
+            c = mix(c, skyGlow, band * 0.42);
+            gl_FragColor = vec4(c, 1.0);
+        }`
+});
+const skyDome = new T.Mesh(new T.SphereGeometry(390, 24, 12), skyDomeMaterial);
+skyDome.frustumCulled = false;
+skyDome.renderOrder = -10;
+scene.add(skyDome);
 
 // Park floor
 const lawnMaterial = new T.MeshStandardMaterial({ map: grassTex, bumpMap: grassBump, bumpScale: 0.08, normalMap: grassNormal, normalScale: new T.Vector2(0.32, 0.32), roughness: 0.98 });
@@ -1483,6 +1513,10 @@ function frame() {
     const sunColor = new T.Color(0xffe6c5).lerp(new T.Color(0xffa16f), twilight * 0.9);
     scene.background.copy(skyColor);
     scene.fog.color.copy(fogColor);
+    scene.fog.near = 75; scene.fog.far = 360;
+    skyDomeMaterial.uniforms.skyTop.value.copy(skyNight.clone().lerp(new T.Color(0x5594c5), daylight));
+    skyDomeMaterial.uniforms.skyHorizon.value.copy(skyColor.clone().lerp(skyDay, daylight * 0.25));
+    skyDomeMaterial.uniforms.skyGlow.value.copy(skyDawn.clone().lerp(skyDay, daylight * 0.55));
     hemi.color.copy(new T.Color(0x9dbbdf).lerp(new T.Color(0x5b4a72), night * 0.62));
     hemi.groundColor.copy(new T.Color(0x52634d).lerp(new T.Color(0x171a30), night * 0.82));
     hemi.intensity = 0.24 + daylight * 1.18;
