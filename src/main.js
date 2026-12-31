@@ -2921,146 +2921,176 @@ $('saveCharacter')?.addEventListener('click', () => {
 
 // Multiplayer connection
 $('join').addEventListener('click', () => {
+    const joinButton = $('join'), status = $('status');
+    if (!joinButton || joinButton.disabled) return;
     if (typeof window.io !== 'function') {
-        $('status').textContent = 'Connection library not loaded';
-        say('Socket.IO script did not load. Refresh the page and try again.');
+        status.textContent = 'Connection library not loaded';
+        say('Connection library did not load. Please refresh and try again.');
         return;
     }
 
     if (socket) socket.disconnect();
-
-    const name = $('name').value.trim() || 'Player';
+    const name = $('name')?.value.trim() || 'Player';
     const room = $('room')?.value.trim().toUpperCase() || 'SHIVUU2027';
+    const look = $('look')?.value || 'boy';
+    let joined = false;
+    let joinTimer = null;
 
-    $('join').disabled = true;
-    $('join').textContent = 'Connecting…';
-    $('status').textContent = 'Connecting...';
-    socket = window.io(window.location.origin, {
-        path: '/socket.io/',
-        transports: ['polling', 'websocket'],
-        upgrade: true,
-        rememberUpgrade: false,
-        forceNew: true,
-        reconnection: true,
-        reconnectionAttempts: 8,
-        reconnectionDelay: 800,
-        timeout: 25000
-    });
+    joinButton.disabled = true;
+    joinButton.textContent = 'Connecting…';
+    status.textContent = 'Connecting to Dreamland…';
 
-    socket.on('connect', () => {
-        $('status').textContent = 'Connected — joining park...';
-        socket.emit('join', { name, room, look: $('look').value, character: characterConfig }, result => {
-            if (result && result.ok === false) {
-                $('status').textContent = result.message || 'Could not join room';
-                $('join').disabled = false;
-                $('join').textContent = 'Try again ✨';
-            }
-        });
-    });
-
-    socket.on('joined', data => {
-        myId = data.id || socket.id;
+    const finishJoin = data => {
+        if (joined || !data || !Array.isArray(data.players)) return;
+        joined = true;
+        if (joinTimer) clearTimeout(joinTimer);
+        myId = data.id || socket?.id || '';
         const previous = me?.position.clone();
         if (me) scene.remove(me);
         characterConfig = readCharacterStudio();
-        me = avatar(name, $('look').value, characterConfig);
+        me = avatar(name, look, characterConfig);
         me.position.copy(previous || new T.Vector3((Math.random() - 0.5) * 4, 0, 1));
-        for (const [id, player] of others) {
-            scene.remove(
-
-            player);
-        }
+        for (const player of others.values()) scene.remove(player);
         others.clear();
-        for (const player of (data.players || [])) {
+        for (const player of data.players) {
             if (!player || player.id === myId) continue;
             const remote = avatar(player.name || 'Player', player.look, player.character || {});
             remote.position.set(Number(player.x) || 0, 0, Number(player.z) || 0);
             remote.rotation.y = Number(player.rot) || 0;
             others.set(player.id, remote);
         }
-        $('status').textContent = 'Connected — ' + (data.players || []).length + ' player(s)';
-        $('join').disabled = false;
-        $('join').textContent = 'Enter the park ✨';
+        status.textContent = 'Connected — ' + data.players.length + ' player(s)';
+        joinButton.disabled = false;
+        joinButton.textContent = 'Enter the park ✨';
         $('modal').classList.add('hidden');
         $('exit').classList.remove('hidden');
         say('Welcome to Dreamland, ' + name + '! 💗');
-    });
+    };
 
-    socket.on('coupleRequest', request => showCoupleRequest(request));
-    socket.on('coupleDeclined', info => say((info?.by || 'Your partner') + ' declined for now 💗'));
-    socket.on('coupleStart', data => startCoupleSession(data));
-    socket.on('coupleEnd', data => {
-        if (activeCouple && data?.by !== myId) endCouple(false);
-    });
-    socket.on('playerJoined', player => {
-        if (!player || !player.id || player.id === myId || others.has(player.id)) return;
-        others.set(player.id, avatar(player.name || 'Player', player.look, player.character || {}));
-        say((player.name || 'Someone') + ' joined the park!');
-        $('status').textContent = 'Connected — ' + (others.size + 1) + ' player(s)';
-    });
-    socket.on('playerMove', player => {
-        const remote = player && others.get(player.id);
-        if (!remote) return;
-        remote.userData.target = Object.assign(new T.Vector3(player.x, player.y, player.z), { rot: player.rot, sit: player.sit, ride: player.ride || '' });
-        remote.scale.setScalar(player.sit ? 0.65 : 1);
-    });
-    socket.on('playerLeft', player => {
-        const remote = player && others.get(player.id);
-        if (remote) {
-            scene.remove(remote);
-            others.delete(player.id);
-            say((player.name || 'Someone') + ' left the park');
-        }
-        $('status').textContent = 'Connected — ' + (others.size + 1) + ' player(s)';
-    });
-    socket.on('chat', message => {
-        if (!message) return;
-        if (String(message.text || '').startsWith('~')) return together(message);
-        const line = document.createElement('div');
-        line.textContent = (message.name || 'Player') + ': ' + (message.text || '');
-        $('log').append(line);
-        $('chat').classList.remove('hidden');
-        $('log').scrollTop = $('log').scrollHeight;
-    });
-    socket.on('full', () => {
-        socket.disconnect();
-        $('join').disabled = false;
-        $('join').textContent = 'Enter the park ✨';
-        $('status').textContent = 'Room is full';
-        say('That room already has two players. Try another code.');
-    });
-    socket.on('ride', message => {
-        if (message?.ride === 'Fireworks') wish();
-        if (message?.ride === 'New Year Voyage' && !newYearVoyageActive) startNewYearVoyage(false);
-        if (message?.ride === 'Cake Cut') playCakeCut(false);
-        if (message?.ride === 'Sit Bench' && !ride && me) { ride='bench'; rideOrigin={x:me.position.x,z:me.position.z}; me.position.set(-9,0,8); me.rotation.y=0.5; $('getoff').classList.remove('hidden'); }
-        if (['ferris', 'coaster', 'carousel', 'coupleswing'].includes(message?.ride)) {
-            $('sit').classList.remove('hidden');
-            $('sit').onclick = () => {
-                if (!me) return;
-                endRide();
-                near = null;
-                startRide(message.ride);
-            };
-            setTimeout(() => $('sit').classList.add('hidden'), 15000);
-        }
-        if (message?.ride === 'a heart') {
-            const o = others.values().next().value;
-            if (o) burst(o.position.x, o.position.y + 2.5, o.position.z, 0xff5fae, 2);
-        }
-        if (message) say((message.name || 'Someone') + ' is enjoying ' + message.ride + '!');
-    });
-    socket.on('connect_error', error => {
-        $('status').textContent = 'Connection error — retrying';
-        $('join').disabled = false;
-        $('join').textContent = 'Try again ✨';
-        say('Connection failed: ' + (error.message || 'check internet and try again'));
-    });
-    socket.on('disconnect', reason => {
-        if (activeCouple) endCouple(false);
-        $('status').textContent = 'Not connected';
-        if (reason !== 'io client disconnect') say('Connection lost. Reconnecting...');
-    });
+    try {
+        socket = window.io(window.location.origin, {
+            path: '/socket.io/',
+            transports: ['websocket', 'polling'],
+            upgrade: true,
+            rememberUpgrade: false,
+            forceNew: true,
+            reconnection: true,
+            reconnectionAttempts: 6,
+            reconnectionDelay: 1000,
+            timeout: 15000
+        });
+        socket.on('connect', () => {
+            status.textContent = 'Connected — entering the park…';
+            socket.emit('join', { name, room, look, character: characterConfig }, result => {
+                if (result?.ok === false) {
+                    if (joinTimer) clearTimeout(joinTimer);
+                    status.textContent = result.message || 'Could not join room';
+                    joinButton.disabled = false;
+                    joinButton.textContent = 'Try again ✨';
+                    return;
+                }
+                // The server acknowledgement carries the same joined payload as
+                // the event, so entry succeeds even if that event is missed.
+                if (result?.players) finishJoin(result);
+            });
+            joinTimer = setTimeout(() => {
+                if (joined) return;
+                status.textContent = 'Server did not confirm entry — tap Try again';
+                joinButton.disabled = false;
+                joinButton.textContent = 'Try again ✨';
+                socket.disconnect();
+            }, 12000);
+        });
+
+        socket.on('joined', finishJoin);
+        socket.on('coupleRequest', request => showCoupleRequest(request));
+        socket.on('coupleDeclined', info => say((info?.by || 'Your partner') + ' declined for now 💗'));
+        socket.on('coupleStart', data => startCoupleSession(data));
+        socket.on('coupleEnd', data => {
+            if (activeCouple && data?.by !== myId) endCouple(false);
+        });
+        socket.on('playerJoined', player => {
+            if (!player || !player.id || player.id === myId || others.has(player.id)) return;
+            others.set(player.id, avatar(player.name || 'Player', player.look, player.character || {}));
+            say((player.name || 'Someone') + ' joined the park!');
+            status.textContent = 'Connected — ' + (others.size + 1) + ' player(s)';
+        });
+        socket.on('playerMove', player => {
+            const remote = player && others.get(player.id);
+            if (!remote) return;
+            remote.userData.target = Object.assign(new T.Vector3(player.x, player.y, player.z), { rot: player.rot, sit: player.sit, ride: player.ride || '' });
+            remote.scale.setScalar(player.sit ? 0.65 : 1);
+        });
+        socket.on('playerLeft', player => {
+            const remote = player && others.get(player.id);
+            if (remote) {
+                scene.remove(remote);
+                others.delete(player.id);
+                say((player.name || 'Someone') + ' left the park');
+            }
+            status.textContent = 'Connected — ' + (others.size + 1) + ' player(s)';
+        });
+        socket.on('chat', message => {
+            if (!message) return;
+            if (String(message.text || '').startsWith('~')) return together(message);
+            const line = document.createElement('div');
+            line.textContent = (message.name || 'Player') + ': ' + (message.text || '');
+            $('log').append(line);
+            $('chat').classList.remove('hidden');
+            $('log').scrollTop = $('log').scrollHeight;
+        });
+        socket.on('full', () => {
+            if (joinTimer) clearTimeout(joinTimer);
+            socket.disconnect();
+            joinButton.disabled = false;
+            joinButton.textContent = 'Try again ✨';
+            status.textContent = 'Room is full';
+            say('That room already has two players. Try another room code.');
+        });
+        socket.on('ride', message => {
+            if (message?.ride === 'Fireworks') wish();
+            if (message?.ride === 'New Year Voyage' && !newYearVoyageActive) startNewYearVoyage(false);
+            if (message?.ride === 'Cake Cut') playCakeCut(false);
+            if (message?.ride === 'Sit Bench' && !ride && me) { ride='bench'; rideOrigin={x:me.position.x,z:me.position.z}; me.position.set(-9,0,8); me.rotation.y=0.5; $('getoff').classList.remove('hidden'); }
+            if (['ferris', 'coaster', 'carousel', 'coupleswing'].includes(message?.ride)) {
+                $('sit').classList.remove('hidden');
+                $('sit').onclick = () => {
+                    if (!me) return;
+                    endRide();
+                    near = null;
+                    startRide(message.ride);
+                };
+                setTimeout(() => $('sit').classList.add('hidden'), 15000);
+            }
+            if (message?.ride === 'a heart') {
+                const o = others.values().next().value;
+                if (o) burst(o.position.x, o.position.y + 2.5, o.position.z, 0xff5fae, 2);
+            }
+            if (message) say((message.name || 'Someone') + ' is enjoying ' + message.ride + '!');
+        });
+        socket.on('connect_error', error => {
+            if (joinTimer) clearTimeout(joinTimer);
+            status.textContent = 'Connection failed — tap Try again';
+            joinButton.disabled = false;
+            joinButton.textContent = 'Try again ✨';
+            say('Connection failed: ' + (error.message || 'check internet and try again'));
+        });
+        socket.on('disconnect', reason => {
+            if (joinTimer) clearTimeout(joinTimer);
+            if (activeCouple) endCouple(false);
+            if (!joined) {
+                joinButton.disabled = false;
+                joinButton.textContent = 'Try again ✨';
+            }
+            status.textContent = joined ? 'Not connected' : 'Connection closed — tap Try again';
+            if (reason !== 'io client disconnect') say('Connection lost. Please try entering again.');
+        });
+    } catch (error) {
+        status.textContent = 'Could not start connection';
+        joinButton.disabled = false;
+        joinButton.textContent = 'Try again ✨';
+        say('Could not start the game connection: ' + (error?.message || 'unknown error'));
+    }
 });
 
 $('exit').addEventListener('click', () => {
