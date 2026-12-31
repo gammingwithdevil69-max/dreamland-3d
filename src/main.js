@@ -1040,7 +1040,8 @@ function frame() {
                 const horse = horses[seat() > 0 ? 4 : 0];
                 horse.updateMatrixWorld(true);
                 horse.localToWorld(me.position.set(0, 0.62, 0.08));
-                me.rotation.set(0, horse.getWorldDirection(new T.Vector3()).x, 0);
+                const horseDirection = horse.getWorldDirection(new T.Vector3());
+                me.rotation.set(0, Math.atan2(horseDirection.x, horseDirection.z), 0);
             }
         } else {
             // Camera-relative movement: joystick forward follows the camera view.
@@ -1082,7 +1083,7 @@ function frame() {
         }
 
         if (ride && rideTime > 40) endRide();
-        me.scale.setScalar(ride === 'ferris' || ride === 'coaster' ? 0.5 : 1);
+        me.scale.setScalar(ride ? 0.65 : 1);
         $('getoff').classList.toggle('hidden', !ride);
 
         me.position.x = T.MathUtils.clamp(me.position.x, -55, 55);
