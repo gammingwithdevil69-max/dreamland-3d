@@ -773,3 +773,80 @@ $('join').addEventListener('click', () => {
 
         for (const [id, player] of others) {
             scene.remove(
+
+            player);
+        }
+        others.clear();
+        for (const player of (data.players || [])) {
+            if (!player || player.id === myId) continue;
+            const remote = avatar(player.name || 'Player', 0x9d7be7, 0x56336e);
+            remote.position.set(Number(player.x) || 0, 0, Number(player.z) || 0);
+            remote.rotation.y = Number(player.rot) || 0;
+            others.set(player.id, remote);
+        }
+        $('status').textContent = 'Connected — ' + (data.players || []).length + ' player(s)';
+        $('modal').classList.add('hidden');
+        $('exit').classList.remove('hidden');
+        say('Welcome to Dreamland, ' + name + '! 💗');
+    });
+
+    socket.on('playerJoined', player => {
+        if (!player || !player.id || player.id === myId || others.has(player.id)) return;
+        others.set(player.id, avatar(player.name || 'Player', 0x9d7be7, 0x56336e));
+        say((player.name || 'Someone') + ' joined the park!');
+    });
+    socket.on('playerMove', player => {
+        const remote = player && others.get(player.id);
+        if (!remote) return;
+        remote.position.set(Number(player.x) || 0, 0, Number(player.z) || 0);
+        remote.rotation.y = Number(player.rot) || 0;
+    });
+    socket.on('playerLeft', player => {
+        const remote = player && others.get(player.id);
+        if (remote) scene.remove(remote);
+        if (player) others.delete(player.id);
+    });
+    socket.on('chat', message => {
+        if (!message) return;
+        const line = document.createElement('div');
+        line.textContent = (message.name || 'Player') + ': ' + (message.text || '');
+        $('log').append(line);
+        $('log').scrollTop = $('log').scrollHeight;
+    });
+    socket.on('ride', message => {
+        if (message) say((message.name || 'Someone') + ' is enjoying ' + message.ride + '!');
+    });
+    socket.on('connect_error', error => {
+        $('status').textContent = 'Connection error';
+        say('Could not connect: ' + (error.message || 'please try again'));
+    });
+    socket.on('disconnect', reason => {
+        $('status').textContent = 'Not connected';
+        if (reason !== 'io client disconnect') say('Connection lost. Reconnecting...');
+    });
+});
+
+$('exit').addEventListener('click', () => {
+    if (socket) socket.disconnect();
+    socket = null;
+    myId = '';
+    for (const remote of others.values()) scene.remove(remote);
+    others.clear();
+    if (me) scene.remove(me);
+    me = null;
+    $('modal').classList.remove('hidden');
+    $('exit').classList.add('hidden');
+    $('status').textContent = 'Not connected';
+});
+
+function sendChat() {
+    const field = $('msg');
+    const value = field.value.trim();
+    if (!value || !socket || !socket.connected) return;
+    socket.emit('chat', value);
+    field.value = '';
+}
+$('send').addEventListener('click', sendChat);
+$('msg').addEventListener('keydown', event => {
+    if (event.key === 'Enter') sendChat();
+});
