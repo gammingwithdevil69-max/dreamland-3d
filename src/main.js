@@ -2121,37 +2121,6 @@ $('heart').onclick = () => {
     socket?.emit('ride', 'a heart');
 };
 
-// Independent touch pointers: one finger orbits, two fingers pinch-zoom.
-const fingers = new Map();
-let pinch = 0;
-ren.domElement.addEventListener('pointerdown', e => {
-    if (e.pointerType === 'mouse') return;
-    fingers.set(e.pointerId, {x:e.clientX,y:e.clientY});
-    if (fingers.size === 1) cameraDrag = {id:e.pointerId,x:e.clientX,y:e.clientY};
-    else cameraDrag = null;
-});
-ren.domElement.addEventListener('pointermove', e => {
-    if (!fingers.has(e.pointerId)) return;
-    const previous = fingers.get(e.pointerId);
-    fingers.set(e.pointerId, {x:e.clientX,y:e.clientY});
-    if (fingers.size >= 2) {
-        const pts=[...fingers.values()];
-        const d=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
-        if(pinch>0) cameraDistance=T.MathUtils.clamp(cameraDistance*pinch/Math.max(1,d),6.5,30);
-        pinch=d; cameraDrag=null; return;
-    }
-    if(cameraDrag && cameraDrag.id===e.pointerId){
-        cameraYaw-=(e.clientX-previous.x)*0.006;
-        cameraPitch=T.MathUtils.clamp(cameraPitch+(e.clientY-previous.y)*0.004,-0.12,0.82);
-    }
-});
-for(const type of ['pointerup','pointercancel','pointerout']){
-    ren.domElement.addEventListener(type,e=>{
-        fingers.delete(e.pointerId); pinch=0;
-        if(cameraDrag?.id===e.pointerId) cameraDrag=null;
-    });
-}
-
 $('chatbtn').onclick = () => $('chat').classList.toggle('hidden');
 
 $('getoff').onclick = endRide;
@@ -2161,56 +2130,116 @@ $('boom').onclick = () => {
     socket?.emit('ride', 'Fireworks');
 };
 
-// Mobile joystick
-let joyEl = $('joy');
-let stick = $('stick');
-let pid = null;
+// Unified multi-touch controls: left thumb moves, right thumb looks, two look fingers zoom.
+const joyEl = $('joy');
+const stick = $('stick');
+const lookPointers = new Map();
+let stickId = null;
+let stickOrigin = null;
+let pinchDistance = 0;
 
-joyEl.onpointerdown = e => {
-    e.preventDefault();
-    if(pid!==null) return;
-    pid = e.pointerId;
-    joyEl.setPointerCapture(pid);
-    joyMove(e);
-};
-
-joyEl.onpointermove = e => {
-    e.preventDefault();
-    if (pid === e.pointerId) {
-        joyMove(e);
-    }
-};
-
-function joyMove(e) {
-    let r = joyEl.getBoundingClientRect();
-
-    let x = e.clientX - r.left - r.width / 2;
-    let y = e.clientY - r.top - r.height / 2;
-
-    let l = Math.hypot(x, y) || 1;
-
-    x *= Math.min(1, 42 / l);
-    y *= Math.min(1, 42 / l);
-
-    joy.x = x / 42;
-    joy.y = y / 42;
-
+function updateStick(e) {
+    if (!stickOrigin) return;
+    let x = e.clientX - stickOrigin.x;
+    let y = e.clientY - stickOrigin.y;
+    const length = Math.hypot(x, y);
+    const scale = Math.min(1, 42 / (length || 1));
+    x *= scale;
+    y *= scale;
+    const dead = Math.hypot(x, y) < 6;
+    joy.x = dead ? 0 : x / 42;
+    joy.y = dead ? 0 : y / 42;
     stick.style.transform = `translate(${x}px,${y}px)`;
 }
 
-function joyEnd() {
-    pid = null;
+function endStick() {
+    stickId = null;
+    stickOrigin = null;
     joy.x = 0;
     joy.y = 0;
     stick.style.transform = '';
 }
 
-joyEl.onpointerup = joyEnd;
-joyEl.onpointercancel = joyEnd;
-joyEl.onlostpointercapture = joyEnd;
+function onTouchDown(e) {
+    if (e.pointerType === 'mouse') return;
+    const onStick = joyEl.contains(e.target);
+    const onWorld = e.target === ren.domElement;
+    if (!onStick && !onWorld) return;
+    e.preventDefault();
 
-// Camera is controlled by the multi-touch pointer handlers above.
+    const lowerLeftZone = e.clientX < innerWidth * 0.30 && e.clientY > innerHeight * 0.45;
+    if (stickId === null && (onStick || (onWorld && lowerLeftZone))) {
+        if (onStick) {
+            const r = joyEl.getBoundingClientRect();
+            stickOrigin = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+        } else {
+            stickOrigin = { x: e.clientX, y: e.clientY };
+        }
+        stickId = e.pointerId;
+        try { (onStick ? joyEl : ren.domElement).setPointerCapture(e.pointerId); } catch {}
+        updateStick(e);
+        return;
+    }
 
+    if (onWorld) {
+        lookPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        try { ren.domElement.setPointerCapture(e.pointerId); } catch {}
+        pinchDistance = 0;
+        cameraDrag = lookPointers.size === 1
+            ? { id: e.pointerId, x: e.clientX, y: e.clientY }
+            : null;
+    }
+}
+
+function onTouchMove(e) {
+    if (e.pointerId === stickId) {
+        e.preventDefault();
+        updateStick(e);
+        return;
+    }
+    const previous = lookPointers.get(e.pointerId);
+    if (!previous) return;
+    lookPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (lookPointers.size >= 2) {
+        const [a, b] = [...lookPointers.values()];
+        const distance = Math.hypot(a.x - b.x, a.y - b.y);
+        if (pinchDistance > 0) {
+            cameraDistance = T.MathUtils.clamp(
+                cameraDistance * pinchDistance / Math.max(1, distance), 6.5, 30
+            );
+        }
+        pinchDistance = distance;
+        cameraDrag = null;
+        return;
+    }
+
+    if (cameraDrag?.id === e.pointerId) {
+        cameraYaw -= (e.clientX - previous.x) * 0.006;
+        cameraPitch = T.MathUtils.clamp(
+            cameraPitch + (e.clientY - previous.y) * 0.004, -0.12, 0.82
+        );
+    }
+}
+
+function onTouchEnd(e) {
+    if (e.pointerId === stickId) endStick();
+    lookPointers.delete(e.pointerId);
+    pinchDistance = 0;
+    if (cameraDrag?.id === e.pointerId) cameraDrag = null;
+    if (lookPointers.size === 1) {
+        const [id, point] = [...lookPointers.entries()][0];
+        cameraDrag = { id, x: point.x, y: point.y };
+    }
+}
+
+for (const type of ['pointerdown']) {
+    joyEl.addEventListener(type, onTouchDown, { passive: false });
+    ren.domElement.addEventListener(type, onTouchDown, { passive: false });
+}
+addEventListener('pointermove', onTouchMove, { passive: false });
+for (const type of ['pointerup', 'pointercancel']) addEventListener(type, onTouchEnd);
+addEventListener('blur', () => { endStick(); lookPointers.clear(); cameraDrag = null; pinchDistance = 0; });
 
 loadCharacterStudio();
 initCharacterPreview();
