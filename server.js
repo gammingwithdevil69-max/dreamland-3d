@@ -100,6 +100,7 @@ io.on('connection', s => {
     if ([...pendingCouple.values()].some(p => p.to === targetId && p.room === room)) return;
     const requestId = s.id + ':' + Date.now();
     pendingCouple.set(requestId, { from: s.id, to: targetId, room, kind });
+    setTimeout(() => pendingCouple.delete(requestId), 30000);
     target.emit('coupleRequest', { requestId, fromId: s.id, fromName: s.data.name, kind });
   });
 
