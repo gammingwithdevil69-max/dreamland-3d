@@ -8,7 +8,7 @@ app.get(['/', '/index.html'], (req, res) => res.sendFile(path.join(__dirname, 'i
 app.use('/src', express.static(path.join(__dirname, 'src')));
 
 const rooms = new Map();
-const text = (v, max, fallback = '') => (typeof v === 'string' ? v.trim().slice(0, max) : '') || fallback;
+const text = (v, max, fallback = '') => (typeof v === 'string' ? v.replace(/[\\u0000-\\u001F\\u007F]/g, '').trim().slice(0, max) : '') || fallback;
 const num = (v, limit) => (Number.isFinite(v) ? Math.max(-limit, Math.min(limit, v)) : 0);
 
 io.on('connection', s => {
@@ -20,12 +20,16 @@ io.on('connection', s => {
     return ++h.n <= count;
   };
   const leave = () => {
-    const { room, name } = s.data, m = rooms.get(room);
-    if (!m) return;
-    m.delete(s.id);
-    s.leave(room);
-    s.to(room).emit('playerLeft', { id: s.id, name });
-    if (!m.size) rooms.delete(room);
+    const { room, name } = s.data || {};
+    if (room) {
+      const m = rooms.get(room);
+      if (m) {
+        m.delete(s.id);
+        if (!m.size) rooms.delete(room);
+        else s.to(room).emit('playerLeft', { id: s.id, name });
+      }
+      s.leave(room);
+    }
     s.data = {};
   };
 
