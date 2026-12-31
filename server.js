@@ -27,7 +27,10 @@ io.on('connection', s => {
       if (m) {
         m.delete(s.id);
         if (!m.size) rooms.delete(room);
-        else s.to(room).emit('playerLeft', { id: s.id, name });
+        else {
+          for (const p of m.values()) p.waitingRide = '';
+          s.to(room).emit('playerLeft', { id: s.id, name });
+        }
       }
       s.leave(room);
     }
@@ -62,9 +65,22 @@ io.on('connection', s => {
     if (msg && s.data.room && allow('chat', 5, 5000)) io.to(s.data.room).emit('chat', { name: s.data.name, text: msg });
   });
 
-  s.on('ride', r => {
-    const ride = text(r, 30);
-    if (ride && s.data.room && allow('ride', 5, 5000)) s.to(s.data.room).emit('ride', { id: s.id, name: s.data.name, ride });
+  s.on('ride', payload => {
+    if (!s.data.room || !allow('ride', 8, 5000) || !payload || typeof payload !== 'object') return;
+    const ride = text(payload.ride, 16);
+    if (!['ferris', 'coaster', 'carousel'].includes(ride)) return;
+    const room = rooms.get(s.data.room);
+    const player = room?.get(s.id);
+    if (!player) return;
+    player.waitingRide = ride;
+    const riders = [...room.values()].filter(p => p.waitingRide === ride);
+    if (riders.length < 2) {
+      s.emit('rideWaiting', { ride, count: riders.length });
+      return;
+    }
+    const ids = riders.slice(0, 2).map(p => p.id);
+    for (const p of room.values()) p.waitingRide = '';
+    io.to(s.data.room).emit('rideStart', { ride, ids, startedAt: Date.now() });
   });
 
   s.on('disconnect', leave);
