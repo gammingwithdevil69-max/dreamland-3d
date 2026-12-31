@@ -932,6 +932,7 @@ function frame() {
         if (socket && socket.connected && performance.now() - last > 90) {
             socket.volatile.emit('move', {
                 x: me.position.x,
+                y: me.position.y,
                 z: me.position.z,
                 rot: me.rotation.y
             });
@@ -956,16 +957,25 @@ $('jump').onclick = () => {
     }
 };
 
-addEventListener('keydown', e => {
-    keys[e.code] = true;
+function isTypingTarget(target) {
+    return target instanceof HTMLElement &&
+        (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
+}
 
-    if (e.code === 'KeyE' && near) {
-        mini(near[4]);
-    }
+addEventListener('keydown', e => {
+    if (isTypingTarget(e.target)) return;
+    if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+    keys[e.code] = true;
+    if (e.code === 'KeyE' && near) mini(near[4]);
 });
 
 addEventListener('keyup', e => {
     keys[e.code] = false;
+});
+
+addEventListener('blur', () => {
+    keys = {};
+    joyEnd();
 });
 
 // Mobile joystick
@@ -1063,6 +1073,11 @@ $('join').addEventListener('click', () => {
         socket.emit('join', { name, room });
     });
 
+    socket.on('joinError', error => {
+        $('status').textContent = 'Could not join';
+        say(error && error.message ? error.message : 'Unable to join this room.');
+    });
+
     socket.on('joined', data => {
         myId = data.id || socket.id;
         if (me) scene.remove(me);
@@ -1078,7 +1093,7 @@ $('join').addEventListener('click', () => {
         for (const player of (data.players || [])) {
             if (!player || player.id === myId) continue;
             const remote = avatar(player.name || 'Player', 0x9d7be7, 0x56336e);
-            remote.position.set(Number(player.x) || 0, 0, Number(player.z) || 0);
+            remote.position.set(Number(player.x) || 0, Number(player.y) || 0, Number(player.z) || 0);
             remote.rotation.y = Number(player.rot) || 0;
             others.set(player.id, remote);
         }
