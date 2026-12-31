@@ -122,10 +122,41 @@ function speckle(base, colors, count, w, h) {
         }
     };
 }
-const barkTex = paint(speckle('#4a3028', ['#6a463a', '#2f1d19', '#57382e'], 500, 4, 38), 2, 1);
+const barkTex = paint(q => {
+    const g = q.createLinearGradient(0, 0, 256, 0);
+    g.addColorStop(0, '#38231d'); g.addColorStop(.22, '#76503c');
+    g.addColorStop(.48, '#4a3026'); g.addColorStop(.76, '#896047'); g.addColorStop(1, '#3a251f');
+    q.fillStyle = g; q.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 150; i++) {
+        const x = Math.random() * 256, y = Math.random() * 256;
+        q.strokeStyle = ['rgba(25,14,12,.55)','rgba(202,151,105,.28)','rgba(12,8,7,.35)'][i % 3];
+        q.lineWidth = 1 + Math.random() * 3;
+        q.beginPath(); q.moveTo(x, y); q.bezierCurveTo(x + 8, y + 25, x - 7, y + 52, x + 3, y + 85); q.stroke();
+    }
+    for (let i = 0; i < 14; i++) {
+        const x = Math.random() * 256, y = Math.random() * 256;
+        q.strokeStyle = 'rgba(25,14,10,.6)'; q.lineWidth = 2;
+        q.beginPath(); q.ellipse(x, y, 3 + Math.random() * 4, 8 + Math.random() * 8, 0, 0, Math.PI * 2); q.stroke();
+    }
+}, 2, 1);
 const rockTex = paint(speckle('#5d5668', ['#777083', '#453f50', '#8a8194'], 1800, 9, 6), 3, 3);
 const grassTex = paint(speckle('#25463c', ['#2b5042', '#224139', '#315846'], 2600, 3, 5), 18, 18);
-const leafTex = paint(speckle('#c9679f', ['#f29ac8', '#a9477f', '#ffc4df'], 900, 7, 7), 2, 2);
+const leafTex = paint(q => {
+    q.fillStyle = '#315b38'; q.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 520; i++) {
+        const x = Math.random() * 256, y = Math.random() * 256;
+        const colors = ['#477b45','#5c914d','#2d623c','#78a65a','#315b38','#a0b86a'];
+        q.save(); q.translate(x, y); q.rotate(Math.random() * Math.PI);
+        q.fillStyle = colors[i % colors.length];
+        q.beginPath(); q.ellipse(0, 0, 3 + Math.random() * 5, 8 + Math.random() * 9, 0, 0, Math.PI * 2); q.fill();
+        q.strokeStyle = 'rgba(220,235,170,.32)'; q.lineWidth = .7;
+        q.beginPath(); q.moveTo(0, -7); q.lineTo(0, 7); q.stroke(); q.restore();
+    }
+    for (let i = 0; i < 75; i++) {
+        q.fillStyle = ['#f6b4d1','#ffd9e7','#e88dbb'][i % 3];
+        q.beginPath(); q.arc(Math.random()*256, Math.random()*256, 1.5 + Math.random()*2.5, 0, Math.PI*2); q.fill();
+    }
+}, 2, 2);
 const woodTex = paint(speckle('#8a5a3c', ['#a9744c', '#6e452e'], 260, 60, 3), 1, 1);
 const stoneTex = paint(q => {
     q.fillStyle = '#4d405c';
@@ -173,65 +204,67 @@ floor.rotation.x = -Math.PI / 2;
 let ring = mesh(scene, new T.RingGeometry(10, 13, 80), textured(stoneTex), 0, 0.03, 0);
 ring.rotation.x = -Math.PI / 2;
 
-// Varied blossom trees with layered crowns, visible branches and gentle wind sway.
+// Mature park trees: tall trunks, forked limbs and broad layered foliage.
 const treeCanopies = [];
 const bark = textured(barkTex);
-const leafMats = [0xc9679f, 0xe18ab8, 0x9b7bc5, 0xe9a7a9].map(color =>
-    new T.MeshStandardMaterial({ color, map: leafTex, roughness: 0.92, metalness: 0.0 })
+const leafMats = [0x477b45, 0x5d914d, 0x3d7045, 0x719b57, 0x557c4b].map(color =>
+    new T.MeshStandardMaterial({ color, map: leafTex, roughness: 0.96, metalness: 0.0 })
 );
 const canopyGeo = new T.IcosahedronGeometry(1, 2);
-for (let i = 0; i < 34; i++) {
+for (let i = 0; i < 30; i++) {
     const angle = i * 2.399963;
-    const radius = 18 + (i % 5) * 5.2;
+    const radius = 20 + (i % 5) * 4.8;
     const x = Math.cos(angle) * radius;
     const z = Math.sin(angle) * radius;
-    if (Math.hypot(x, z + 22) < 11 || Math.hypot(x + 19, z + 17) < 10 ||
-        Math.hypot(x - 18, z + 18) < 9 || Math.hypot(x, z - 20) < 9) continue;
+    if (Math.hypot(x, z + 22) < 12 || Math.hypot(x + 19, z + 17) < 11 ||
+        Math.hypot(x - 18, z + 18) < 10 || Math.hypot(x, z - 20) < 10) continue;
 
     const root = new T.Group();
     root.position.set(x, 0, z);
-    const scale = 0.82 + Math.random() * 0.42;
+    const scale = 1.28 + Math.random() * 0.42;
     root.scale.setScalar(scale);
     scene.add(root);
 
-    const trunkHeight = 3.1 + Math.random() * 1.1;
-    mesh(root, new T.CylinderGeometry(0.18, 0.43, trunkHeight, 10), bark, 0, trunkHeight / 2, 0);
+    const trunkHeight = 5.2 + Math.random() * 1.8;
+    mesh(root, new T.CylinderGeometry(0.32, 0.62, trunkHeight, 14), bark, 0, trunkHeight / 2, 0);
+    // Exposed roots blend the trunk into the lawn.
+    for (let k = 0; k < 5; k++) {
+        const a = k * Math.PI * 2 / 5;
+        const rootLimb = mesh(root, new T.CylinderGeometry(0.08, 0.23, 1.25, 8), bark,
+            Math.cos(a) * 0.48, 0.18, Math.sin(a) * 0.48);
+        rootLimb.rotation.z = Math.cos(a) * 0.72;
+        rootLimb.rotation.x = Math.sin(a) * 0.72;
+    }
 
     const canopy = new T.Group();
     canopy.position.y = trunkHeight * 0.72;
     root.add(canopy);
-    const branchCount = 5 + (i % 3);
+    const branchCount = 8 + (i % 4);
     for (let k = 0; k < branchCount; k++) {
         const a = k / branchCount * Math.PI * 2 + i * 0.31;
-        const start = new T.Vector3(0, 0.05 + (k % 3) * 0.18, 0);
-        const end = new T.Vector3(Math.cos(a) * (1.05 + (k % 2) * 0.3), 0.85 + (k % 3) * 0.18, Math.sin(a) * (1.05 + (k % 2) * 0.3));
-        const branch = mesh(canopy, new T.CylinderGeometry(0.045, 0.12, start.distanceTo(end), 7), bark, 0, 0, 0);
+        const start = new T.Vector3(0, 0.1 + (k % 3) * 0.24, 0);
+        const end = new T.Vector3(Math.cos(a) * (2.0 + (k % 2) * 0.55), 1.35 + (k % 3) * 0.35, Math.sin(a) * (2.0 + (k % 2) * 0.55));
+        const branch = mesh(canopy, new T.CylinderGeometry(0.07, 0.16, start.distanceTo(end), 8), bark, 0, 0, 0);
         branch.position.copy(start).add(end).multiplyScalar(0.5);
         branch.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), end.sub(start).normalize());
     }
 
-    const clusters = 7 + (i % 4);
+    // Overlapping crown masses create a wide, irregular natural canopy.
+    const clusters = 18 + (i % 7);
     for (let k = 0; k < clusters; k++) {
-        const a = k * 2.4 + i;
+        const a = k * 2.399 + i * 0.7;
+        const ring = k % 3;
+        const spread = ring === 0 ? 1.0 : ring === 1 ? 2.0 : 2.65;
         const cluster = mesh(
-            canopy,
-            canopyGeo,
-            leafMats[(i + k) % leafMats.length],
-            Math.cos(a) * (0.65 + Math.random() * 0.75),
-            0.8 + Math.random() * 1.15,
-            Math.sin(a) * (0.65 + Math.random() * 0.75)
+            canopy, canopyGeo, leafMats[(i + k) % leafMats.length],
+            Math.cos(a) * spread + (Math.random() - 0.5) * 0.55,
+            1.0 + Math.random() * 2.1 + (ring === 0 ? 0.5 : 0),
+            Math.sin(a) * spread + (Math.random() - 0.5) * 0.55
         );
-        cluster.scale.set(0.9 + Math.random() * 0.65, 0.75 + Math.random() * 0.55, 0.9 + Math.random() * 0.65);
+        const size = 1.35 + Math.random() * 0.7;
+        cluster.scale.set(size * (0.95 + Math.random() * 0.35), size * (0.72 + Math.random() * 0.28), size * (0.95 + Math.random() * 0.35));
     }
-    treeCanopies.push({ canopy, phase: i * 0.73, amount: 0.012 + Math.random() * 0.012 });
-
-    // Low flowering shrubs soften the transition between trunks and lawn.
-    for (let k = 0; k < 3; k++) {
-        const a = k * Math.PI * 2 / 3;
-        const shrub = mesh(root, new T.IcosahedronGeometry(0.48, 1), leafMats[(i + k) % leafMats.length],
-            Math.cos(a) * 0.75, 0.38, Math.sin(a) * 0.75);
-        shrub.scale.set(1.2, 0.75, 1.0);
-    }
+    treeCanopies.push({ canopy, phase: i * 0.73, amount: 0.008 + Math.random() * 0.008 });
 }
 // Dense, varied grass blades: one instanced draw keeps the detail affordable on phones.
 const grassBladeGeo = new T.PlaneGeometry(0.16, 0.62, 1, 2);
@@ -781,36 +814,74 @@ function burst(x, y, z, color, speed = 8) {
     scene.add(pts);
     bursts.push({ pts, vel, age: 0, life: 2.6 });
 }
+function skyMessage() {
+    if (!me) return;
+    const canvas = document.createElement('canvas');
+    canvas.width = 1000; canvas.height = 300;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '900 112px Georgia, serif';
+    ctx.fillText('HAPPY NEW YEAR', 500, 92);
+    ctx.font = '900 142px Georgia, serif';
+    ctx.fillText('2027', 500, 230);
+    const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+    const targets = [], starts = [], positions = [], colors = [];
+    const right = new T.Vector3(Math.cos(cameraYaw), 0, -Math.sin(cameraYaw));
+    const center = new T.Vector3(me.position.x, 21, me.position.z - 24);
+    for (let y = 0; y < canvas.height; y += 4) {
+        for (let x = 0; x < canvas.width; x += 4) {
+            if (pixels[(y * canvas.width + x) * 4 + 3] < 100) continue;
+            const u = (x / canvas.width - 0.5) * 24;
+            const v = (0.5 - y / canvas.height) * 7.2;
+            const target = center.clone().addScaledVector(right, u).add(new T.Vector3(0, v, 0));
+            const start = target.clone().add(new T.Vector3((Math.random() - 0.5) * 7, (Math.random() - 0.5) * 5, (Math.random() - 0.5) * 2));
+            targets.push(target); starts.push(start);
+            positions.push(start.x, start.y, start.z);
+            const c = Math.random() < 0.22 ? new T.Color(0xffffff) : new T.Color(0xffd36a);
+            colors.push(c.r, c.g, c.b);
+        }
+    }
+    const geo = new T.BufferGeometry();
+    geo.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
+    geo.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
+    const material = new T.PointsMaterial({
+        size: 0.34, map: sparkTexture, vertexColors: true, transparent: true,
+        opacity: 1, alphaTest: 0.02, sizeAttenuation: true,
+        blending: T.AdditiveBlending, depthWrite: false, fog: false
+    });
+    const points = new T.Points(geo, material);
+    scene.add(points);
+    bursts.push({ pts: points, vel: [], starts, targets, age: 0, formTime: 1.8, life: 7.5 });
+}
 function fireworks() {
     if (!me) return;
     const colors = [0xff4fa3, 0x9c75ff, 0xffc857, 0x63f5df, 0x75aaff, 0xffffff];
-    // Launches are spread across the view instead of appearing as a flat wall.
-    for (let i = 0; i < 7; i++) {
+    for (let i = 0; i < 9; i++) {
         setTimeout(() => {
             if (!me) return;
-            const side = (Math.random() - 0.5) * 25;
-            const depth = 18 + Math.random() * 18;
+            const side = (Math.random() - 0.5) * 27;
+            const depth = 20 + Math.random() * 18;
             const x = me.position.x - Math.sin(cameraYaw) * depth + Math.cos(cameraYaw) * side;
             const z = me.position.z - Math.cos(cameraYaw) * depth - Math.sin(cameraYaw) * side;
-            const y = 13 + Math.random() * 12;
+            const y = 14 + Math.random() * 12;
             const color = colors[i % colors.length];
             burst(x, y, z, color, 8 + Math.random() * 2);
-            // Two smaller crackle bursts add a layered finale.
             setTimeout(() => {
                 if (me) {
                     burst(x + (Math.random() - 0.5) * 3, y - 1.5, z + (Math.random() - 0.5) * 3, color, 4.2);
                     burst(x, y + 1.4, z, 0xffe9a8, 3.1);
                 }
             }, 420);
-        }, i * 440);
+        }, i * 390);
     }
+    setTimeout(() => skyMessage(), 1150);
 }
 let wishTimer = 0;
 function wish() {
     fireworks();
-    $('wish').classList.remove('hidden');
-    clearTimeout(wishTimer);
-    wishTimer = setTimeout(() => $('wish').classList.add('hidden'), 8000);
+    $('wish').classList.add('hidden');
 }
 function endRide() {
     if (!ride || !me) return;
@@ -1267,14 +1338,26 @@ function frame() {
     for (let i = bursts.length - 1; i >= 0; i--) {
         const b = bursts[i], p = b.pts.geometry.attributes.position;
         b.age += dt;
-        b.vel.forEach((d, j) => {
-            d.y -= 3 * dt;
-            p.setXYZ(j, p.getX(j) + d.x * dt, p.getY(j) + d.y * dt, p.getZ(j) + d.z * dt);
-        });
+        if (b.targets) {
+            const progress = Math.min(1, b.age / b.formTime);
+            const eased = progress * progress * (3 - 2 * progress);
+            for (let j = 0; j < b.targets.length; j++) {
+                const a = b.starts[j], target = b.targets[j];
+                const twinkle = progress > 0.92 ? Math.sin(b.age * 8 + j) * 0.035 : 0;
+                p.setXYZ(j, a.x + (target.x - a.x) * eased + twinkle,
+                    a.y + (target.y - a.y) * eased + twinkle,
+                    a.z + (target.z - a.z) * eased);
+            }
+        } else {
+            b.vel.forEach((d, j) => {
+                d.y -= 3 * dt;
+                p.setXYZ(j, p.getX(j) + d.x * dt, p.getY(j) + d.y * dt, p.getZ(j) + d.z * dt);
+            });
+            b.vel.forEach(d => d.multiplyScalar(1 - dt * 0.22));
+        }
         p.needsUpdate = true;
         const life = b.life || 2.35;
-        b.pts.material.opacity = Math.max(0, 1 - b.age / life);
-        b.vel.forEach(d => d.multiplyScalar(1 - dt * 0.22));
+        b.pts.material.opacity = b.targets ? Math.min(1, b.age * 2) * Math.max(0, 1 - Math.max(0, b.age - b.formTime) / (life - b.formTime)) : Math.max(0, 1 - b.age / life);
         if (b.age > life) {
             scene.remove(b.pts);
             b.pts.geometry.dispose();
@@ -1598,10 +1681,10 @@ setInterval(() => {
         banner.textContent = `New Year in ${h}h ${min}m ${sec}s ✨`;
         return;
     }
-    banner.textContent = 'Happy New Year 2027 💗';
+    banner.classList.add('hidden');
     if (!celebrated) {
         celebrated = true;
         wish();
-        setInterval(() => me && fireworks(), 4000);
+        setInterval(() => me && fireworks(), 12000);
     }
 }, 1000);
