@@ -1389,12 +1389,25 @@ function funElement(tag, props) {
     document.body.append(el);
     return el;
 }
+function triggerCouplePose(kind, senderName) {
+    if (!me) return;
+    const partner = [...others.values()].find(o => o.userData.name === senderName) || [...others.values()][0];
+    if (!partner) {
+        say('Your partner needs to join the park for this 💗');
+        return;
+    }
+    const until = clock.elapsedTime + (kind === 'dance' ? 6 : 4);
+    for (const actor of [me, partner]) {
+        actor.userData.couplePose = { kind, until };
+    }
+}
 function together(message) {
     const parts = String(message?.text || '').split('~');
     const kind = parts[1] || '';
     const value = parts.slice(2).join('~');
     const who = message?.name || 'Player';
-    const icon = { kiss: '💋', hug: '🤗', rose: '🌹', wish: '🏮' }[kind];
+    if (kind === 'embrace' || kind === 'hands' || kind === 'dance') triggerCouplePose(kind, who);
+    const icon = { kiss: '💋', hug: '🤗', embrace: '🫂', hands: '🤝', dance: '💃', rose: '🌹', wish: '🏮' }[kind];
     if (icon) {
         for (let i = 0; i < (kind === 'wish' ? 1 : 12); i++) {
             const e = funElement('div', { className: 'fly', textContent: kind === 'wish' ? icon + ' ' + value : icon });
@@ -1420,6 +1433,9 @@ const sendFun = text => {
 const funItem = (label, run) => funMenu.append(Object.assign(document.createElement('button'), { textContent: label, onclick: run }));
 funItem('💋 Kiss', () => sendFun('~kiss'));
 funItem('🤗 Hug', () => sendFun('~hug'));
+funItem('🫂 Couple embrace', () => sendFun('~embrace'));
+funItem('🤝 Hold hands', () => sendFun('~hands'));
+funItem('💃 Slow dance', () => sendFun('~dance'));
 funItem('🌹 Rose', () => sendFun('~rose'));
 funItem('💬 Question', () => sendFun('~q~' + Math.floor(Math.random() * 100)));
 funItem('🎲 Dare', () => sendFun('~d~' + Math.floor(Math.random() * 100)));
@@ -2208,6 +2224,32 @@ function frame() {
         const swing = !(o === me && ride) ? Math.sin(clock.elapsedTime * 10.5) * 0.62 * intensity : 0;
         if (!(o === me && ride === 'bench')) {
             for (const [part, side, baseX] of u.limbs) part.rotation.x = baseX + swing * side;
+        }
+        const pose = u.couplePose;
+        if (pose && clock.elapsedTime < pose.until) {
+            if (pose.kind === 'embrace') {
+                for (const arm of (u.armLimbs || [])) {
+                    const side = arm.position.x < 0 ? -1 : 1;
+                    arm.rotation.set(-1.02, 0, side * 0.12);
+                }
+            } else if (pose.kind === 'hands') {
+                const partner = o === me ? [...others.values()][0] : me;
+                if (partner) {
+                    const local = partner.position.clone().sub(o.position).applyQuaternion(o.quaternion.clone().invert());
+                    const side = local.x >= 0 ? 1 : -1;
+                    for (const arm of (u.armLimbs || [])) {
+                        const armSide = arm.position.x < 0 ? -1 : 1;
+                        arm.rotation.set(-0.08, 0, armSide === side ? side * 1.08 : armSide * 0.04);
+                    }
+                }
+            } else if (pose.kind === 'dance') {
+                for (const arm of (u.armLimbs || [])) {
+                    const side = arm.position.x < 0 ? -1 : 1;
+                    arm.rotation.set(-0.58, 0, side * (0.62 + Math.sin(clock.elapsedTime * 5) * 0.08));
+                }
+            }
+        } else if (pose) {
+            u.couplePose = null;
         }
     }
 
