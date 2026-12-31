@@ -1628,7 +1628,16 @@ function frame() {
     // Gondolas stay upright; attractions move only while someone is riding.
     for (const c of wheel.children) if (c.isGroup) c.rotation.z = -wheel.rotation.z;
     horses.forEach((o, i) => { o.position.y = 1.4 + Math.sin(clock.elapsedTime * 2 + i) * 0.25; });
-    animateWater(clock.elapsedTime);\n    pond.material.uniforms.time.value = clock.elapsedTime;\n    beamMaterial.uniforms.beamTime.value = clock.elapsedTime;\n    for (const beam of volumetricBeams) { beam.visible = cinematicEffects && daylight > 0.12; beam.material.uniforms.beamTime.value = clock.elapsedTime; }\n    pond.material.uniforms.sunDirection.value.copy(sun.position).normalize();\n    pond.material.uniforms.sunColor.value.copy(sun.color);\n    dustMotes.visible = cinematicEffects;\n    const dustAttr = dustGeo.attributes.position;\n    for (let i=0;i<dustCount;i++){ const n=i*3; dustPositions[n+1] += Math.sin(clock.elapsedTime*.55+dustPhases[i])*.0018; dustPositions[n] += Math.cos(clock.elapsedTime*.22+dustPhases[i])*.0012; }\n    dustAttr.needsUpdate = true;
+    animateWater(clock.elapsedTime);
+    pond.material.uniforms.time.value = clock.elapsedTime;
+    beamMaterial.uniforms.beamTime.value = clock.elapsedTime;
+    for (const beam of volumetricBeams) { beam.visible = cinematicEffects && daylight > 0.12; beam.material.uniforms.beamTime.value = clock.elapsedTime; }
+    pond.material.uniforms.sunDirection.value.copy(sun.position).normalize();
+    pond.material.uniforms.sunColor.value.copy(sun.color);
+    dustMotes.visible = cinematicEffects;
+    const dustAttr = dustGeo.attributes.position;
+    for (let i=0;i<dustCount;i++){ const n=i*3; dustPositions[n+1] += Math.sin(clock.elapsedTime*.55+dustPhases[i])*.0018; dustPositions[n] += Math.cos(clock.elapsedTime*.22+dustPhases[i])*.0012; }
+    dustAttr.needsUpdate = true;
     // A slow, varied canopy sway makes the trees feel alive without moving their trunks.
     for (const tree of treeCanopies) {
         tree.canopy.rotation.z = Math.sin(clock.elapsedTime * 0.72 + tree.phase) * tree.amount;
