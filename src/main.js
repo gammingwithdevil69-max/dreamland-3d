@@ -1428,35 +1428,70 @@ letterText.position.set(0,2.0,-.48); letterTable.add(letterText);
 const rose=ball(letterTable,.95,1.38,.48,.18,new T.MeshStandardMaterial({color:0xff4c91,emissive:0x9d174d,emissiveIntensity:.4}));
 const letterLight=new T.PointLight(0xffb6d8,1.2,7); letterLight.position.set(0,2.3,0); letterTable.add(letterLight);
 
-// Docked New Year boat. The cinematic sequence is started by interacting at the dock.
-const newYearShip=new T.Group(); newYearShip.position.set(0,0,-39); scene.add(newYearShip);
-const hullMat=new T.MeshStandardMaterial({color:0x352044,metalness:.28,roughness:.38});
-const hull=new T.Mesh(new T.CylinderGeometry(2.15,2.55,8,8,1,false),hullMat);
-hull.rotation.z=Math.PI/2; hull.scale.set(.72,.55,1); hull.position.y=.8; newYearShip.add(hull);
-box(newYearShip,0,1.55,0,4.6,.16,2.5,tableWood);
-beam(newYearShip,[0,1.6,0],[0,7.2,0],.11,gold);
-const sail=new T.Mesh(new T.PlaneGeometry(3.1,4.6),new T.MeshStandardMaterial({color:0xffd7e9,side:T.DoubleSide,roughness:.85}));
-sail.position.set(0,4.1,.08); sail.rotation.y=.12; newYearShip.add(sail);
-const sailHeart=new T.Mesh(new T.ShapeGeometry(stageHeartShape),new T.MeshBasicMaterial({color:0xff70b7,side:T.DoubleSide}));
-sailHeart.position.set(0,3.8,.14); sailHeart.scale.set(.55,.55,1); newYearShip.add(sailHeart);
-// Romantic New Year vessel: glowing sail, deck rails and warm navigation lamps.
-sail.material=new T.MeshStandardMaterial({color:0xffe4f2,emissive:0xff8bc9,emissiveIntensity:.8,side:T.DoubleSide,roughness:.62});
-const sailGlow=new T.Mesh(new T.PlaneGeometry(3.4,4.9),new T.MeshBasicMaterial({color:0xff70bd,transparent:true,opacity:.16,side:T.DoubleSide,blending:T.AdditiveBlending,depthWrite:false}));
-sailGlow.position.set(0,4.1,-.08); newYearShip.add(sailGlow);
-const bowHeart=new T.Mesh(new T.ShapeGeometry(stageHeartShape),new T.MeshBasicMaterial({color:0xff4fae,side:T.DoubleSide,toneMapped:false}));
-bowHeart.position.set(0,1.05,2.05); bowHeart.scale.set(.35,.35,.35); newYearShip.add(bowHeart);
-for(const x of [-1.9,1.9]){
-    beam(newYearShip,[x,1.58,-.9],[x,1.58,1.0],.055,gold);
-    for(const z of [-.8,-.2,.4,.95]) beam(newYearShip,[x,1.55,z],[x,2.05,z],.035,gold);
-    const lamp=new T.Mesh(new T.SphereGeometry(.16,10,8),new T.MeshBasicMaterial({color:0xffe3a6}));
-    lamp.position.set(x,2.08,-.7); newYearShip.add(lamp);
+// Large ocean-going New Year ship, moored beyond the island's sandy shoreline.
+const newYearShip=new T.Group(); newYearShip.position.set(0,0,-70); scene.add(newYearShip);
+const hullShape=new T.Shape();
+hullShape.moveTo(0,-13); hullShape.lineTo(-2.7,-10); hullShape.lineTo(-3.55,-5); hullShape.lineTo(-3.6,7); hullShape.lineTo(-2.4,11.5); hullShape.lineTo(0,13); hullShape.lineTo(2.4,11.5); hullShape.lineTo(3.6,7); hullShape.lineTo(3.55,-5); hullShape.lineTo(2.7,-10); hullShape.closePath();
+const hullGeo=new T.ExtrudeGeometry(hullShape,{depth:2.7,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:.18,bevelThickness:.16});
+hullGeo.rotateX(Math.PI/2);
+const woodCanvas=document.createElement('canvas'); woodCanvas.width=512; woodCanvas.height=512;
+const wc=woodCanvas.getContext('2d'); wc.fillStyle='#392039'; wc.fillRect(0,0,512,512);
+for(let i=0;i<180;i++){const y=Math.random()*512;wc.strokeStyle=i%3?'rgba(220,155,105,.13)':'rgba(255,205,150,.22)';wc.lineWidth=1+Math.random()*3;wc.beginPath();wc.moveTo(0,y);wc.bezierCurveTo(130,y-8,360,y+9,512,y-3);wc.stroke();}
+const hullTex=new T.CanvasTexture(woodCanvas); hullTex.colorSpace=T.SRGBColorSpace; hullTex.wrapS=hullTex.wrapT=T.RepeatWrapping; hullTex.repeat.set(2,3);
+const hullMat=new T.MeshStandardMaterial({color:0xffffff,map:hullTex,metalness:.2,roughness:.48});
+const hull=new T.Mesh(hullGeo,hullMat); hull.position.y=1.1; hull.castShadow=true; hull.receiveShadow=true; newYearShip.add(hull);
+// Broad polished timber deck and long plank seams.
+const deckMat=new T.MeshStandardMaterial({color:0x9a623c,roughness:.72});
+box(newYearShip,0,.42,0,6.6,.28,23.5,deckMat);
+for(let z=-11;z<=11;z+=.78) beam(newYearShip,[-3.15,.58,z],[3.15,.58,z],.025,metal(0x5e392e));
+const trim=metal(0xd9a85e);
+for(const x of [-3.25,3.25]) {
+  beam(newYearShip,[x,.62,-10.5],[x,.62,10.5],.12,trim);
+  for(let z=-10;z<=10;z+=2.5){beam(newYearShip,[x,.58,z],[x,1.65,z],.09,trim);}
+  beam(newYearShip,[x,1.65,-10],[x,1.65,10],.075,trim);
 }
-const shipLantern=new T.PointLight(0xff9ed8,3.4,20); shipLantern.position.set(0,2.7,0); newYearShip.add(shipLantern);
-const shipWarmLight=new T.PointLight(0xffc779,2.2,15); shipWarmLight.position.set(0,2.1,2.1); newYearShip.add(shipWarmLight);
+// Two tall masts, layered cream sails and magenta accent panels.
+for(const [z,h,w] of [[-3,12.8,5.4],[6,10.2,4.4]]) {
+  beam(newYearShip,[0,.55,z],[0,h,z],.2,trim);
+  const sailMat=new T.MeshStandardMaterial({color:0xffe9f2,emissive:0x8f315e,emissiveIntensity:.24,side:T.DoubleSide,roughness:.76});
+  const sailMesh=new T.Mesh(new T.PlaneGeometry(w,h*.48),sailMat);
+  sailMesh.position.set(0,h*.69,z+.12); newYearShip.add(sailMesh);
+  const accent=new T.Mesh(new T.PlaneGeometry(w*.78,h*.34),new T.MeshBasicMaterial({color:0xff78bd,transparent:true,opacity:.16,side:T.DoubleSide,blending:T.AdditiveBlending,depthWrite:false}));
+  accent.position.set(0,h*.68,z+.2); newYearShip.add(accent);
+  beam(newYearShip,[-w*.52,h*.45,z],[w*.52,h*.45,z],.075,trim);
+  beam(newYearShip,[-w*.52,h*.93,z],[w*.52,h*.93,z],.075,trim);
+}
+const sailHeart=new T.Mesh(new T.ShapeGeometry(stageHeartShape),new T.MeshBasicMaterial({color:0xff4fae,side:T.DoubleSide,toneMapped:false}));
+sailHeart.position.set(0,8.2,-2.82); sailHeart.scale.set(.8,.8,1); newYearShip.add(sailHeart);
+// Raised captain cabin, windows, chimney and golden bow ornament.
+box(newYearShip,0,1.75,7.7,4.6,2.35,4.2,metal(0x5b345e));
+box(newYearShip,0,3.05,7.7,4.9,.16,4.5,trim);
+for(const x of [-1.55,-.55,.55,1.55]) {
+ const win=new T.Mesh(new T.BoxGeometry(.48,.62,.08),new T.MeshBasicMaterial({color:0xffdca2,emissive:0xffa94d,emissiveIntensity:1.1}));
+ win.position.set(x,2.0,5.56); newYearShip.add(win);
+}
+const bowHeart=new T.Mesh(new T.ShapeGeometry(stageHeartShape),new T.MeshBasicMaterial({color:0xff55ad,emissive:0xb51d6b,emissiveIntensity:.5,side:T.DoubleSide}));
+bowHeart.position.set(0,1.3,-12.5); bowHeart.scale.set(.55,.55,1); newYearShip.add(bowHeart);
+const shipLantern=new T.PointLight(0xff9ed8,4.2,28); shipLantern.position.set(0,4,0); newYearShip.add(shipLantern);
+const shipWarmLight=new T.PointLight(0xffc779,3.2,24); shipWarmLight.position.set(0,3,8); newYearShip.add(shipWarmLight);
+for(const x of [-2.8,2.8]) for(const z of [-9,-4,1,6,10]) {
+ const bulb=ball(newYearShip,x,1.8,z,.14,new T.MeshBasicMaterial({color:0xffe3a6}));
+ const lampGlow=new T.PointLight(0xffbd78,.65,6); lampGlow.position.set(x,1.9,z); newYearShip.add(lampGlow);
+}
 const islandFill=new T.PointLight(0x9f8cff,2.0,48); islandFill.position.set(0,13,5); scene.add(islandFill);
 const plazaWarm=new T.PointLight(0xff9dce,2.8,28); plazaWarm.position.set(0,5,2.5); scene.add(plazaWarm);
 const deckLight=new T.PointLight(0xffc77c,2.0,18); deckLight.position.set(-27,4,0); scene.add(deckLight);
 
+// World-space New Year title above the island centre, revealed during the voyage.
+const titleCanvas=document.createElement('canvas'); titleCanvas.width=2048; titleCanvas.height=420;
+const titleCtx=titleCanvas.getContext('2d');
+titleCtx.clearRect(0,0,2048,420); titleCtx.textAlign='center'; titleCtx.textBaseline='middle';
+titleCtx.font='900 176px Georgia'; titleCtx.shadowColor='#ff43ad'; titleCtx.shadowBlur=48;
+titleCtx.fillStyle='#fff4fb'; titleCtx.fillText('HAPPY NEW YEAR SHIVUU',1024,210);
+titleCtx.shadowBlur=0; titleCtx.lineWidth=5; titleCtx.strokeStyle='#ff9bd1'; titleCtx.strokeText('HAPPY NEW YEAR SHIVUU',1024,210);
+const titleTexture=new T.CanvasTexture(titleCanvas); titleTexture.colorSpace=T.SRGBColorSpace;
+const islandNewYearTitle=new T.Mesh(new T.PlaneGeometry(31,6.4),new T.MeshBasicMaterial({map:titleTexture,transparent:true,side:T.DoubleSide,depthWrite:false,toneMapped:false}));
+islandNewYearTitle.position.set(0,15,0); islandNewYearTitle.visible=false; scene.add(islandNewYearTitle);
 
 // Soft glow used by fairy lights, lanterns and petals.
 const dot = document.createElement('canvas');
