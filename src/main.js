@@ -689,18 +689,18 @@ if (grassBlades.instanceColor) grassBlades.instanceColor.needsUpdate = true;
 scene.add(grassBlades);
 
 // Player character
-const DEFAULT_CHARACTER = {skin:'#f2c29b',face:'Round',hair:'Spiky',hairColor:'#4a2c20',eyes:'Normal',eyeColor:'#3a2418',top:'Hoodie',topColor:'#4a6cf7',bottom:'Pants',bottomColor:'#34385e',shoeColor:'#ff7eb6'};
+const DEFAULT_CHARACTER = {accessory:'None',skin:'#f2c29b',face:'Round',hair:'Spiky',hairColor:'#4a2c20',eyes:'Normal',eyeColor:'#3a2418',top:'Hoodie',topColor:'#4a6cf7',bottom:'Pants',bottomColor:'#34385e',shoeColor:'#ff7eb6'};
 let characterConfig = {...DEFAULT_CHARACTER};
 try { characterConfig = {...DEFAULT_CHARACTER, ...JSON.parse(localStorage.getItem('dreamlandChar') || '{}')}; } catch {}
 function readCharacterStudio() {
     const get = (id, fallback) => $(id)?.value || fallback;
-    return { skin:get('charSkin',characterConfig.skin), face:get('charFace',characterConfig.face), hair:get('charHair',characterConfig.hair),
+    return { accessory:get('charAccessory',characterConfig.accessory || 'None'), skin:get('charSkin',characterConfig.skin), face:get('charFace',characterConfig.face), hair:get('charHair',characterConfig.hair),
       hairColor:get('charHairColor',characterConfig.hairColor), eyes:get('charEyes',characterConfig.eyes), eyeColor:get('charEyeColor',characterConfig.eyeColor),
       top:get('charTop',characterConfig.top), topColor:get('charTopColor',characterConfig.topColor), bottom:get('charBottom',characterConfig.bottom),
       bottomColor:get('charBottomColor',characterConfig.bottomColor), shoeColor:get('charShoeColor',characterConfig.shoeColor) };
 }
 function loadCharacterStudio() {
-    const map={charHair:'hair',charFace:'face',charEyes:'eyes',charTop:'top',charBottom:'bottom',charSkin:'skin',charHairColor:'hairColor',charEyeColor:'eyeColor',charTopColor:'topColor',charBottomColor:'bottomColor',charShoeColor:'shoeColor'};
+    const map={charAccessory:'accessory',charHair:'hair',charFace:'face',charEyes:'eyes',charTop:'top',charBottom:'bottom',charSkin:'skin',charHairColor:'hairColor',charEyeColor:'eyeColor',charTopColor:'topColor',charBottomColor:'bottomColor',charShoeColor:'shoeColor'};
     for(const [id,key] of Object.entries(map)) if($(id)) $(id).value=characterConfig[key];
 }
 function avatar(name, look, custom = {}) {
@@ -868,6 +868,32 @@ function avatar(name, look, custom = {}) {
         thumb.rotation.z=side*-0.65;
         arm.rotation.z=side*0.08;
         limbs.push([arm,-side]);
+    }
+
+    // Optional character-studio accessories, attached to the head so they follow animation.
+    if (cfg.accessory === 'Glasses') {
+        const frameMat = material('#24172f', 0.35, 0.35);
+        for (const side of [-1, 1]) {
+            const lens = add(head, new T.TorusGeometry(0.105, 0.012, 6, 20), frameMat, side * 0.13, -0.005, 0.315);
+            lens.scale.set(1.08, 0.88, 0.55);
+        }
+        add(head, new T.BoxGeometry(0.08, 0.018, 0.018), frameMat, 0, 0, 0.325);
+    } else if (cfg.accessory === 'Crown') {
+        const crownMat = material('#ffd166', 0.28, 0.58);
+        const base = add(head, new T.CylinderGeometry(0.19, 0.2, 0.075, 8), crownMat, 0, 0.34, -0.015);
+        for (let i = 0; i < 5; i++) {
+            const a = (i / 5) * Math.PI * 2;
+            const point = add(head, new T.ConeGeometry(0.055, 0.18, 5), crownMat, Math.cos(a) * 0.15, 0.44, Math.sin(a) * 0.12 - 0.015);
+            point.rotation.z = -Math.cos(a) * 0.18;
+        }
+        sphere(head, 0, 0.4, 0.19, 0.045, pinkMat);
+    } else if (cfg.accessory === 'Flower') {
+        const petalMat = material('#ff9fcf', 0.48);
+        for (let i = 0; i < 5; i++) {
+            const a = i * Math.PI * 2 / 5;
+            sphere(head, 0.27 + Math.cos(a) * 0.07, 0.23 + Math.sin(a) * 0.07, 0.12, 0.075, petalMat, 0.8, 1, 0.55);
+        }
+        sphere(head, 0.27, 0.23, 0.19, 0.045, trimMat);
     }
 
     // Small heart badge and readable player nameplate.
@@ -2011,6 +2037,59 @@ function frame() {
 
 frame();
 
+// Live studio preview uses a separate lightweight scene and reuses the same avatar builder.
+let previewRenderer = null, previewScene = null, previewCamera = null, previewAvatar = null;
+function initCharacterPreview() {
+    const canvas = $('preview');
+    if (!canvas || !T.WebGLRenderer) return;
+    try {
+        previewRenderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' });
+        previewRenderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.25));
+        previewRenderer.setSize(canvas.clientWidth || 220, canvas.clientHeight || 250, false);
+        previewRenderer.outputColorSpace = T.SRGBColorSpace;
+        previewScene = new T.Scene();
+        previewCamera = new T.PerspectiveCamera(34, (canvas.clientWidth || 220) / (canvas.clientHeight || 250), 0.1, 20);
+        previewCamera.position.set(0, 1.35, 5.2);
+        previewCamera.lookAt(0, 1.25, 0);
+        previewScene.add(new T.HemisphereLight(0xffe8f5, 0x35224d, 2));
+        const key = new T.DirectionalLight(0xffffff, 2.1); key.position.set(-2, 4, 5); previewScene.add(key);
+        const fill = new T.DirectionalLight(0xff9ed3, 0.8); fill.position.set(3, 2, -2); previewScene.add(fill);
+        updateCharacterPreview();
+        const resize = () => {
+            if (!previewRenderer || !previewCamera) return;
+            const w = Math.max(1, canvas.clientWidth), h = Math.max(1, canvas.clientHeight);
+            previewRenderer.setSize(w, h, false); previewCamera.aspect = w / h; previewCamera.updateProjectionMatrix();
+            renderCharacterPreview();
+        };
+        if (typeof ResizeObserver !== 'undefined') new ResizeObserver(resize).observe(canvas);
+        const spin = () => {
+            if (!previewRenderer) return;
+            if (previewAvatar) previewAvatar.rotation.y += 0.0035;
+            renderCharacterPreview();
+            requestAnimationFrame(spin);
+        };
+        requestAnimationFrame(spin);
+    } catch (err) { console.warn('Character preview unavailable', err); }
+}
+function renderCharacterPreview() {
+    if (previewRenderer && previewScene && previewCamera) previewRenderer.render(previewScene, previewCamera);
+}
+function updateCharacterPreview() {
+    if (!previewScene || typeof avatar !== 'function') return;
+    const cfg = readCharacterStudio();
+    const look = $('look')?.value || 'boy';
+    if (previewAvatar) {
+        previewScene.remove(previewAvatar);
+        previewAvatar.userData.dispose?.();
+    }
+    previewAvatar = avatar('Preview', look, cfg);
+    scene.remove(previewAvatar);
+    previewAvatar.position.set(0, 0, 0);
+    previewAvatar.rotation.y = 0.12;
+    previewScene.add(previewAvatar);
+    renderCharacterPreview();
+}
+
 // Controls
 $('interact').onclick = () => {
     if (near) mini(near[4]);
@@ -2134,6 +2213,8 @@ joyEl.onlostpointercapture = joyEnd;
 
 
 loadCharacterStudio();
+initCharacterPreview();
+for (const id of ['charAccessory','charHair','charFace','charEyes','charTop','charBottom','charSkin','charHairColor','charEyeColor','charTopColor','charBottomColor','charShoeColor','look']) $(id)?.addEventListener('change', updateCharacterPreview);
 $('saveCharacter')?.addEventListener('click', () => {
     characterConfig = readCharacterStudio();
     try { localStorage.setItem('dreamlandChar', JSON.stringify(characterConfig)); $('characterSaved').textContent='Saved! Your next park entry will use this look. 💗'; }
