@@ -67,7 +67,49 @@ for (const [x, y, radius, color] of [[100, 86, 54, 'rgba(255,220,190,.72)'], [35
 const environmentMap = new T.CanvasTexture(envCanvas);
 environmentMap.mapping = T.EquirectangularReflectionMapping;
 environmentMap.colorSpace = T.SRGBColorSpace;
-scene.environment = environmentMap;
+// Convert the equirectangular environment into a PMREM-filtered lighting map.
+// This gives PBR materials softer, more stable image-based reflections.
+const pmrem = new T.PMREMGenerator(ren);
+pmrem.compileEquirectangularShader();
+const hdriEnvironment = pmrem.fromEquirectangular(environmentMap);
+scene.environment = hdriEnvironment.texture;
+scene.environmentIntensity = 1.15;
+environmentMap.dispose();
+pmrem.dispose();
+
+// Lightweight 3D snowfall: a single point draw with per-flake motion.
+const snowCount = innerWidth < 700 ? 520 : 1100;
+const snowGeometry = new T.BufferGeometry();
+const snowPositions = new Float32Array(snowCount * 3);
+const snowDrift = new Float32Array(snowCount * 3);
+for (let i = 0; i < snowCount; i++) {
+    const n = i * 3;
+    snowPositions[n] = (Math.random() - 0.5) * 58;
+    snowPositions[n + 1] = Math.random() * 28;
+    snowPositions[n + 2] = (Math.random() - 0.5) * 58;
+    snowDrift[n] = (Math.random() - 0.5) * 0.55;
+    snowDrift[n + 1] = 1.1 + Math.random() * 1.5;
+    snowDrift[n + 2] = (Math.random() - 0.5) * 0.45;
+}
+snowGeometry.setAttribute('position', new T.BufferAttribute(snowPositions, 3));
+const snowCanvas = document.createElement('canvas');
+snowCanvas.width = snowCanvas.height = 32;
+const snowCtx = snowCanvas.getContext('2d');
+const snowGlow = snowCtx.createRadialGradient(16, 16, 1, 16, 16, 15);
+snowGlow.addColorStop(0, 'rgba(255,255,255,1)');
+snowGlow.addColorStop(0.35, 'rgba(235,246,255,.9)');
+snowGlow.addColorStop(1, 'rgba(220,238,255,0)');
+snowCtx.fillStyle = snowGlow;
+snowCtx.fillRect(0, 0, 32, 32);
+const snowTexture = new T.CanvasTexture(snowCanvas);
+const snowMaterial = new T.PointsMaterial({
+    color: 0xeaf5ff, size: innerWidth < 700 ? 0.19 : 0.24,
+    map: snowTexture, transparent: true, opacity: 0.82,
+    depthWrite: false, sizeAttenuation: true
+});
+const snowfall = new T.Points(snowGeometry, snowMaterial);
+snowfall.frustumCulled = false;
+scene.add(snowfall);
 
 const M = c => new T.MeshStandardMaterial({
     color: c,
@@ -1184,6 +1226,25 @@ function frame() {
     requestAnimationFrame(frame);
 
     let dt = Math.min(clock.getDelta(), 0.04);
+
+    // Keep the snow volume centered on the active player and recycle flakes
+    // below the ground so snowfall remains continuous while exploring.
+    snowfall.position.set(me ? me.position.x : 0, 0, me ? me.position.z : 0);
+    const snowAttr = snowGeometry.attributes.position;
+    for (let i = 0; i < snowCount; i++) {
+        const n = i * 3;
+        snowPositions[n] += (snowDrift[n] + Math.sin(clock.elapsedTime * 0.7 + i) * 0.12) * dt;
+        snowPositions[n + 1] -= snowDrift[n + 1] * dt;
+        snowPositions[n + 2] += (snowDrift[n + 2] + Math.cos(clock.elapsedTime * 0.55 + i) * 0.1) * dt;
+        if (snowPositions[n + 1] < -0.5) {
+            snowPositions[n] = (Math.random() - 0.5) * 58;
+            snowPositions[n + 1] = 24 + Math.random() * 5;
+            snowPositions[n + 2] = (Math.random() - 0.5) * 58;
+        }
+        if (Math.abs(snowPositions[n]) > 31) snowPositions[n] *= -0.82;
+        if (Math.abs(snowPositions[n + 2]) > 31) snowPositions[n + 2] *= -0.82;
+    }
+    snowAttr.needsUpdate = true;
 
     const shared = (Date.now() % 1e7) / 1000;
     const rideActive = id => ride === id || [...others.values()].some(o => o.userData.target?.ride === id);
