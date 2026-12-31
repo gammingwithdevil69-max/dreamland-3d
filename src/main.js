@@ -741,24 +741,21 @@ ren.domElement.addEventListener('wheel', e => {
 }, { passive: true });
 
 // Multiplayer connection
-$('join').onclick = () => {
-    // The next step will add the Socket.IO browser script to index.html.
+$('join').addEventListener('click', () => {
     if (typeof window.io !== 'function') {
         $('status').textContent = 'Connection library not loaded';
-        say('Connection setup needs one more file update. Please wait for Step 2.');
+        say('Socket.IO script did not load. Refresh the page and try again.');
         return;
     }
 
-    if (socket) {
-        socket.disconnect();
-    }
+    if (socket) socket.disconnect();
 
-    let name = $('name').value.trim() || 'Player';
-    let room = $('room').value.trim().toUpperCase() || 'SHIVUU2027';
+    const name = $('name').value.trim() || 'Player';
+    const room = $('room').value.trim().toUpperCase() || 'SHIVUU2027';
 
     $('status').textContent = 'Connecting...';
-
-    socket = window.io({
+    socket = window.io(window.location.origin, {
+        transports: ['websocket', 'polling'],
         reconnection: true,
         timeout: 20000
     });
@@ -768,10 +765,11 @@ $('join').onclick = () => {
         socket.emit('join', { name, room });
     });
 
-    socket.on('connect_error', error => {
-        $('status').textContent = 'Connection error';
-        say('Could not connect. Check your internet and try again.');
-        console.error('Socket connection error:', error.message);
-    });
+    socket.on('joined', data => {
+        myId = data.id || socket.id;
+        if (me) scene.remove(me);
+        me = avatar(name, 0xff8fcf, 0x56336e);
+        me.position.set(0, 0, 0);
 
-    socke
+        for (const [id, player] of others) {
+            scene.remove(
