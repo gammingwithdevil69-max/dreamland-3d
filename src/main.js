@@ -1886,7 +1886,7 @@ function frame() {
                 forward /= l;
             }
 
-            let x = side * Math.cos(cameraYaw) + forward * Math.sin(cameraYaw);
+            let x = side * Math.cos(cameraYaw) - forward * Math.sin(cameraYaw);
             let z = -side * Math.sin(cameraYaw) - forward * Math.cos(cameraYaw);
 
             const inputLength = Math.hypot(x, z);
