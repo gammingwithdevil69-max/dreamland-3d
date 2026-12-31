@@ -478,13 +478,13 @@ const smoothNoise = (x, z, seed = 0) => {
     return T.MathUtils.lerp(a, b, v) * 2 - 1;
 };
 function terrainHeight(x, z) {
-    let sum = 0, amp = 1, freq = 0.012, norm = 0;
-    for (let octave = 0; octave < 5; octave++) {
-        sum += smoothNoise(x * freq, z * freq, 71 + octave * 19) * amp;
-        norm += amp; amp *= 0.52; freq *= 2.05;
-    }
-    const edge = T.MathUtils.smoothstep(Math.hypot(x, z), 52, 78);
-    return Math.max(-1.7, sum / norm * 8.5 * edge - 1.1);
+    // The New Year world is one compact island; outside its shoreline is ocean.
+    const r = Math.hypot(x, z);
+    const beach = 52;
+    if (r <= 46) return 0;
+    if (r >= 55) return -2.2;
+    const t = (r - 46) / 9;
+    return -0.12 - 1.98 * t * t;
 }
 const terrainColors = [
     new T.Color(0x344f43), new T.Color(0x61734c),
@@ -1263,6 +1263,63 @@ function sign(txt, x, z) {
 
 
 sign('MOON GARDEN', -27, 13);
+
+// Replace the previous park completely: only the sky and lighting survive.
+for (const child of [...scene.children]) {
+    if (child === skyDome || child.isLight) continue;
+    scene.remove(child);
+}
+// A single island with a sandy shoreline and open ocean on every side.
+const islandLand = new T.Mesh(
+    new T.CircleGeometry(53, 128),
+    new T.MeshStandardMaterial({ color: 0x477b55, map: grassTex, bumpMap: grassBump, bumpScale: 0.035, roughness: 0.96 })
+);
+islandLand.rotation.x = -Math.PI / 2;
+islandLand.position.y = -0.04;
+islandLand.receiveShadow = true;
+scene.add(islandLand);
+const islandBeach = new T.Mesh(
+    new T.RingGeometry(46, 57, 128),
+    new T.MeshStandardMaterial({ color: 0xd8bd8c, roughness: 0.98 })
+);
+islandBeach.rotation.x = -Math.PI / 2;
+islandBeach.position.y = -0.24;
+scene.add(islandBeach);
+const islandOcean = new T.Mesh(
+    new T.CircleGeometry(900, 96),
+    new T.MeshStandardMaterial({ color: 0x123c5b, roughness: 0.24, metalness: 0.18 })
+);
+islandOcean.rotation.x = -Math.PI / 2;
+islandOcean.position.y = -1.65;
+islandOcean.receiveShadow = false;
+scene.add(islandOcean);
+// Thin moonlit wave rings around the shore.
+for (let i = 0; i < 3; i++) {
+    const wave = new T.Mesh(
+        new T.TorusGeometry(58.2 + i * 1.9, 0.09, 5, 128),
+        new T.MeshBasicMaterial({ color: 0x78c9ed, transparent: true, opacity: 0.28 - i * 0.06 })
+    );
+    wave.rotation.x = Math.PI / 2;
+    wave.position.y = -1.45 + i * 0.015;
+    scene.add(wave);
+}
+// Moon and stars remain visible above the surrounding ocean.
+const islandMoon = new T.Mesh(new T.SphereGeometry(5.2, 24, 18), new T.MeshBasicMaterial({ color: 0xffedcf }));
+islandMoon.position.set(75, 58, -125);
+scene.add(islandMoon);
+const islandMoonGlow = new T.PointLight(0x9fcfff, 1.6, 260);
+islandMoonGlow.position.copy(islandMoon.position);
+scene.add(islandMoonGlow);
+const islandStarsPos = [];
+for (let i = 0; i < 420; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const y = 28 + Math.random() * 105;
+    const r = 170 + Math.random() * 560;
+    islandStarsPos.push(Math.cos(a) * r, y, Math.sin(a) * r);
+}
+const islandStarsGeo = new T.BufferGeometry();
+islandStarsGeo.setAttribute('position', new T.Float32BufferAttribute(islandStarsPos, 3));
+scene.add(new T.Points(islandStarsGeo, new T.PointsMaterial({ color: 0xe7eaff, size: 1.25, sizeAttenuation: false })));
 
 // New Year island centerpiece: entrance arch, glowing heart stage, couple swing,
 // letter table and a small moonlit ship dock. Keep meshes low-poly for phones.
