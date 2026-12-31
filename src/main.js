@@ -502,6 +502,120 @@ function mini(id) {
     }
 }
 
+const motes = [];
+
+
+/* DREAMLAND VISUAL PASS — paths, sky, garden details and landmarks */
+{
+    const stone = M(0x8d719f);
+    const pathMat = M(0x59456f);
+    const leaf = M(0x477d70);
+    const flowerMats = [M(0xff9fcf), M(0xc9a5ff), M(0xffdf9f)];
+    const glowMat = new T.MeshBasicMaterial({ color: 0xffb8e2 });
+
+    // A softly glowing moon and a star field make the skyline feel intentional.
+    const moon = ball(scene, 0, 27, -49, 5.2, new T.MeshBasicMaterial({ color: 0xffe5f3 }));
+    moon.material.transparent = true;
+    moon.material.opacity = 0.9;
+    const moonHalo = mesh(scene, new T.TorusGeometry(6.3, 0.12, 8, 72), glowMat, 0, 27, -49);
+    moonHalo.rotation.x = 0.2;
+
+    const starGeo = new T.BufferGeometry();
+    const starPositions = [];
+    for (let i = 0; i < 420; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const h = 13 + Math.random() * 35;
+        const r = 48 + Math.random() * 24;
+        starPositions.push(Math.cos(a) * r, h, Math.sin(a) * r);
+    }
+    starGeo.setAttribute('position', new T.Float32BufferAttribute(starPositions, 3));
+    const stars = new T.Points(starGeo, new T.PointsMaterial({
+        color: 0xffe5f5, size: 0.22, transparent: true, opacity: 0.9,
+        sizeAttenuation: true
+    }));
+    scene.add(stars);
+
+    // Smooth stone promenades connect the main plaza to the attractions.
+    function walkway(points, radius = 1.35) {
+        const path = new T.CatmullRomCurve3(points.map(p => new T.Vector3(p[0], 0.015, p[1])));
+        const road = mesh(scene, new T.TubeGeometry(path, 90, radius, 8, false), pathMat, 0, 0, 0);
+        road.castShadow = false;
+        road.receiveShadow = true;
+        return road;
+    }
+    walkway([[0, -5], [-1, -10], [-8, -14], [-15, -17]]);
+    walkway([[0, -5], [5, -9], [12, -13], [18, -18]]);
+    walkway([[0, 5], [0, 10], [0, 15], [0, 20]]);
+    walkway([[-4, 0], [-11, 3], [-19, 8], [-27, 13]]);
+    walkway([[4, 0], [10, 0], [16, -1], [22, -1]]);
+
+    // Flower beds, little mushrooms and warm lanterns around the paths.
+    for (let i = 0; i < 72; i++) {
+        const a = i * 2.399;
+        const r = 14 + (i % 5) * 1.45;
+        const x = Math.cos(a) * r;
+        const z = Math.sin(a) * r;
+        if (Math.abs(x) > 35 || Math.abs(z) > 35) continue;
+        const stem = cyl(scene, x, 0.18, z, 0.045, 0.36, leaf);
+        stem.castShadow = false;
+        const blossom = ball(scene, x, 0.42, z, 0.19, flowerMats[i % flowerMats.length]);
+        blossom.scale.set(1, 0.65, 1);
+        blossom.castShadow = false;
+    }
+
+    for (let i = 0; i < 10; i++) {
+        const a = i * Math.PI * 2 / 10;
+        const x = Math.cos(a) * 13.2;
+        const z = Math.sin(a) * 13.2;
+        cyl(scene, x, 1.25, z, 0.1, 2.5, dark);
+        const lamp = ball(scene, x, 2.55, z, 0.28, glowMat);
+        const light = new T.PointLight(0xff9fd6, 13, 7);
+        light.position.set(x, 2.6, z);
+        scene.add(light);
+    }
+
+    // Decorative heart gateway at the park entrance.
+    const gate = new T.Group();
+    gate.position.set(0, 0, -5.8);
+    scene.add(gate);
+    const pillarMat = M(0x9b6b9d);
+    for (const x of [-4.4, 4.4]) {
+        box(gate, x, 2.1, 0, 0.55, 4.2, 0.55, pillarMat);
+        ball(gate, x, 4.35, 0, 0.42, gold);
+    }
+    const arch = mesh(gate, new T.TorusGeometry(4.4, 0.22, 12, 64, Math.PI), gold, 0, 4.1, 0);
+    arch.rotation.z = Math.PI;
+    const heart = ball(gate, 0, 4.15, 0, 0.65, pink);
+    heart.scale.set(1, 0.8, 0.45);
+
+    // Benches give the garden a lived-in, date-park feeling.
+    function bench(x, z, rot) {
+        const g = new T.Group();
+        g.position.set(x, 0, z);
+        g.rotation.y = rot;
+        scene.add(g);
+        box(g, 0, 0.62, 0, 2.5, 0.18, 0.72, stone);
+        box(g, 0, 1.12, -0.28, 2.5, 0.9, 0.16, stone);
+        for (const bx of [-0.92, 0.92]) {
+            box(g, bx, 0.3, 0, 0.14, 0.6, 0.58, dark);
+        }
+    }
+    bench(-9, 8, 0.5);
+    bench(9, 8, -0.5);
+    bench(-29, 18, 0.2);
+
+    // A few floating magical motes around the central plaza.
+    const moteMat = new T.MeshBasicMaterial({ color: 0xffc2e7 });
+    for (let i = 0; i < 22; i++) {
+        const a = i * 2.4;
+        const mote = ball(scene, Math.cos(a) * 8, 1.4 + (i % 4) * 0.55, Math.sin(a) * 8, 0.075, moteMat);
+        mote.userData.baseY = mote.position.y;
+        mote.userData.phase = i * 0.7;
+        motes.push(mote);
+    }
+}
+
+
 // Main animation
 const clock = new T.Clock();
 
