@@ -13,6 +13,9 @@ const text = (v, max, fallback = '') => (typeof v === 'string' ? v.replace(/[\u0
 const num = (v, limit) => (Number.isFinite(v) ? Math.max(-limit, Math.min(limit, v)) : 0);
 
 io.on('connection', s => {
+  console.log('[socket] connected', s.id, 'transport=' + s.conn.transport.name);
+  s.conn.on('upgrade', transport => console.log('[socket] upgraded', s.id, transport.name));
+  s.on('error', err => console.error('[socket] socket error', s.id, err?.message || err));
   // Per-connection rate limit: max `count` events of a kind in each window.
   const hits = {};
   const allow = (kind, count, ms) => {
@@ -49,6 +52,7 @@ io.on('connection', s => {
     if (m.size >= 2) { s.data = {}; s.emit('full'); return; }
     m.set(s.id, { id: s.id, name, x: 0, y: 0, z: 0, rot: 0 });
     s.join(room);
+    console.log('[socket] joined room', room, 'player=' + name, 'count=' + m.size);
     s.emit('joined', { id: s.id, players: [...m.values()] });
     s.to(room).emit('playerJoined', { id: s.id, name });
   });
@@ -89,7 +93,7 @@ io.on('connection', s => {
     io.to(s.data.room).emit('rideStart', { ride, ids, startedAt: Date.now() });
   });
 
-  s.on('disconnect', leave);
+  s.on('disconnect', reason => { console.log('[socket] disconnected', s.id, reason); leave(); });
 });
 
 server.listen(process.env.PORT || 3000);
