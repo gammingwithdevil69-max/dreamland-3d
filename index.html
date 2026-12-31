@@ -35,6 +35,26 @@ canvas{display:block;touch-action:none}
 #popup .card{max-width:380px}
 .tiny{font-size:11px;color:#d7c3eb}
 @media(max-width:560px){.top{top:8px;left:8px;right:8px}.top .glass{padding:9px 10px}.brand{font-size:11px}.bottom{left:9px;right:9px;gap:7px}.hint{max-width:36%;font-size:10px;padding:9px}.joy{width:96px;height:96px;flex-basis:96px}.stick{left:25px;top:25px}.round{width:46px;height:46px;flex-basis:46px}.action{padding:11px 13px;font-size:11px}#chat{bottom:122px;left:9px;width:min(230px,62vw)}.card{padding:25px 19px}}
+
+/* Compact landscape layout keeps the join action reachable on short screens. */
+@media (orientation: landscape) and (max-height: 500px) {
+  #modal, #popup { overflow-y: auto; align-items: flex-start; padding: 8px; }
+  #modal .card, #popup .card { margin: auto; padding: 12px 18px; max-height: calc(100dvh - 16px); overflow-y: auto; }
+  #modal .card h1 { font-size: 30px; margin: 5px 0; }
+  #modal .card p { margin: 6px 0 9px; line-height: 1.35; }
+  #modal .card > div:first-child { font-size: 26px !important; }
+  .field { padding: 9px 12px; margin: 6px 0; }
+  .card #join { padding: 11px; margin-top: 4px; }
+  .tiny { margin-bottom: 2px !important; }
+  .bottom { bottom: max(7px, env(safe-area-inset-bottom)); }
+  .joy { width: 82px; height: 82px; flex-basis: 82px; }
+  .stick { left: 18px; top: 18px; }
+  #chat { bottom: 95px; }
+}
+@media (max-height: 420px) {
+  #modal .card { width: min(390px, 100%); }
+  #modal .card h1 { font-size: 26px; }
+}
 </style></head><body>
 <div class="top"><div class="glass brand">✦ DREAMLAND</div><div class="glass" id="status">Not connected</div><button class="action hidden" id="exit">Exit</button></div>
 <div class="bottom"><div class="glass hint" id="hint">Drag the world to look around. Use the joystick to explore and tap INTERACT near attractions.</div><div class="joy" id="joy"><div class="stick" id="stick"></div></div><button class="round" id="jump">↑</button><button class="action hidden" id="interact">INTERACT</button></div>
