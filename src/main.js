@@ -122,6 +122,47 @@ for (let i = 0; i < torchPositions.length; i++) {
     torches.push({ holder, flame, light, phase: i * 1.71 });
 }
 
+ 
+// Warm park street lamps along the main walking paths. Geometry is cheap;
+// only a small number of point lights are enabled to protect phone performance.
+const streetLamps = [];
+const streetLampPositions = [
+    [-7, -21], [7, -21], [-25, -2], [25, -2],
+    [-7, 23], [7, 23], [-25, 18], [25, 18]
+];
+streetLampPositions.forEach(([x, z], i) => {
+    const lamp = new T.Group();
+    lamp.position.set(x, 0, z);
+    scene.add(lamp);
+    const poleMat = new T.MeshStandardMaterial({ color: 0x34263d, metalness: 0.72, roughness: 0.34 });
+    const goldMat = new T.MeshStandardMaterial({ color: 0xc99755, metalness: 0.7, roughness: 0.28 });
+    const glowMat = new T.MeshStandardMaterial({
+        color: 0xffd69a, emissive: 0xffa84c, emissiveIntensity: 1.8,
+        roughness: 0.3, metalness: 0
+    });
+    const base = new T.Mesh(new T.CylinderGeometry(0.34, 0.43, 0.22, 8), goldMat);
+    base.position.y = 0.11; lamp.add(base);
+    const pole = new T.Mesh(new T.CylinderGeometry(0.075, 0.12, 3.15, 8), poleMat);
+    pole.position.y = 1.78; lamp.add(pole);
+    const collar = new T.Mesh(new T.CylinderGeometry(0.2, 0.14, 0.16, 8), goldMat);
+    collar.position.y = 3.27; lamp.add(collar);
+    const lantern = new T.Mesh(new T.BoxGeometry(0.62, 0.72, 0.62), glowMat);
+    lantern.position.y = 3.68; lamp.add(lantern);
+    const roof = new T.Mesh(new T.ConeGeometry(0.52, 0.42, 4), goldMat);
+    roof.position.y = 4.25; roof.rotation.y = Math.PI / 4; lamp.add(roof);
+    const cap = new T.Mesh(new T.SphereGeometry(0.09, 8, 6), goldMat);
+    cap.position.y = 4.49; lamp.add(cap);
+    // Four dynamic lights on desktop, two on mobile; all other lamps glow
+    // through their emissive lantern material without extra light passes.
+    let light = null;
+    if (i < (mobileQuality ? 2 : 4)) {
+        light = new T.PointLight(0xffbd73, 0, 10, 2);
+        light.position.y = 3.55;
+        lamp.add(light);
+    }
+    streetLamps.push({ lantern, light, phase: i * 0.83 });
+});
+
 // A soft procedural studio environment gives metal, glass and glossy paint
 // something believable to reflect without adding expensive extra lights.
 const envCanvas = document.createElement('canvas');
@@ -152,39 +193,7 @@ scene.environmentIntensity = 1.15;
 environmentMap.dispose();
 pmrem.dispose();
 
-// Lightweight 3D snowfall: a single point draw with per-flake motion.
-const snowCount = mobileQuality ? 280 : 1100;
-const snowGeometry = new T.BufferGeometry();
-const snowPositions = new Float32Array(snowCount * 3);
-const snowDrift = new Float32Array(snowCount * 3);
-for (let i = 0; i < snowCount; i++) {
-    const n = i * 3;
-    snowPositions[n] = (Math.random() - 0.5) * 58;
-    snowPositions[n + 1] = Math.random() * 28;
-    snowPositions[n + 2] = (Math.random() - 0.5) * 58;
-    snowDrift[n] = (Math.random() - 0.5) * 0.55;
-    snowDrift[n + 1] = 1.1 + Math.random() * 1.5;
-    snowDrift[n + 2] = (Math.random() - 0.5) * 0.45;
-}
-snowGeometry.setAttribute('position', new T.BufferAttribute(snowPositions, 3));
-const snowCanvas = document.createElement('canvas');
-snowCanvas.width = snowCanvas.height = 32;
-const snowCtx = snowCanvas.getContext('2d');
-const snowGlow = snowCtx.createRadialGradient(16, 16, 1, 16, 16, 15);
-snowGlow.addColorStop(0, 'rgba(255,255,255,1)');
-snowGlow.addColorStop(0.35, 'rgba(235,246,255,.9)');
-snowGlow.addColorStop(1, 'rgba(220,238,255,0)');
-snowCtx.fillStyle = snowGlow;
-snowCtx.fillRect(0, 0, 32, 32);
-const snowTexture = new T.CanvasTexture(snowCanvas);
-const snowMaterial = new T.PointsMaterial({
-    color: 0xeaf5ff, size: innerWidth < 700 ? 0.19 : 0.24,
-    map: snowTexture, transparent: true, opacity: 0.82,
-    depthWrite: false, sizeAttenuation: true
-});
-const snowfall = new T.Points(snowGeometry, snowMaterial);
-snowfall.frustumCulled = false;
-scene.add(snowfall);
+// Snowfall removed: keep the park clear and reduce mobile GPU/CPU work.
 
 const M = c => new T.MeshStandardMaterial({
     color: c,
@@ -1970,27 +1979,14 @@ function frame() {
         torch.flame.material.color.setHSL(0.075 + Math.sin(clock.elapsedTime * 9 + torch.phase) * 0.008, 0.95, 0.55 + flicker * 0.08);
         torch.flame.visible = power > 0.025;
     }
+    for (const lamp of streetLamps) {
+        const flicker = 0.94 + 0.06 * Math.sin(clock.elapsedTime * 8 + lamp.phase);
+        lamp.lantern.material.emissiveIntensity = 0.18 + night * 1.65 * flicker;
+        if (lamp.light) lamp.light.intensity = night * 1.35 * flicker;
+    }
 
     refreshTerrainChunks(me ? me.position.x : 0, me ? me.position.z : 0);
 
-    // Keep the snow volume centered on the active player and recycle flakes
-    // below the ground so snowfall remains continuous while exploring.
-    snowfall.position.set(me ? me.position.x : 0, 0, me ? me.position.z : 0);
-    const snowAttr = snowGeometry.attributes.position;
-    for (let i = 0; i < snowCount; i++) {
-        const n = i * 3;
-        snowPositions[n] += (snowDrift[n] + Math.sin(clock.elapsedTime * 0.7 + i) * 0.12) * dt;
-        snowPositions[n + 1] -= snowDrift[n + 1] * dt;
-        snowPositions[n + 2] += (snowDrift[n + 2] + Math.cos(clock.elapsedTime * 0.55 + i) * 0.1) * dt;
-        if (snowPositions[n + 1] < -0.5) {
-            snowPositions[n] = (Math.random() - 0.5) * 58;
-            snowPositions[n + 1] = 24 + Math.random() * 5;
-            snowPositions[n + 2] = (Math.random() - 0.5) * 58;
-        }
-        if (Math.abs(snowPositions[n]) > 31) snowPositions[n] *= -0.82;
-        if (Math.abs(snowPositions[n + 2]) > 31) snowPositions[n + 2] *= -0.82;
-    }
-    snowAttr.needsUpdate = true;
 
     const shared = (Date.now() % 1e7) / 1000;
     const rideActive = id => ride === id || [...others.values()].some(o => o.userData.target?.ride === id);
