@@ -594,6 +594,8 @@ const terrainChunks = new Map();
 const terrainChunkCache = new Map();
 let lastTerrainChunkX = 99999, lastTerrainChunkZ = 99999;
 function refreshTerrainChunks(px = 0, pz = 0) {
+    // The New Year island is hand-built; never respawn old park chunks.
+    return;
     const ccx = Math.floor(px / 32), ccz = Math.floor(pz / 32);
     if (ccx === lastTerrainChunkX && ccz === lastTerrainChunkZ) return;
     lastTerrainChunkX = ccx; lastTerrainChunkZ = ccz;
@@ -1347,7 +1349,7 @@ function newYearGate(){
     for(let i=0;i<18;i++){const a=i/18*Math.PI*2; const bulb=ball(g,Math.cos(a)*4.45,3.6+Math.sin(a)*2.2,.2,.075,glowMat);}
     return g;
 }
-newYearGate();
+const newYearGateGroup = newYearGate();
 
 // Large illuminated heart at the dance plaza.
 const heartStage=new T.Group(); heartStage.position.set(0,0,2.5); scene.add(heartStage);
@@ -1368,7 +1370,8 @@ for(const x of [-1.65,1.65]){
     beam(coupleSwing,[x,4.1,0],[x*.72,4.1,-1.8],.1,metal(0xd8b7d5));
 }
 beam(coupleSwing,[-1.65,4.1,0],[1.65,4.1,0],.16,metal(0xd8b7d5));
-const swingSeat=new T.Group(); coupleSwing.add(swingSeat);
+const swingPivot=new T.Group(); swingPivot.position.set(0,4.1,0); coupleSwing.add(swingPivot);
+const swingSeat=new T.Group(); swingSeat.position.y=-4.1; swingPivot.add(swingSeat);
 for(const x of [-1.05,1.05]) beam(swingSeat,[x,4.05,-1.75],[x,1.2,-1.75],.035,metal(0xffd9ec));
 box(swingSeat,0,1.12,-1.75,2.5,.18,.72,swingWood);
 box(swingSeat,0,1.65,-2.05,2.5,.95,.16,swingWood);
@@ -1380,10 +1383,25 @@ const letterTable=new T.Group(); letterTable.position.set(12,0,12); scene.add(le
 const tableWood=textured(woodTex);
 box(letterTable,0,1.12,0,2.7,.18,1.65,tableWood);
 for(const x of [-1.12,1.12]) for(const z of [-.62,.62]) box(letterTable,x,.55,z,.13,1.1,.13,tableWood);
-const letterPaper=new T.Mesh(new T.PlaneGeometry(1.65,1.12),new T.MeshStandardMaterial({color:0xfff0dc,roughness:.9}));
-letterPaper.rotation.x=-Math.PI/2; letterPaper.position.set(0,1.23,0); letterTable.add(letterPaper);
-const letterText=new T.Mesh(new T.PlaneGeometry(1.48,.9),canvasSign('HAPPY NEW YEAR SHIVUU',1024,220,'#9d356c'));
-letterText.rotation.x=-Math.PI/2; letterText.position.set(0,1.245,0); letterTable.add(letterText);
+// A framed, upright keepsake letter with a proper multi-line message.
+const letterPaper=new T.Mesh(new T.PlaneGeometry(1.82,1.42),new T.MeshStandardMaterial({color:0xfff0dc,roughness:.9}));
+letterPaper.position.set(0,2.0,-.58); letterTable.add(letterPaper);
+const letterCanvas=document.createElement('canvas'); letterCanvas.width=900; letterCanvas.height=700;
+const lctx=letterCanvas.getContext('2d');
+const paperGrad=lctx.createLinearGradient(0,0,900,700);
+paperGrad.addColorStop(0,'#fff8e9'); paperGrad.addColorStop(1,'#f5dfc7');
+lctx.fillStyle=paperGrad; lctx.fillRect(0,0,900,700);
+lctx.strokeStyle='#bd8a4b'; lctx.lineWidth=12; lctx.strokeRect(22,22,856,656);
+lctx.strokeStyle='#e5bd7d'; lctx.lineWidth=3; lctx.strokeRect(42,42,816,616);
+lctx.textAlign='center'; lctx.fillStyle='#9d356c';
+lctx.font='bold 58px Georgia'; lctx.fillText('HAPPY NEW YEAR',450,145);
+lctx.fillStyle='#c28a48'; lctx.font='italic 52px Georgia'; lctx.fillText('My dearest Shivuu ♡',450,230);
+lctx.fillStyle='#56374a'; lctx.font='30px Georgia';
+['May every day of this year bring you a reason to smile,','new dreams to chase, and beautiful memories for us to share.','Thank you for making my world brighter.','Here is to more laughter, more adventures,','and countless little moments together.'].forEach((line,i)=>lctx.fillText(line,450,330+i*54));
+lctx.fillStyle='#a43e72'; lctx.font='italic 40px Georgia'; lctx.fillText('Forever yours, Hindu ♥',450,625);
+const letterTexture=new T.CanvasTexture(letterCanvas); letterTexture.colorSpace=T.SRGBColorSpace;
+const letterText=new T.Mesh(new T.PlaneGeometry(1.7,1.3),new T.MeshBasicMaterial({map:letterTexture,side:T.DoubleSide,toneMapped:false}));
+letterText.position.set(0,2.0,-.48); letterTable.add(letterText);
 const rose=ball(letterTable,.95,1.38,.48,.18,new T.MeshStandardMaterial({color:0xff4c91,emissive:0x9d174d,emissiveIntensity:.4}));
 const letterLight=new T.PointLight(0xffb6d8,1.2,7); letterLight.position.set(0,2.3,0); letterTable.add(letterLight);
 
@@ -1433,7 +1451,10 @@ glowPoints(fairy, 0xffd58a, 0.5);
 // Halos on the lamps.
 glowPoints(Array.from({ length: 10 }, (_, i) => [Math.cos(i * Math.PI / 5) * 13.2, 2.55, Math.sin(i * Math.PI / 5) * 13.2]), 0xff8fcf, 2.4);
 
-const around = (n, spread, height) => Array.from({ length: n }, () => [(Math.random() - 0.5) * spread, Math.random() * height, (Math.random() - 0.5) * spread]);
+const around = (n, spread, height) => Array.from({ length: n }, () => {
+    const a=Math.random()*Math.PI*2, r=Math.sqrt(Math.random())*Math.min(40,spread*.44);
+    return [Math.cos(a)*r, Math.random()*height, Math.sin(a)*r];
+});
 const lanterns = glowPoints(around(45, 90, 30), 0xffa45c, 1.6);
 const petals = glowPoints(around(220, 50, 12), 0xff9fcf, 0.22);
 
@@ -2305,6 +2326,18 @@ const motes = [];
 }
 
 
+// Final world pass: remove leftover old-park props so nothing appears over
+// the ocean. Keep the New Year island, sky and its lighting.
+const newYearWorldKeep = new Set([
+    islandLand, islandBeach, islandOcean, islandMoon, islandStarsGeo,
+    newYearGateGroup, heartStage, heartHalo, coupleSwing, swingLamp,
+    letterTable, newYearShip, lanterns, petals
+]);
+for (const child of [...scene.children]) {
+    if (child.isLight || child.material === skyDomeMaterial || child === sun.target || newYearWorldKeep.has(child)) continue;
+    scene.remove(child);
+}
+
 // Main animation
 const clock = new T.Clock();
 let lastMobileRender = 0;
@@ -2393,8 +2426,9 @@ function frame() {
     const rideActive = id => ride === id || [...others.values()].some(o => o.userData.target?.ride === id);
     wheel.rotation.z = rideActive('ferris') ? shared * 0.32 : 0;
     // The couple swing moves gently even while empty; riders follow its pivot.
-    const swingAngle=Math.sin(clock.elapsedTime*1.15)*0.24;
-    swingSeat.rotation.x=swingAngle;
+    // Pendulum motion rotates around the top beam, not the ground.
+    const swingAngle=Math.sin(clock.elapsedTime*0.92)*0.30;
+    swingPivot.rotation.x=swingAngle;
     heartStage.rotation.y=Math.sin(clock.elapsedTime*.32)*.045;
     heartHalo.intensity=3.0+Math.sin(clock.elapsedTime*2.1)*.55;
 
@@ -2519,9 +2553,10 @@ function frame() {
             // Simple capsule-vs-circle park collision: resolve X and Z separately
             // so players slide along scenery instead of walking through it.
             const solids = [
-                [-19,-17,3.0], [0,20,4.7], [18,-18,2.2],
-                [23,5,1.25], [27,5,1.05], [31,5,1.05],
-                [9,9,1.15], [-9,8,0.8], [9,8,0.8], [-29,18,0.8]
+                // Solid table footprint; walk around it instead of through it.
+                [12,12,1.72],
+                // Entrance gate supports.
+                [-4.2,-7.5,0.58], [4.2,-7.5,0.58]
             ];
             const blocked = (x,z) => solids.some(([sx,sz,r]) => Math.hypot(x-sx,z-sz) < r + 0.48);
             if (!blocked(nextX, me.position.z)) me.position.x = nextX;
