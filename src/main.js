@@ -1108,6 +1108,15 @@ function arcade(x, z, color, label) {
 }
 
 arcade(16, -1, 0x9c4f9e, 'LOVE TEST');
+// Neon heart meter topper makes the compatibility cabinet a clear landmark.
+const loveMachineGlow = new T.Group();
+loveMachineGlow.position.set(16,-1,0);
+scene.add(loveMachineGlow);
+const loveHalo = new T.Mesh(new T.TorusGeometry(0.43,0.055,8,32),new T.MeshBasicMaterial({color:0xff74c8}));
+loveHalo.position.set(0,2.55,0.1); loveMachineGlow.add(loveHalo);
+const loveCore = new T.Mesh(new T.SphereGeometry(0.22,16,12),new T.MeshBasicMaterial({color:0xffb1d8}));
+loveCore.scale.set(1,1.15,0.45); loveCore.position.set(0,2.55,0.12); loveMachineGlow.add(loveCore);
+for(let i=0;i<5;i++){ const bar=box(loveMachineGlow,-0.34+i*0.17,2.0,0.58,0.1,0.12+i*0.12,0.035,new T.MeshBasicMaterial({color:[0xff8acb,0xffb6dd,0xffd4eb][i%3]})); }
 arcade(19, -1, 0x5356a4, 'HOOPS');
 arcade(22, -1, 0x9e5b87, 'CLAW');
 
@@ -2046,7 +2055,7 @@ function frame() {
             const solids = [
                 [-19,-17,3.0], [0,20,4.7], [18,-18,2.2],
                 [16,-1,1.05], [19,-1,1.05], [22,-1,1.05],
-                [-11,9,2.9], [9,9,1.15], [-9,8,0.8], [9,8,0.8], [-29,18,0.8]
+                [9,9,1.15], [-9,8,0.8], [9,8,0.8], [-29,18,0.8]
             ];
             const blocked = (x,z) => solids.some(([sx,sz,r]) => Math.hypot(x-sx,z-sz) < r + 0.48);
             if (!blocked(nextX, me.position.z)) me.position.x = nextX;
