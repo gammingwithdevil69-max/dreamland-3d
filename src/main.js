@@ -108,7 +108,6 @@ butterflyWingGeo.computeVertexNormals();
 const butterflies = [];
 for(let i=0;i<(mobileQuality?4:8);i++){
     const b=new T.Group();
-    const wingL=new T.Mesh(new T.ShapeGeometry(new T.Shape()),butterflyMatA);
     const left=new T.Mesh(butterflyWingGeo,i%2?butterflyMatA:butterflyMatB);
     const right=new T.Mesh(butterflyWingGeo,i%2?butterflyMatB:butterflyMatA);
     left.position.x=-0.02; right.position.x=0.02; right.scale.x=-1;
@@ -1996,6 +1995,22 @@ function frame() {
 
     // One smooth 4-minute cycle: night -> sunrise -> noon -> sunset -> night.
     // Trigonometric interpolation avoids abrupt lighting/color steps.
+    if(soundOn && audioContext && clock.elapsedTime-lastBirdChirp>7.5){
+        lastBirdChirp=clock.elapsedTime;
+        const chirp=audioContext.createOscillator();
+        const chirpGain=audioContext.createGain();
+        const start=audioContext.currentTime;
+        chirp.type='sine';
+        chirp.frequency.setValueAtTime(1500,start);
+        chirp.frequency.exponentialRampToValueAtTime(2350,start+.11);
+        chirp.frequency.exponentialRampToValueAtTime(1250,start+.24);
+        chirpGain.gain.setValueAtTime(.0001,start);
+        chirpGain.gain.exponentialRampToValueAtTime(.035,start+.025);
+        chirpGain.gain.exponentialRampToValueAtTime(.0001,start+.27);
+        chirp.connect(chirpGain); chirpGain.connect(ambientGain);
+        chirp.start(start); chirp.stop(start+.29);
+    }
+
     const cycle = (clock.elapsedTime % 240) / 240;
     const sunAngle = cycle * Math.PI * 2 - Math.PI / 2;
     const sunHeight = Math.sin(sunAngle);
@@ -2341,7 +2356,7 @@ function frame() {
     // Limit mobile GPU submission to ~40 FPS while keeping input/physics updates smooth.
     if (mobileQuality) {
         const now = performance.now();
-        if (now - lastMobileRender < 25) return;
+        if (now - lastMobileRender < 33.3) return;
         lastMobileRender = now;
     }
     if (cakeCutDone && cakeCutProgress < 1) {
@@ -2432,6 +2447,7 @@ let soundOn = false;
 let audioContext = null;
 let ambientGain = null;
 let soundStartedAt = 0;
+let lastBirdChirp = 0;
 function startDreamlandSound(){
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if(!AudioCtx) { say('Audio is not supported on this browser'); return; }
