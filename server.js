@@ -8,6 +8,7 @@ app.get(['/', '/index.html'], (req, res) => res.sendFile(path.join(__dirname, 'i
 app.use('/src', express.static(path.join(__dirname, 'src')));
 
 const rooms = new Map();
+const pendingCouple = new Map();
 const text = (v, max, fallback = '') => (typeof v === 'string' ? v.trim().slice(0, max) : '') || fallback;
 const allowed = (v, list, fallback) => list.includes(v) ? v : fallback;
 const color = (v, fallback) => /^#[0-9a-fA-F]{6}$/.test(v || '') ? v : fallback;
@@ -33,6 +34,9 @@ io.on('connection', s => {
     return ++h.n <= count;
   };
   const leave = () => {
+    for (const [requestId, pending] of pendingCouple) {
+      if (pending.from === s.id || pending.to === s.id) pendingCouple.delete(requestId);
+    }
     const { room, name } = s.data, m = rooms.get(room);
     if (!m) return;
     m.delete(s.id);
@@ -83,8 +87,6 @@ io.on('connection', s => {
     const ride = text(r, 30);
     if (ride && s.data.room && allow('ride', 5, 5000)) s.to(s.data.room).emit('ride', { name: s.data.name, ride });
   });
-
-  const pendingCouple = new Map();
 
   s.on('coupleRequest', payload => {
     const kind = payload && ['embrace', 'hands', 'dance'].includes(payload.kind) ? payload.kind : '';
