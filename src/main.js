@@ -2715,50 +2715,16 @@ function drawCharacterPreviewFallback() {
 // Live studio preview uses a separate lightweight scene and reuses the same avatar builder.
 let previewRenderer = null, previewScene = null, previewCamera = null, previewAvatar = null;
 function initCharacterPreview() {
-    const canvas = $('preview');
-    if (!canvas || !T.WebGLRenderer) return;
-    try {
-        previewRenderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' });
-        previewRenderer.setPixelRatio(Math.min(devicePixelRatio || 1, mobileQuality ? 1 : 1.25));
-        previewRenderer.setSize(canvas.clientWidth || 220, canvas.clientHeight || 250, false);
-        previewRenderer.outputColorSpace = T.SRGBColorSpace;
-        previewScene = new T.Scene();
-        previewCamera = new T.PerspectiveCamera(34, (canvas.clientWidth || 220) / (canvas.clientHeight || 250), 0.1, 20);
-        previewCamera.position.set(0, 1.35, 5.2);
-        previewCamera.lookAt(0, 1.25, 0);
-        previewScene.add(new T.HemisphereLight(0xffe8f5, 0x35224d, 2));
-        const key = new T.DirectionalLight(0xffffff, 2.1); key.position.set(-2, 4, 5); previewScene.add(key);
-        const fill = new T.DirectionalLight(0xff9ed3, 0.8); fill.position.set(3, 2, -2); previewScene.add(fill);
-        updateCharacterPreview();
-        const resize = () => {
-            if (!previewRenderer || !previewCamera) return;
-            const w = Math.max(1, canvas.clientWidth), h = Math.max(1, canvas.clientHeight);
-            previewRenderer.setSize(w, h, false); previewCamera.aspect = w / h; previewCamera.updateProjectionMatrix();
-            renderCharacterPreview();
-        };
-        if (typeof ResizeObserver !== 'undefined') new ResizeObserver(resize).observe(canvas);
-        // Render only when the preview changes or resizes; a second continuous
-        // WebGL loop wastes GPU time while the main park is already animating.
-        renderCharacterPreview();
-    } catch (err) { console.warn('Character preview unavailable', err); drawCharacterPreviewFallback(); }
+    // A 2D preview is intentional: it avoids allocating a second WebGL context
+    // on mobile, so the game renderer always keeps its context for the actual park.
+    drawCharacterPreviewFallback();
 }
+
 function renderCharacterPreview() {
     if (previewRenderer && previewScene && previewCamera) previewRenderer.render(previewScene, previewCamera);
 }
 function updateCharacterPreview() {
-    if (!previewScene || typeof avatar !== 'function') { drawCharacterPreviewFallback(); return; }
-    const cfg = readCharacterStudio();
-    const look = $('look')?.value || 'boy';
-    if (previewAvatar) {
-        previewScene.remove(previewAvatar);
-        previewAvatar.userData.dispose?.();
-    }
-    previewAvatar = avatar('Preview', look, cfg);
-    scene.remove(previewAvatar);
-    previewAvatar.position.set(0, 0, 0);
-    previewAvatar.rotation.y = 0.12;
-    previewScene.add(previewAvatar);
-    renderCharacterPreview();
+    drawCharacterPreviewFallback();
 }
 
 // Controls
@@ -2999,8 +2965,9 @@ $('join').addEventListener('click', () => {
     let joinTimer = null;
 
     joinButton.disabled = true;
-    joinButton.textContent = 'Connecting…';
+    joinButton.textContent = 'CONNECTING…';
     status.textContent = 'Connecting to Dreamland…';
+    const entryStatus = $('entryStatus'); if (entryStatus) entryStatus.textContent = 'CONNECTING TO YOUR WORLD…';
 
     const finishJoin = data => {
         if (joined || !data || !Array.isArray(data.players)) return;
@@ -3031,8 +2998,9 @@ $('join').addEventListener('click', () => {
             window.__dreamlandJoined = true;
             if (joinTimer) clearTimeout(joinTimer);
             status.textContent = 'Connected — ' + (others.size + 1) + ' player(s)';
+            if (entryStatus) entryStatus.textContent = 'CONNECTED';
             joinButton.disabled = false;
-            joinButton.textContent = 'Enter the park ✨';
+            joinButton.textContent = 'ENTER DREAMLAND ✦';
             $('modal').classList.add('hidden');
             $('exit').classList.remove('hidden');
             say('Welcome to Dreamland, ' + name + '! 💗');
@@ -3048,7 +3016,7 @@ $('join').addEventListener('click', () => {
     try {
         socket = window.io(window.location.origin, {
             path: '/socket.io/',
-            transports: ['websocket', 'polling'],
+            transports: ['polling', 'websocket'],
             upgrade: true,
             rememberUpgrade: false,
             forceNew: true,
@@ -3081,6 +3049,13 @@ $('join').addEventListener('click', () => {
         });
 
         socket.on('joined', finishJoin);
+        socket.on('connect_error', error => {
+            if (joined) return;
+            status.textContent = 'Connection failed: ' + (error?.message || 'server unavailable').slice(0, 70);
+            joinButton.disabled = false;
+            joinButton.textContent = 'TRY AGAIN ✦';
+            if (joinTimer) clearTimeout(joinTimer);
+        });
         socket.on('coupleRequest', request => showCoupleRequest(request));
         socket.on('coupleDeclined', info => say((info?.by || 'Your partner') + ' declined for now 💗'));
         socket.on('coupleStart', data => startCoupleSession(data));
