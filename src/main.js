@@ -1439,7 +1439,23 @@ const sail=new T.Mesh(new T.PlaneGeometry(3.1,4.6),new T.MeshStandardMaterial({c
 sail.position.set(0,4.1,.08); sail.rotation.y=.12; newYearShip.add(sail);
 const sailHeart=new T.Mesh(new T.ShapeGeometry(stageHeartShape),new T.MeshBasicMaterial({color:0xff70b7,side:T.DoubleSide}));
 sailHeart.position.set(0,3.8,.14); sailHeart.scale.set(.55,.55,1); newYearShip.add(sailHeart);
-const shipLantern=new T.PointLight(0xffb8de,1.5,12); shipLantern.position.set(0,2.2,0); newYearShip.add(shipLantern);
+// Romantic New Year vessel: glowing sail, deck rails and warm navigation lamps.
+sail.material=new T.MeshStandardMaterial({color:0xffe4f2,emissive:0xff8bc9,emissiveIntensity:.8,side:T.DoubleSide,roughness:.62});
+const sailGlow=new T.Mesh(new T.PlaneGeometry(3.4,4.9),new T.MeshBasicMaterial({color:0xff70bd,transparent:true,opacity:.16,side:T.DoubleSide,blending:T.AdditiveBlending,depthWrite:false}));
+sailGlow.position.set(0,4.1,-.08); newYearShip.add(sailGlow);
+const bowHeart=new T.Mesh(new T.ShapeGeometry(stageHeartShape),new T.MeshBasicMaterial({color:0xff4fae,side:T.DoubleSide,toneMapped:false}));
+bowHeart.position.set(0,1.05,2.05); bowHeart.scale.set(.35,.35,.35); newYearShip.add(bowHeart);
+for(const x of [-1.9,1.9]){
+    beam(newYearShip,[x,1.58,-.9],[x,1.58,1.0],.055,gold);
+    for(const z of [-.8,-.2,.4,.95]) beam(newYearShip,[x,1.55,z],[x,2.05,z],.035,gold);
+    const lamp=new T.Mesh(new T.SphereGeometry(.16,10,8),new T.MeshBasicMaterial({color:0xffe3a6}));
+    lamp.position.set(x,2.08,-.7); newYearShip.add(lamp);
+}
+const shipLantern=new T.PointLight(0xff9ed8,3.4,20); shipLantern.position.set(0,2.7,0); newYearShip.add(shipLantern);
+const shipWarmLight=new T.PointLight(0xffc779,2.2,15); shipWarmLight.position.set(0,2.1,2.1); newYearShip.add(shipWarmLight);
+const islandFill=new T.PointLight(0x9f8cff,2.0,48); islandFill.position.set(0,13,5); scene.add(islandFill);
+const plazaWarm=new T.PointLight(0xff9dce,2.8,28); plazaWarm.position.set(0,5,2.5); scene.add(plazaWarm);
+const deckLight=new T.PointLight(0xffc77c,2.0,18); deckLight.position.set(-27,4,0); scene.add(deckLight);
 
 
 // Soft glow used by fairy lights, lanterns and petals.
@@ -2353,7 +2369,7 @@ const motes = [];
 // the ocean. Keep the New Year island, sky and its lighting.
 const newYearWorldKeep = new Set([
     islandLand, islandBeach, islandOcean, islandMoon, islandStars,
-    newYearGateGroup, arrivalDeck, heartStage, heartHalo, coupleSwing, swingLamp,
+    newYearGateGroup, arrivalDeck, heartStage, heartHalo, coupleSwing, swingLamp, islandFill, plazaWarm, deckLight,
     letterTable, newYearShip, fairyLights, lampHalos, lanterns, petals,
     // Keep the useful island-side atmosphere and furnishings from the original build.
     flowers, pond, dustMotes, ...volumetricBeams,
