@@ -1,4 +1,4 @@
-import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import * as T from '/vendor/three.module.js';
 
 const scene = new T.Scene();
 scene.background = new T.Color(0x170d35);
