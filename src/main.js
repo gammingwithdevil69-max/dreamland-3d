@@ -1876,6 +1876,7 @@ const motes = [];
     walkway([[0, 5], [0, 10], [0, 15], [0, 20]]);
     walkway([[-4, 0], [-11, 3], [-19, 8], [-27, 13]]);
     walkway([[4, 0], [10, 0], [16, -1], [22, -1]]);
+    walkway([[16, -1], [19, 1], [23, 5], [27, 5], [31, 5]], 1.15);
 
     // Flower beds, little mushrooms and warm lanterns around the paths.
     for (let i = 0; i < 72; i++) {
