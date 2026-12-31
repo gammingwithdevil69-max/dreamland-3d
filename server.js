@@ -33,6 +33,7 @@ io.on('connection', s => {
     if (!allow('join', 5, 10000)) return;
     p = p && typeof p === 'object' ? p : {};
     const room = text(p.room, 16, 'SHIVUU2027').toUpperCase(), name = text(p.name, 18, 'Player');
+    if (!/^[A-Z0-9_-]{3,16}$/.test(room)) { s.emit('invalidRoom'); return; }
     leave();
     s.data = { room, name };
     if (!rooms.has(room)) rooms.set(room, new Map());
