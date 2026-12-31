@@ -1230,7 +1230,88 @@ function sign(txt, x, z) {
     o.rotation.y = x > 0 ? -0.3 : 0;
 }
 
+
 sign('MOON GARDEN', -27, 13);
+
+// New Year island centerpiece: entrance arch, glowing heart stage, couple swing,
+// letter table and a small moonlit ship dock. Keep meshes low-poly for phones.
+function canvasSign(text, width=1024, height=220, color='#ffe9f7') {
+    const c=document.createElement('canvas'); c.width=width; c.height=height;
+    const q=c.getContext('2d');
+    q.fillStyle='rgba(22,9,38,.88)'; q.fillRect(0,0,width,height);
+    q.strokeStyle='#ff9ed6'; q.lineWidth=8; q.strokeRect(8,8,width-16,height-16);
+    q.shadowColor='#ff63bb'; q.shadowBlur=24; q.fillStyle=color;
+    q.font='bold 76px Georgia'; q.textAlign='center'; q.textBaseline='middle';
+    q.fillText(text,width/2,height/2);
+    const tex=new T.CanvasTexture(c); tex.colorSpace=T.SRGBColorSpace;
+    return new T.MeshBasicMaterial({map:tex,transparent:true,side:T.DoubleSide});
+}
+function newYearGate(){
+    const g=new T.Group(); g.position.set(0,0,-7.5); scene.add(g);
+    const frame=metal(0xd99acb), glowMat=new T.MeshStandardMaterial({color:0xffb5e1,emissive:0xff4fb8,emissiveIntensity:1.7});
+    beam(g,[-4.2,0,0],[-4.2,4.6,0],.24,frame);
+    beam(g,[4.2,0,0],[4.2,4.6,0],.24,frame);
+    beam(g,[-4.2,4.6,0],[4.2,4.6,0],.28,frame);
+    const arch=new T.Mesh(new T.TorusGeometry(3.5,.12,8,64,Math.PI),glowMat);
+    arch.position.set(0,4.6,.08); arch.rotation.z=Math.PI; g.add(arch);
+    const signMesh=new T.Mesh(new T.PlaneGeometry(7.2,1.15),canvasSign('WELCOME HINDU & SHIVUU'));
+    signMesh.position.set(0,3.65,.18); g.add(signMesh);
+    for(let i=0;i<18;i++){const a=i/18*Math.PI*2; const bulb=ball(g,Math.cos(a)*4.45,3.6+Math.sin(a)*2.2,.2,.075,glowMat);}
+    return g;
+}
+newYearGate();
+
+// Large illuminated heart at the dance plaza.
+const heartStage=new T.Group(); heartStage.position.set(0,0,2.5); scene.add(heartStage);
+const stageRing=new T.Mesh(new T.TorusGeometry(4.5,.09,10,80),new T.MeshBasicMaterial({color:0xff7bc7}));
+stageRing.rotation.x=Math.PI/2; stageRing.position.y=.12; heartStage.add(stageRing);
+const stageHeartShape=new T.Shape();
+stageHeartShape.moveTo(0,-1.15); stageHeartShape.bezierCurveTo(-2.1,.15,-1.45,2.0,0,1.15);
+stageHeartShape.bezierCurveTo(1.45,2,2.1,.15,0,-1.15);
+const stageHeart=new T.Mesh(new T.ExtrudeGeometry(stageHeartShape,{depth:.32,bevelEnabled:true,bevelThickness:.14,bevelSize:.12,bevelSegments:3}),new T.MeshStandardMaterial({color:0xff78c8,emissive:0xff168e,emissiveIntensity:1.8,metalness:.18,roughness:.25}));
+stageHeart.position.set(0,2.4,-.6); stageHeart.scale.set(1.3,1.3,1); heartStage.add(stageHeart);
+const heartHalo=new T.PointLight(0xff55b8,3.4,15); heartHalo.position.set(0,3,2.5); scene.add(heartHalo);
+
+// Two-seat romantic swing with a shared animated seat.
+const coupleSwing=new T.Group(); coupleSwing.position.set(-13,0,1); scene.add(coupleSwing);
+const swingWood=textured(woodTex);
+for(const x of [-1.65,1.65]){
+    beam(coupleSwing,[x,0,0],[x*.72,4.1,0],.13,swingWood);
+    beam(coupleSwing,[x,4.1,0],[x*.72,4.1,-1.8],.1,metal(0xd8b7d5));
+}
+beam(coupleSwing,[-1.65,4.1,0],[1.65,4.1,0],.16,metal(0xd8b7d5));
+const swingSeat=new T.Group(); coupleSwing.add(swingSeat);
+for(const x of [-1.05,1.05]) beam(swingSeat,[x,4.05,-1.75],[x,1.2,-1.75],.035,metal(0xffd9ec));
+box(swingSeat,0,1.12,-1.75,2.5,.18,.72,swingWood);
+box(swingSeat,0,1.65,-2.05,2.5,.95,.16,swingWood);
+for(let x=-1.1;x<=1.11;x+=.22) ball(swingSeat,x,1.23,-1.36,.055,gold);
+const swingLamp=new T.PointLight(0xffb6df,1.8,9); swingLamp.position.set(-13,3.2,1); scene.add(swingLamp);
+
+// New Year letter on a decorated writing table.
+const letterTable=new T.Group(); letterTable.position.set(12,0,12); scene.add(letterTable);
+const tableWood=textured(woodTex);
+box(letterTable,0,1.12,0,2.7,.18,1.65,tableWood);
+for(const x of [-1.12,1.12]) for(const z of [-.62,.62]) box(letterTable,x,.55,z,.13,1.1,.13,tableWood);
+const letterPaper=new T.Mesh(new T.PlaneGeometry(1.65,1.12),new T.MeshStandardMaterial({color:0xfff0dc,roughness:.9}));
+letterPaper.rotation.x=-Math.PI/2; letterPaper.position.set(0,1.23,0); letterTable.add(letterPaper);
+const letterText=new T.Mesh(new T.PlaneGeometry(1.48,.9),canvasSign('HAPPY NEW YEAR SHIVUU',1024,220,'#9d356c'));
+letterText.rotation.x=-Math.PI/2; letterText.position.set(0,1.245,0); letterTable.add(letterText);
+const rose=ball(letterTable,.95,1.38,.48,.18,new T.MeshStandardMaterial({color:0xff4c91,emissive:0x9d174d,emissiveIntensity:.4}));
+const letterLight=new T.PointLight(0xffb6d8,1.2,7); letterLight.position.set(0,2.3,0); letterTable.add(letterLight);
+
+// Docked New Year boat. The cinematic sequence is started by interacting at the dock.
+const newYearShip=new T.Group(); newYearShip.position.set(0,0,-39); scene.add(newYearShip);
+const hullMat=new T.MeshStandardMaterial({color:0x352044,metalness:.28,roughness:.38});
+const hull=new T.Mesh(new T.CylinderGeometry(2.15,2.55,8,8,1,false),hullMat);
+hull.rotation.z=Math.PI/2; hull.scale.set(.72,.55,1); hull.position.y=.8; newYearShip.add(hull);
+box(newYearShip,0,1.55,0,4.6,.16,2.5,tableWood);
+beam(newYearShip,[0,1.6,0],[0,7.2,0],.11,gold);
+const sail=new T.Mesh(new T.PlaneGeometry(3.1,4.6),new T.MeshStandardMaterial({color:0xffd7e9,side:T.DoubleSide,roughness:.85}));
+sail.position.set(0,4.1,.08); sail.rotation.y=.12; newYearShip.add(sail);
+const sailHeart=new T.Mesh(new T.ShapeGeometry(stageHeartShape),new T.MeshBasicMaterial({color:0xff70b7,side:T.DoubleSide}));
+sailHeart.position.set(0,3.8,.14); sailHeart.scale.set(.55,.55,1); newYearShip.add(sailHeart);
+const shipLantern=new T.PointLight(0xffb8de,1.5,12); shipLantern.position.set(0,2.2,0); newYearShip.add(shipLantern);
+
 
 // Soft glow used by fairy lights, lanterns and petals.
 const dot = document.createElement('canvas');
@@ -1433,7 +1514,10 @@ const points = [
     ['Cosmic Hoops 🏀', 27, 5, 3.1, 'hoops'],
     ['Prize Claw 🎁', 31, 5, 3.1, 'claw'],
     ['Moon Garden 🌸', -27, 13, 8, 'garden'],
-    ['New Year Fireworks 🎆', 0, -34, 9, 'fireworks']
+    ['New Year Fireworks 🎆', 0, -34, 9, 'fireworks'],
+    ['Couple Swing 💞', -13, 1, 3.2, 'coupleswing'],
+    ['Read Shivuu’s letter 💌', 12, 12, 3.2, 'letter'],
+    ['New Year ship 🚢', 0, -35, 5, 'newyearship']
 ];
 
 
@@ -1772,6 +1856,43 @@ function wish() {
     fireworks();
     $('wish').classList.add('hidden');
 }
+let newYearVoyageActive=false;
+function startNewYearVoyage(){
+    if(!me || newYearVoyageActive) return;
+    newYearVoyageActive=true;
+    const partner=[...others.values()][0];
+    const start=clock.elapsedTime;
+    const origin=me.position.clone();
+    const remoteOrigin=partner?.position.clone();
+    const overlay=document.createElement('div');
+    overlay.style.cssText='position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:linear-gradient(#080d25bb,#170b2de8);color:#ffe6f5;text-align:center;font:900 clamp(28px,7vw,64px) Georgia,serif;text-shadow:0 0 24px #ff70bd;pointer-events:none;opacity:0;transition:opacity 1.2s';
+    overlay.textContent='HAPPY NEW YEAR SHIVUU ✨';
+    document.body.append(overlay);
+    const finish=()=>{
+        overlay.style.opacity='1';
+        cameraDistance=20; cameraPitch=.08;
+        me.position.set(0,1.7,-39);
+        me.rotation.y=Math.PI;
+        if(partner){partner.position.set(.75,1.7,-39);partner.rotation.y=Math.PI;}
+        setTimeout(()=>{overlay.style.opacity='0';setTimeout(()=>overlay.remove(),1400);newYearVoyageActive=false;},6500);
+    };
+    // Move the couple toward the dock, then glide the ship into the moonlit ocean.
+    me.position.lerp(new T.Vector3(0,0,-35),.7);
+    if(partner) partner.position.lerp(new T.Vector3(.75,0,-35),.7);
+    cameraYaw=0; cameraPitch=.16; cameraDistance=10;
+    const animateShip=()=>{
+        if(!newYearVoyageActive)return;
+        const t=clock.elapsedTime-start;
+        newYearShip.position.z=-39-Math.min(24,Math.max(0,t-2)*1.8);
+        newYearShip.position.y=.12+Math.sin(t*1.7)*.08;
+        newYearShip.rotation.y=Math.sin(t*.22)*.06;
+        cameraTarget.set(newYearShip.position.x,newYearShip.position.y+3.2,newYearShip.position.z-1);
+        if(t>4) finish();
+        else requestAnimationFrame(animateShip);
+    };
+    requestAnimationFrame(animateShip);
+    socket?.emit('ride','New Year Voyage');
+}
 function endRide() {
     if (!ride || !me) return;
     ride = '';
@@ -1921,6 +2042,19 @@ function mini(id) {
                 }
             ]]
         );
+        return;
+    }
+
+    if (id === 'coupleswing') {
+        popup('Our little swing 💞','🪑','Sit close together and enjoy the moonlit island.',[['Sit on the swing',()=>{if(!me)return; ride='coupleswing'; rideTime=0; rideOrigin={x:me.position.x,z:me.position.z}; $('getoff').classList.remove('hidden'); $('popup').classList.add('hidden'); socket?.emit('ride','coupleswing');}]]);
+        return;
+    }
+    if (id === 'letter') {
+        popup('A letter for Shivuu 💌','💗','Happy New Year, Shivuu. Every moment with you makes my world brighter. I hope this year brings us more smiles, memories, adventures and a love that keeps growing. You are my favourite part of every year. — Hindu ❤️',['Close'].map(x=>[x,()=>{$('popup').classList.add('hidden');}]));
+        return;
+    }
+    if (id === 'newyearship') {
+        popup('Sail into 2027 🚢','🌙','Ready for our little moonlit New Year voyage?', [['Start the cinematic voyage ✨',()=>{startNewYearVoyage(); $('popup').classList.add('hidden');}]]);
         return;
     }
 
@@ -2170,6 +2304,12 @@ function frame() {
     const shared = (Date.now() % 1e7) / 1000;
     const rideActive = id => ride === id || [...others.values()].some(o => o.userData.target?.ride === id);
     wheel.rotation.z = rideActive('ferris') ? shared * 0.32 : 0;
+    // The couple swing moves gently even while empty; riders follow its pivot.
+    const swingAngle=Math.sin(clock.elapsedTime*1.15)*0.24;
+    swingSeat.rotation.x=swingAngle;
+    heartStage.rotation.y=Math.sin(clock.elapsedTime*.32)*.045;
+    heartHalo.intensity=3.0+Math.sin(clock.elapsedTime*2.1)*.55;
+
     // Gondolas stay upright; attractions move only while someone is riding.
     for (const c of wheel.children) if (c.isGroup) c.rotation.z = -wheel.rotation.z;
     horses.forEach((o, i) => { o.position.y = 1.4 + Math.sin(clock.elapsedTime * 2 + i) * 0.25; });
@@ -2230,6 +2370,13 @@ function frame() {
                 me.rotation.set(0, 0.5, 0);
                 for (const leg of (me.userData.legLimbs || [])) leg.rotation.set(-1.02, 0, 0);
                 for (const arm of (me.userData.armLimbs || [])) arm.rotation.set(-0.42, arm.rotation.y, arm.rotation.z);
+            } else if (ride === 'coupleswing') {
+                swingSeat.updateMatrixWorld(true);
+                const side=seat();
+                swingSeat.localToWorld(me.position.set(side*.55,1.35,-1.72));
+                me.rotation.set(-swingAngle*.35,Math.PI,0);
+                for(const leg of (me.userData.legLimbs||[])) leg.rotation.set(-.18,0,0);
+                for(const arm of (me.userData.armLimbs||[])) arm.rotation.set(-.2,0,arm.position.x<0?-.12:.12);
             } else if (ride === 'carousel') {
                 carousel.updateMatrixWorld(true);
                 const horse = horses[seat() > 0 ? 4 : 0];
@@ -2299,7 +2446,7 @@ function frame() {
             }
         }
 
-        if (ride && ride !== 'bench' && rideTime > 40) endRide();
+        if (ride && ride !== 'bench' && ride !== 'coupleswing' && rideTime > 40) endRide();
         me.scale.setScalar(ride ? 0.65 : 1);
         $('getoff').classList.toggle('hidden', !ride);
 
@@ -2881,7 +3028,7 @@ $('join').addEventListener('click', () => {
         if (message?.ride === 'Fireworks') wish();
         if (message?.ride === 'Cake Cut') playCakeCut(false);
         if (message?.ride === 'Sit Bench' && !ride && me) { ride='bench'; rideOrigin={x:me.position.x,z:me.position.z}; me.position.set(-9,0,8); me.rotation.y=0.5; $('getoff').classList.remove('hidden'); }
-        if (['ferris', 'coaster', 'carousel'].includes(message?.ride)) {
+        if (['ferris', 'coaster', 'carousel', 'coupleswing'].includes(message?.ride)) {
             $('sit').classList.remove('hidden');
             $('sit').onclick = () => {
                 if (!me) return;
