@@ -69,7 +69,7 @@ io.on('connection', s => {
     const joined = { id: s.id, players: [...m.values()] };
     s.emit('joined', joined);
     // Explicit acknowledgement lets the client report a real join result instead of hanging silently.
-    if (typeof acknowledge === 'function') acknowledge({ ok: true });
+    if (typeof acknowledge === 'function') acknowledge({ ok: true, ...joined });
     s.to(room).emit('playerJoined', { id: s.id, name, look, character: custom });
   });
 
