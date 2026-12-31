@@ -29,7 +29,7 @@ io.on('connection', s => {
     s.data = {};
   };
 
-  s.on('join', p => {
+  s.on('join', (p, acknowledge) => {
     if (!allow('join', 5, 10000)) return;
     p = p && typeof p === 'object' ? p : {};
     const room = text(p.room, 16, 'SHIVUU2027').toUpperCase(), name = text(p.name, 18, 'Player');
@@ -38,10 +38,18 @@ io.on('connection', s => {
     s.data = { room, name };
     if (!rooms.has(room)) rooms.set(room, new Map());
     const m = rooms.get(room);
-    if (m.size >= 2) { s.data = {}; s.emit('full'); return; }
+    if (m.size >= 2) {
+      s.data = {};
+      s.emit('full');
+      if (typeof acknowledge === 'function') acknowledge({ ok: false, message: 'Room is full' });
+      return;
+    }
     m.set(s.id, { id: s.id, name, look, x: 0, y: 0, z: 0, rot: 0 });
     s.join(room);
-    s.emit('joined', { id: s.id, players: [...m.values()] });
+    const joined = { id: s.id, players: [...m.values()] };
+    s.emit('joined', joined);
+    // Explicit acknowledgement lets the client report a real join result instead of hanging silently.
+    if (typeof acknowledge === 'function') acknowledge({ ok: true });
     s.to(room).emit('playerJoined', { id: s.id, name, look });
   });
 
