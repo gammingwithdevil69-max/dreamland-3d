@@ -511,21 +511,50 @@ function buildTerrainChunk(cx, cz) {
     }
     return group;
 }
+// Keep generated chunks in a small cache. Crossing a chunk boundary now only
+// creates the newly visible edge instead of rebuilding the entire 7x7 landscape.
 const terrainChunks = new Map();
+const terrainChunkCache = new Map();
 let lastTerrainChunkX = 99999, lastTerrainChunkZ = 99999;
 function refreshTerrainChunks(px = 0, pz = 0) {
     const ccx = Math.floor(px / 32), ccz = Math.floor(pz / 32);
     if (ccx === lastTerrainChunkX && ccz === lastTerrainChunkZ) return;
     lastTerrainChunkX = ccx; lastTerrainChunkZ = ccz;
-    for (const group of terrainChunks.values()) {
-        scene.remove(group);
-        group.traverse(o => { if (o.geometry) o.geometry.dispose(); });
-    }
-    terrainChunks.clear();
+    const wanted = new Set();
     for (let z = ccz - 3; z <= ccz + 3; z++) for (let x = ccx - 3; x <= ccx + 3; x++) {
         if (Math.hypot(x * 32, z * 32) > 178) continue;
-        const chunk = buildTerrainChunk(x, z);
-        terrainChunks.set(x + ',' + z, chunk); scene.add(chunk);
+        const key = x + ',' + z;
+        wanted.add(key);
+        let chunk = terrainChunkCache.get(key);
+        if (!chunk) {
+            chunk = buildTerrainChunk(x, z);
+            terrainChunkCache.set(key, chunk);
+        }
+        if (!terrainChunks.has(key)) {
+            terrainChunks.set(key, chunk);
+            scene.add(chunk);
+        }
+    }
+    for (const [key, chunk] of terrainChunks) {
+        if (!wanted.has(key)) {
+            scene.remove(chunk);
+            terrainChunks.delete(key);
+        }
+    }
+    // Bound memory if a player explores far beyond the original park.
+    if (terrainChunkCache.size > 100) {
+        for (const [key, chunk] of terrainChunkCache) {
+            if (wanted.has(key) || terrainChunks.has(key)) continue;
+            chunk.traverse(o => {
+                if (o.geometry) o.geometry.dispose();
+                if (o.material) {
+                    const materials = Array.isArray(o.material) ? o.material : [o.material];
+                    materials.forEach(m => m.dispose());
+                }
+            });
+            terrainChunkCache.delete(key);
+            if (terrainChunkCache.size <= 84) break;
+        }
     }
 }
 refreshTerrainChunks();
