@@ -1352,6 +1352,24 @@ function newYearGate(){
 }
 const newYearGateGroup = newYearGate();
 
+// Side-island arrival deck: a raised wooden platform with individual planks,
+// brass edge trim and short corner posts. Spawn faces inward toward the island.
+const arrivalDeck = new T.Group();
+arrivalDeck.position.set(-27,0.12,0);
+scene.add(arrivalDeck);
+const deckWood = new T.MeshStandardMaterial({color:0x81502f,roughness:.82});
+const deckEdge = new T.MeshStandardMaterial({color:0xc99755,metalness:.55,roughness:.38});
+box(arrivalDeck,0,-.12,0,8.4,.28,7.2,deckEdge);
+for(let z=-3.05;z<=3.06;z+=.52) box(arrivalDeck,0,.045,z,8.15,.12,.46,deckWood);
+for(const x of [-3.95,3.95]) for(const z of [-3.35,3.35]){
+    const post=new T.Mesh(new T.CylinderGeometry(.12,.16,.82,8),deckWood);
+    post.position.set(x,.4,z); arrivalDeck.add(post);
+    const cap=new T.Mesh(new T.SphereGeometry(.17,8,6),deckEdge);
+    cap.position.set(x,.86,z); arrivalDeck.add(cap);
+}
+const deckSign = new T.Mesh(new T.PlaneGeometry(5.2,.8),canvasSign('WELCOME TO DREAMLAND',1024,220,'#f8d8a4'));
+deckSign.position.set(0,1.55,-3.48); arrivalDeck.add(deckSign);
+
 // Large illuminated heart at the dance plaza.
 const heartStage=new T.Group(); heartStage.position.set(0,0,2.5); scene.add(heartStage);
 const stageRing=new T.Mesh(new T.TorusGeometry(4.5,.09,10,80),new T.MeshBasicMaterial({color:0xff7bc7}));
@@ -2333,7 +2351,7 @@ const motes = [];
 // the ocean. Keep the New Year island, sky and its lighting.
 const newYearWorldKeep = new Set([
     islandLand, islandBeach, islandOcean, islandMoon, islandStars,
-    newYearGateGroup, heartStage, heartHalo, coupleSwing, swingLamp,
+    newYearGateGroup, arrivalDeck, heartStage, heartHalo, coupleSwing, swingLamp,
     letterTable, newYearShip, fairyLights, lampHalos, lanterns, petals,
     // Keep the useful island-side atmosphere and furnishings from the original build.
     flowers, pond, dustMotes, ...volumetricBeams,
@@ -3090,7 +3108,7 @@ $('join').addEventListener('click', () => {
             const nextMe = avatar(name, look, characterConfig);
             const previous = me?.position?.clone();
             if (previous) nextMe.position.copy(previous);
-            else nextMe.position.set((Math.random() - 0.5) * 4, 0, 1);
+            else { nextMe.position.set(-27, 0, 0); nextMe.rotation.y = Math.PI / 2; }
 
             for (const player of others.values()) scene.remove(player);
             others.clear();
