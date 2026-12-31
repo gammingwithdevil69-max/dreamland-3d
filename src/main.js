@@ -1122,18 +1122,40 @@ function arcade(x, z, color, label) {
     );
 }
 
-arcade(16, -1, 0x9c4f9e, 'LOVE TEST');
-// Neon heart meter topper makes the compatibility cabinet a clear landmark.
-const loveMachineGlow = new T.Group();
-loveMachineGlow.position.set(16,-1,0);
-scene.add(loveMachineGlow);
-const loveHalo = new T.Mesh(new T.TorusGeometry(0.43,0.055,8,32),new T.MeshBasicMaterial({color:0xff74c8}));
-loveHalo.position.set(0,2.55,0.1); loveMachineGlow.add(loveHalo);
-const loveCore = new T.Mesh(new T.SphereGeometry(0.22,16,12),new T.MeshBasicMaterial({color:0xffb1d8}));
-loveCore.scale.set(1,1.15,0.45); loveCore.position.set(0,2.55,0.12); loveMachineGlow.add(loveCore);
-for(let i=0;i<5;i++){ const bar=box(loveMachineGlow,-0.34+i*0.17,2.0,0.58,0.1,0.12+i*0.12,0.035,new T.MeshBasicMaterial({color:[0xff8acb,0xffb6dd,0xffd4eb][i%3]})); }
-arcade(19, -1, 0x5356a4, 'HOOPS');
-arcade(22, -1, 0x9e5b87, 'CLAW');
+// Three original arcade cabinets moved into a dedicated corner away from the main path.
+arcade(29, -6, 0x9c4f9e, 'DANCE');
+arcade(32, -6, 0x5356a4, 'HOOPS');
+arcade(35, -6, 0x9e5b87, 'CLAW');
+
+// A separate, unmistakable two-person Love Test cabinet.
+function buildLoveTestMachine(x, z) {
+    const g = new T.Group();
+    g.position.set(x, 0, z);
+    scene.add(g);
+    const cabinet = new T.MeshStandardMaterial({color:0x8d367e, roughness:.38, metalness:.22});
+    const trim = new T.MeshStandardMaterial({color:0xffc2e5, emissive:0xff4fae, emissiveIntensity:.55, metalness:.45, roughness:.28});
+    const screen = new T.MeshBasicMaterial({color:0x250d3d});
+    box(g,0,1.12,0,1.75,2.24,1.05,cabinet);
+    box(g,0,1.63,.56,1.38,.82,.055,screen);
+    box(g,0,2.12,.59,1.42,.07,.06,trim);
+    const heartShape = new T.Shape();
+    heartShape.moveTo(0,-.22); heartShape.bezierCurveTo(-.5,.15,-.4,.55,0,.34);
+    heartShape.bezierCurveTo(.4,.55,.5,.15,0,-.22);
+    const heart = new T.Mesh(new T.ShapeGeometry(heartShape),new T.MeshBasicMaterial({color:0xff6fb8,side:T.DoubleSide}));
+    heart.position.set(0,1.68,.61); heart.scale.set(.72,.72,1); g.add(heart);
+    for(let i=0;i<5;i++){
+        const led=new T.Mesh(new T.SphereGeometry(.065,8,6),new T.MeshBasicMaterial({color:[0xff77bd,0xffb4dc,0xffe2f1][i%3],emissive:0xff4fae,emissiveIntensity:.65}));
+        led.position.set(-.48+i*.24,2.23,.62); g.add(led);
+    }
+    box(g,-.35,.48,.58,.28,.12,.18,trim);
+    box(g,.35,.48,.58,.28,.12,.18,trim);
+    const halo=new T.Mesh(new T.TorusGeometry(.56,.055,8,36),new T.MeshBasicMaterial({color:0xff8acb,emissive:0xff4fae,emissiveIntensity:.8}));
+    halo.position.set(0,2.67,.05); g.add(halo);
+    const topper=new T.Mesh(new T.SphereGeometry(.2,16,12),new T.MeshBasicMaterial({color:0xff9dce,emissive:0xff4fae,emissiveIntensity:1.1}));
+    topper.scale.set(1,1.2,.55); topper.position.set(0,2.68,.05); g.add(topper);
+    return g;
+}
+buildLoveTestMachine(30, 1);
 
 // Park lights
 for (let i = 0; i < 12; i++) {
@@ -1369,11 +1391,12 @@ const points = [
     ['Ferris Wheel 🎡', -19, -17, 8, 'ferris'],
     ['Roller Coaster 🎢', 18, -18, 9, 'coaster'],
     ['Carousel 🎠', 0, 20, 7, 'carousel'],
-    ['Love Test 💗', 16, -1, 3, 'love'],
+    ['Love Test 💗', 30, 1, 3.2, 'love'],
     ['Cut our cake 🎂', 9, 9, 2.8, 'cake'],
     ['Sit together 🪑', -9, 8, 2.8, 'bench'],
-    ['Basketball 🏀', 19, -1, 3, 'hoops'],
-    ['Claw Machine 🎁', 22, -1, 3, 'claw'],
+    ['Dance Arcade 💃', 29, -6, 3, 'dance'],
+    ['Basketball 🏀', 32, -6, 3, 'hoops'],
+    ['Claw Machine 🎁', 35, -6, 3, 'claw'],
     ['Moon Garden 🌸', -27, 13, 8, 'garden'],
     ['New Year Fireworks 🎆', 0, -34, 9, 'fireworks']
 ];
@@ -1694,6 +1717,14 @@ function mini(id) {
                 }
             ]]
         );
+        return;
+    }
+
+    if (id === 'dance') {
+        popup('Dreamland Dance Arcade 💃','✨','A tiny rhythm break for the two of you. Take the stage and make a memory!',[[
+            'Start dancing 💗',
+            () => { $('ptext').textContent='The dance floor is yours! Two stars, one rhythm. 💞'; socket?.emit('ride','Dance Arcade'); }
+        ]]);
         return;
     }
 
@@ -2083,7 +2114,7 @@ function frame() {
             // so players slide along scenery instead of walking through it.
             const solids = [
                 [-19,-17,3.0], [0,20,4.7], [18,-18,2.2],
-                [16,-1,1.05], [19,-1,1.05], [22,-1,1.05],
+                [30,1,1.25], [29,-6,1.05], [32,-6,1.05], [35,-6,1.05],
                 [9,9,1.15], [-9,8,0.8], [9,8,0.8], [-29,18,0.8]
             ];
             const blocked = (x,z) => solids.some(([sx,sz,r]) => Math.hypot(x-sx,z-sz) < r + 0.48);
