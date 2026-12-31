@@ -1321,7 +1321,8 @@ for (let i = 0; i < 420; i++) {
 }
 const islandStarsGeo = new T.BufferGeometry();
 islandStarsGeo.setAttribute('position', new T.Float32BufferAttribute(islandStarsPos, 3));
-scene.add(new T.Points(islandStarsGeo, new T.PointsMaterial({ color: 0xe7eaff, size: 1.25, sizeAttenuation: false })));
+const islandStars = new T.Points(islandStarsGeo, new T.PointsMaterial({ color: 0xe7eaff, size: 1.25, sizeAttenuation: false }));
+scene.add(islandStars);
 
 // New Year island centerpiece: entrance arch, glowing heart stage, couple swing,
 // letter table and a small moonlit ship dock. Keep meshes low-poly for phones.
@@ -1447,9 +1448,9 @@ for (let i = 0; i <= 40; i++) {
     const a = i / 40 * Math.PI;
     fairy.push([Math.cos(a) * 4.4, 4.1 + Math.sin(a) * 4.4, -5.5]);
 }
-glowPoints(fairy, 0xffd58a, 0.5);
+const fairyLights=glowPoints(fairy, 0xffd58a, 0.5);
 // Halos on the lamps.
-glowPoints(Array.from({ length: 10 }, (_, i) => [Math.cos(i * Math.PI / 5) * 13.2, 2.55, Math.sin(i * Math.PI / 5) * 13.2]), 0xff8fcf, 2.4);
+const lampHalos=glowPoints(Array.from({ length: 10 }, (_, i) => [Math.cos(i * Math.PI / 5) * 13.2, 2.55, Math.sin(i * Math.PI / 5) * 13.2]), 0xff8fcf, 2.4);
 
 const around = (n, spread, height) => Array.from({ length: n }, () => {
     const a=Math.random()*Math.PI*2, r=Math.sqrt(Math.random())*Math.min(40,spread*.44);
@@ -2329,9 +2330,9 @@ const motes = [];
 // Final world pass: remove leftover old-park props so nothing appears over
 // the ocean. Keep the New Year island, sky and its lighting.
 const newYearWorldKeep = new Set([
-    islandLand, islandBeach, islandOcean, islandMoon, islandStarsGeo,
+    islandLand, islandBeach, islandOcean, islandMoon, islandStars,
     newYearGateGroup, heartStage, heartHalo, coupleSwing, swingLamp,
-    letterTable, newYearShip, lanterns, petals
+    letterTable, newYearShip, fairyLights, lampHalos, lanterns, petals
 ]);
 for (const child of [...scene.children]) {
     if (child.isLight || child.material === skyDomeMaterial || child === sun.target || newYearWorldKeep.has(child)) continue;
