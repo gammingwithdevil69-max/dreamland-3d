@@ -1309,7 +1309,6 @@ function playCakeCut(announce = true) {
     cakeCutOverlay.querySelector('.cakeSceneNames').textContent = (me?.userData?.name || 'You') + '  +  ' + ([...others.values()][0]?.userData?.name || 'Your love');
     cakeCutOverlay.classList.remove('done');
     setTimeout(()=>cakeCutOverlay?.classList.add('done'),4200);
-    setTimeout(()=>{ if(cakeCutOverlay) cakeCutOverlay.classList.remove('done'); },6500);
     if(announce) socket?.emit('ride','Cake Cut');
 }
 
@@ -1637,7 +1636,7 @@ function mini(id) {
         return;
     }
     if (id === 'bench') {
-        popup('Sit together 🪑','💕','Take a little break together in the garden.',[[ 'Sit down 💗',()=>{ if(!me)return; ride='bench'; rideOrigin={x:me.position.x,z:me.position.z}; rideTime=0; me.position.set(-9,0.02,8); me.rotation.y=0.5; $('popup').classList.add('hidden'); $('getoff').classList.remove('hidden'); socket?.emit('ride','Sit Bench'); say('Enjoy your little break together 💗'); } ]]);
+        popup('Sit together 🪑','💕','Take a little break together in the garden.',[[ 'Sit down 💗',()=>{ if(!me)return; ride='bench'; rideOrigin={x:me.position.x,z:me.position.z}; rideTime=0; me.position.set(-9,0.55,8); me.rotation.y=0.5; $('popup').classList.add('hidden'); $('getoff').classList.remove('hidden'); socket?.emit('ride','Sit Bench'); say('Enjoy your little break together 💗'); } ]]);
         return;
     }
     if (id === 'love') {
@@ -2007,7 +2006,7 @@ function frame() {
                 me.rotation.set(0, Math.atan2(tangent.x, tangent.z), 0);
             } else if (ride === 'bench') {
                 // Keep the avatar seated at the bench, facing the garden path.
-                me.position.set(rideOrigin.x, 0, rideOrigin.z);
+                me.position.set(-9, 0.55, 8);
                 me.rotation.set(0, 0.5, 0);
             } else if (ride === 'carousel') {
                 carousel.updateMatrixWorld(true);
@@ -2550,7 +2549,7 @@ $('join').addEventListener('click', () => {
     socket.on('ride', message => {
         if (message?.ride === 'Fireworks') wish();
         if (message?.ride === 'Cake Cut') playCakeCut(false);
-        if (message?.ride === 'Sit Bench' && !ride && me) { ride='bench'; rideOrigin={x:me.position.x,z:me.position.z}; me.position.set(-9,0,8); me.rotation.y=0.5; $('getoff').classList.remove('hidden'); }
+        if (message?.ride === 'Sit Bench' && !ride && me) { ride='bench'; rideOrigin={x:me.position.x,z:me.position.z}; me.position.set(-9,0.55,8); me.rotation.y=0.5; $('getoff').classList.remove('hidden'); }
         if (['ferris', 'coaster', 'carousel'].includes(message?.ride)) {
             $('sit').classList.remove('hidden');
             $('sit').onclick = () => {
