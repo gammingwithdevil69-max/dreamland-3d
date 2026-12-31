@@ -1137,8 +1137,9 @@ $('join').addEventListener('click', () => {
     $('status').textContent = 'Connecting...';
     socket = window.io({
         path: '/socket.io',
-        transports: ['websocket', 'polling'],
+        transports: ['polling', 'websocket'],
         upgrade: true,
+        rememberUpgrade: false,
         reconnection: true,
         reconnectionAttempts: Infinity,
         reconnectionDelay: 800,
@@ -1148,6 +1149,7 @@ $('join').addEventListener('click', () => {
     });
 
     socket.on('connect', () => {
+        console.info('[DREAMLAND] connected via', socket.io.engine.transport.name, 'id=', socket.id);
         $('status').textContent = 'Connected — joining park...';
         socket.emit('join', { name, room });
     });
@@ -1250,8 +1252,8 @@ $('join').addEventListener('click', () => {
         }
     });
     socket.on('connect_error', error => {
-        $('status').textContent = 'Connection failed — retrying...';
-        say('Server connection failed: ' + (error.message || 'retrying automatically'));
+        $('status').textContent = 'Connection failed — ' + (error.message || 'retrying');
+        say('Connection error: ' + (error.message || 'unknown') + '. Retrying...');
         console.error('[DREAMLAND] Socket connection error:', error);
     });
     socket.on('disconnect', reason => {
