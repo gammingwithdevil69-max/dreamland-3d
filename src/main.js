@@ -2091,7 +2091,7 @@ function frame() {
     requestAnimationFrame(frame);
 
     let dt = Math.min(clock.getDelta(), 0.04);
-    if (activeCouple && clock.elapsedTime >= activeCouple.until) endCouple(false);
+    if (activeCouple && clock.elapsedTime >= activeCouple.until) endCouple(true);
     // Refresh the player-following shadow map every third frame to reduce mobile GPU cost.
     if (!mobileQuality && !ren.shadowMap.autoUpdate && (Math.floor(clock.elapsedTime * 60) % 3 === 0)) sun.shadow.needsUpdate = true;
 
