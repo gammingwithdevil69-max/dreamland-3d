@@ -689,19 +689,34 @@ if (grassBlades.instanceColor) grassBlades.instanceColor.needsUpdate = true;
 scene.add(grassBlades);
 
 // Player character
-function avatar(name, look) {
+const DEFAULT_CHARACTER = {skin:'#f2c29b',face:'Round',hair:'Spiky',hairColor:'#4a2c20',eyes:'Normal',eyeColor:'#3a2418',top:'Hoodie',topColor:'#4a6cf7',bottom:'Pants',bottomColor:'#34385e',shoeColor:'#ff7eb6'};
+let characterConfig = {...DEFAULT_CHARACTER};
+try { characterConfig = {...DEFAULT_CHARACTER, ...JSON.parse(localStorage.getItem('dreamlandChar') || '{}')}; } catch {}
+function readCharacterStudio() {
+    const get = (id, fallback) => $(id)?.value || fallback;
+    return { skin:get('charSkin',characterConfig.skin), face:get('charFace',characterConfig.face), hair:get('charHair',characterConfig.hair),
+      hairColor:get('charHairColor',characterConfig.hairColor), eyes:get('charEyes',characterConfig.eyes), eyeColor:get('charEyeColor',characterConfig.eyeColor),
+      top:get('charTop',characterConfig.top), topColor:get('charTopColor',characterConfig.topColor), bottom:get('charBottom',characterConfig.bottom),
+      bottomColor:get('charBottomColor',characterConfig.bottomColor), shoeColor:get('charShoeColor',characterConfig.shoeColor) };
+}
+function loadCharacterStudio() {
+    const map={charHair:'hair',charFace:'face',charEyes:'eyes',charTop:'top',charBottom:'bottom',charSkin:'skin',charHairColor:'hairColor',charEyeColor:'eyeColor',charTopColor:'topColor',charBottomColor:'bottomColor',charShoeColor:'shoeColor'};
+    for(const [id,key] of Object.entries(map)) if($(id)) $(id).value=characterConfig[key];
+}
+function avatar(name, look, custom = {}) {
+    const cfg = {...DEFAULT_CHARACTER, ...custom};
     const girl = look === 'girl';
     const g = new T.Group();
     const limbs = [];
-    const skin = new T.MeshStandardMaterial({ color: 0xf2c5a8, roughness: 0.78 });
-    const hairMat = new T.MeshStandardMaterial({ color: girl ? 0x34202b : 0x201b2b, roughness: 0.88 });
-    const jacket = new T.MeshStandardMaterial({ color: girl ? 0x9d477d : 0x345f9f, roughness: 0.72 });
+    const skin = new T.MeshStandardMaterial({ color: cfg.skin || 0xf2c5a8, roughness: 0.78 });
+    const hairMat = new T.MeshStandardMaterial({ color: cfg.hairColor || (girl ? 0x34202b : 0x201b2b), roughness: 0.88 });
+    const jacket = new T.MeshStandardMaterial({ color: cfg.topColor || (girl ? 0x9d477d : 0x345f9f), roughness: 0.72 });
     const shirt = new T.MeshStandardMaterial({ color: 0xfff2e8, roughness: 0.82 });
-    const pants = new T.MeshStandardMaterial({ color: girl ? 0x342b4e : 0x26344c, roughness: 0.86 });
-    const shoe = new T.MeshStandardMaterial({ color: 0x171827, roughness: 0.55 });
+    const pants = new T.MeshStandardMaterial({ color: cfg.bottomColor || (girl ? 0x342b4e : 0x26344c), roughness: 0.86 });
+    const shoe = new T.MeshStandardMaterial({ color: cfg.shoeColor || 0x171827, roughness: 0.55 });
     const goldTrim = new T.MeshStandardMaterial({ color: 0xf5c66b, metalness: 0.62, roughness: 0.3 });
     const eyeWhite = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 });
-    const iris = new T.MeshStandardMaterial({ color: girl ? 0x563b32 : 0x4b6d8c, roughness: 0.3 });
+    const iris = new T.MeshStandardMaterial({ color: cfg.eyeColor || (girl ? 0x563b32 : 0x4b6d8c), roughness: 0.3 });
     const dark = new T.MeshStandardMaterial({ color: 0x241c27, roughness: 0.7 });
     // Neck, tailored torso, shirt inset and jacket panels.
     cyl(g, 0, 1.39, 0, 0.16, 0.28, skin);
@@ -723,28 +738,29 @@ function avatar(name, look) {
         ball(g, side * 0.17, 0.18, 0.24, 0.035, goldTrim);
     }
     // Head, ears, hair cap and layered fringe.
-    ball(g, 0, 1.73, 0, 0.34, skin);
+    const faceScale = cfg.face === 'Oval' ? [0.92,1.12,0.95] : cfg.face === 'Wide' ? [1.12,0.94,0.98] : [1,1,1];
+    const headMesh = ball(g, 0, 1.73, 0, 0.34, skin); headMesh.scale.set(...faceScale);
     for (const side of [-1, 1]) {
         ball(g, side * 0.34, 1.72, 0, 0.095, skin);
         ball(g, side * 0.34, 1.72, 0.045, 0.045, new T.MeshStandardMaterial({ color: 0xc78f7b }));
     }
     ball(g, 0, 1.98, -0.035, 0.365, hairMat);
     mesh(g, new T.SphereGeometry(0.34, 28, 18, 0, Math.PI), hairMat, 0, 1.82, 0.015);
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < (cfg.hair === 'None' ? 0 : cfg.hair === 'Short' ? 3 : 5); i++) {
         const lock = mesh(g, new T.CapsuleGeometry(0.075, 0.23 + (i % 2) * 0.08, 4, 8), hairMat,
             (i - 2) * 0.105, 1.91 - Math.abs(i - 2) * 0.035, 0.275);
         lock.rotation.z = (i - 2) * -0.2;
     }
-    if (girl) {
-        mesh(g, new T.CapsuleGeometry(0.13, 0.58, 6, 10), hairMat, -0.29, 1.48, -0.08);
-        mesh(g, new T.CapsuleGeometry(0.13, 0.58, 6, 10), hairMat, 0.29, 1.48, -0.08);
-        ball(g, 0.27, 2.12, 0.12, 0.085, new T.MeshStandardMaterial({ color: 0xff8fb9 }));
+    if (girl || cfg.hair === 'Long' || cfg.hair === 'Ponytail') {
+        if(cfg.hair !== 'Ponytail') mesh(g, new T.CapsuleGeometry(0.13, 0.58, 6, 10), hairMat, -0.29, 1.48, -0.08);
+        if(cfg.hair !== 'Ponytail') mesh(g, new T.CapsuleGeometry(0.13, 0.58, 6, 10), hairMat, 0.29, 1.48, -0.08);
+        if(girl) ball(g, 0.27, 2.12, 0.12, 0.085, new T.MeshStandardMaterial({ color: 0xff8fb9 }));
     }
     // Eyes, brows, nose and smile give the face readable expression.
     for (const side of [-1, 1]) {
-        ball(g, side * 0.125, 1.75, 0.294, 0.075, eyeWhite);
-        ball(g, side * 0.125, 1.75, 0.352, 0.043, iris);
-        ball(g, side * 0.125, 1.75, 0.383, 0.021, dark);
+        ball(g, side * 0.125, 1.75, 0.294, cfg.eyes === 'Big' ? 0.09 : 0.075, eyeWhite);
+        if(cfg.eyes !== 'Happy') ball(g, side * 0.125, 1.75, 0.352, 0.043, iris);
+        if(cfg.eyes !== 'Happy') ball(g, side * 0.125, 1.75, 0.383, 0.021, dark);
         ball(g, side * 0.138, 1.77, 0.4, 0.009, eyeWhite);
         const brow = mesh(g, new T.CapsuleGeometry(0.025, 0.12, 3, 6), hairMat, side * 0.125, 1.86, 0.31);
         brow.rotation.z = side * 0.12;
@@ -784,7 +800,7 @@ function avatar(name, look) {
     const label = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(labelCanvas), transparent: true, depthWrite: false }));
     label.position.set(0, 2.58, 0); label.scale.set(2.15, 0.54, 1); g.add(label);
     scene.add(g);
-    g.userData.name = name; g.userData.look = look;
+    g.userData.name = name; g.userData.look = look; g.userData.character = cfg;
     g.userData.limbs = limbs.map(([o, side]) => [o, side, o.rotation.x]);
     return g;
 }
@@ -2022,6 +2038,14 @@ joyEl.onlostpointercapture = joyEnd;
 
 // Camera is controlled by the multi-touch pointer handlers above.
 
+
+loadCharacterStudio();
+$('saveCharacter')?.addEventListener('click', () => {
+    characterConfig = readCharacterStudio();
+    try { localStorage.setItem('dreamlandChar', JSON.stringify(characterConfig)); $('characterSaved').textContent='Saved! Your next park entry will use this look. 💗'; }
+    catch { $('characterSaved').textContent='Could not save on this browser.'; }
+});
+
 // Multiplayer connection
 $('join').addEventListener('click', () => {
     if (typeof window.io !== 'function') {
@@ -2052,7 +2076,7 @@ $('join').addEventListener('click', () => {
 
     socket.on('connect', () => {
         $('status').textContent = 'Connected — joining park...';
-        socket.emit('join', { name, room, look: $('look').value }, result => {
+        socket.emit('join', { name, room, look: $('look').value, character: characterConfig }, result => {
             if (result && result.ok === false) {
                 $('status').textContent = result.message || 'Could not join room';
                 $('join').disabled = false;
@@ -2065,7 +2089,8 @@ $('join').addEventListener('click', () => {
         myId = data.id || socket.id;
         const previous = me?.position.clone();
         if (me) scene.remove(me);
-        me = avatar(name, $('look').value);
+        characterConfig = readCharacterStudio();
+        me = avatar(name, $('look').value, characterConfig);
         me.position.copy(previous || new T.Vector3((Math.random() - 0.5) * 4, 0, 1));
         for (const [id, player] of others) {
             scene.remove(
@@ -2075,7 +2100,7 @@ $('join').addEventListener('click', () => {
         others.clear();
         for (const player of (data.players || [])) {
             if (!player || player.id === myId) continue;
-            const remote = avatar(player.name || 'Player', player.look);
+            const remote = avatar(player.name || 'Player', player.look, player.character || {});
             remote.position.set(Number(player.x) || 0, 0, Number(player.z) || 0);
             remote.rotation.y = Number(player.rot) || 0;
             others.set(player.id, remote);
@@ -2090,7 +2115,7 @@ $('join').addEventListener('click', () => {
 
     socket.on('playerJoined', player => {
         if (!player || !player.id || player.id === myId || others.has(player.id)) return;
-        others.set(player.id, avatar(player.name || 'Player', player.look));
+        others.set(player.id, avatar(player.name || 'Player', player.look, player.character || {}));
         say((player.name || 'Someone') + ' joined the park!');
         $('status').textContent = 'Connected — ' + (others.size + 1) + ' player(s)';
     });
