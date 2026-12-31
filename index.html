@@ -131,6 +131,17 @@ button,.joy,#chat{touch-action:none}
 #modal .side h1{margin:0}
 /* Compact sound toggle in the top HUD */
 #soundToggle{padding:8px 11px;font-size:10px;white-space:nowrap}
+
+/* Consent-first couple activity and cinematic moment UI */
+.coupleRequest{position:fixed;z-index:50;left:50%;top:50%;transform:translate(-50%,-50%);width:min(360px,88vw);padding:22px;border:1px solid #ffc2e388;border-radius:24px;background:linear-gradient(145deg,#452052f5,#1b1237f5);box-shadow:0 18px 70px #05020cbb;text-align:center;color:#fff}
+.coupleRequest h2{margin:0 0 10px;color:#ffe0f2;font:800 23px Georgia,serif}
+.coupleRequest p{margin:0 0 18px;color:#f1dced;font:500 14px/1.5 system-ui}
+.coupleRequestActions{display:flex;gap:10px}
+.coupleRequestActions button{flex:1;min-height:46px;border:1px solid #ffffff40;border-radius:24px;background:linear-gradient(90deg,#ff5fa2,#a875ff);color:#fff;font:800 14px system-ui}
+.coupleRequestActions button:last-child{background:#ffffff18}
+.letGo{position:fixed;z-index:12;left:50%;top:calc(76px + env(safe-area-inset-top));transform:translateX(-50%);min-height:44px}
+.coupleCinematic{position:fixed;z-index:18;left:50%;top:30%;transform:translate(-50%,-50%) scale(.9);padding:15px 24px;border:1px solid #ffd1eb88;border-radius:22px;background:#211133c9;box-shadow:0 0 35px #ff72b866;color:#ffe5f5;text-align:center;font:800 clamp(19px,4vw,28px) Georgia,serif;opacity:0;pointer-events:none;transition:opacity .35s,transform .5s;white-space:nowrap}
+.coupleCinematic.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
 </style></head><body>
 <div id="rotate"><div><span class="phone">📱↻</span>Please rotate your phone<br>to landscape to play Dreamland 💗</div></div>
 <div class="top"><div class="glass" id="status">Not connected</div><button class="action" id="fxquality" type="button" style="padding:8px 11px;font-size:10px">✨ FX: ON</button><button class="action" id="soundToggle" type="button" style="padding:8px 11px;font-size:10px">🔇 Sound OFF</button><button class="action hidden" id="exit">Exit</button></div>
