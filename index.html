@@ -56,12 +56,40 @@ button,.joy,#chat{touch-action:none}
 #rotate .phone{font-size:48px;display:block;margin-bottom:14px}
 @media(orientation:portrait){#rotate{display:flex}}
 @media(orientation:landscape) and (max-height:480px){.top{top:max(4px,env(safe-area-inset-top))}.bottom{bottom:max(5px,env(safe-area-inset-bottom))}.joy{width:104px;height:104px;flex-basis:104px}.round{width:58px;height:58px;flex-basis:58px}#interact,#getoff{bottom:75px}}
+
+/* Character studio */
+#characterStudio{margin:14px 0 10px;padding:12px;border:1px solid #f6c9e955;border-radius:16px;background:#ffffff0b;text-align:left}
+#characterStudio h3{margin:0 0 9px;color:#ffe0f2;font:700 18px Georgia,serif}
+#characterStudio .studioGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#characterStudio label{display:flex;flex-direction:column;gap:4px;color:#e8d8f3;font-size:11px}
+#characterStudio select,#characterStudio input{width:100%;min-width:0;height:38px;border:1px solid #ffffff35;border-radius:9px;background:#ffffff14;color:#fff;padding:5px 8px;font:600 12px system-ui}
+#characterStudio select option{color:#21153a}
+#characterStudio input[type=color]{padding:3px;height:38px}
+#characterStudio .studioSave{width:100%;margin-top:9px;padding:10px;border-radius:11px;background:#ffffff18;color:#fff;border:1px solid #ffffff38;font-weight:800}
 </style></head><body>
 <div id="rotate"><div><span class="phone">📱↻</span>Please rotate your phone<br>to landscape to play Dreamland 💗</div></div>
 <div class="top"><div class="glass" id="status">Not connected</div><button class="action" id="fxquality" type="button" style="padding:8px 11px;font-size:10px">✨ FX: ON</button><button class="action hidden" id="exit">Exit</button></div>
 <div class="bottom"><div class="glass hint" id="hint">Drag the world to look around. Use the joystick to explore and tap INTERACT near attractions.</div><div class="joy" id="joy"><div class="stick" id="stick"></div></div><button class="round" id="boom" aria-label="Fireworks">🎆</button><button class="round" id="chatbtn" aria-label="Chat">💬</button><button class="round" id="heart" aria-label="Send a heart">💗</button><button class="round" id="jump">↑</button><button class="action hidden" id="interact">ACTION</button></div>
 <div id="chat" class="glass hidden"><div id="log">Say hello ✨</div><input id="msg" placeholder="Message…"><button id="send">Send</button></div>
-<div id="modal"><div class="glass card"><div style="font-size:42px">🎡💗🎢</div><h1>Dreamland</h1><p>Your shared 3D date park. Meet, explore, ride and play together.</p><input class="field" id="name" value="Zero" placeholder="Your name"><input class="field" id="room" value="SHIVUU2027" placeholder="Shared room code"><select class="field" id="look" aria-label="Character"><option value="boy">I am the boy 🧑</option><option value="girl">I am the girl 👧</option></select><button class="action" id="join">Enter the park ✨</button><p class="tiny">Both players use the same room code and different names.</p></div></div>
+<div id="modal"><div class="glass card"><div style="font-size:42px">🎡💗🎢</div><h1>Dreamland</h1><p>Your shared 3D date park. Meet, explore, ride and play together.</p><input class="field" id="name" value="Zero" placeholder="Your name"><input class="field" id="room" value="SHIVUU2027" placeholder="Shared room code"><select class="field" id="look" aria-label="Character"><option value="boy">I am the boy 🧑</option><option value="girl">I am the girl 👧</option></select>
+<div id="characterStudio">
+<h3>✨ Character Studio</h3>
+<div class="studioGrid">
+<label>Hair style<select id="charHair"><option>Spiky</option><option>Short</option><option>Long</option><option>Bun</option><option>Ponytail</option><option>None</option></select></label>
+<label>Face shape<select id="charFace"><option>Round</option><option>Oval</option><option>Wide</option></select></label>
+<label>Eyes<select id="charEyes"><option>Normal</option><option>Big</option><option>Happy</option></select></label>
+<label>Outfit<select id="charTop"><option>Hoodie</option><option>T-shirt</option><option>Jacket</option></select></label>
+<label>Bottom<select id="charBottom"><option>Pants</option><option>Shorts</option><option>Skirt</option></select></label>
+<label>Skin colour<input id="charSkin" type="color" value="#f2c29b"></label>
+<label>Hair colour<input id="charHairColor" type="color" value="#4a2c20"></label>
+<label>Eye colour<input id="charEyeColor" type="color" value="#3a2418"></label>
+<label>Top colour<input id="charTopColor" type="color" value="#4a6cf7"></label>
+<label>Bottom colour<input id="charBottomColor" type="color" value="#34385e"></label>
+<label>Shoe colour<input id="charShoeColor" type="color" value="#ff7eb6"></label>
+</div>
+<button class="studioSave" id="saveCharacter" type="button">Save my character 💗</button>
+<p class="tiny" id="characterSaved">Your look is saved on this device.</p>
+</div><button class="action" id="join">Enter the park ✨</button><p class="tiny">Both players use the same room code and different names.</p></div></div>
 <div id="newyear" class="glass hidden"></div><div id="wish" class="hidden">Happy New Year<br>Shivuu Baby 💗<br>2027</div><button class="action hidden" id="getoff">Get off ride ⬇</button><button class="action hidden" id="sit">Sit together 💞</button><div id="popup" class="hidden"><div class="glass card"><div id="emoji" style="font-size:38px">💗</div><h2 id="ptitle"></h2><p id="ptext"></p><div id="opts"></div><button class="action" id="close">Back to park</button></div></div><div id="toast" class="glass hidden"></div>
 <script src="/socket.io/socket.io.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
