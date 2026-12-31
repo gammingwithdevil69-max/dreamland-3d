@@ -58,6 +58,8 @@ button,.joy,#chat{touch-action:none}
 @media(orientation:landscape) and (max-height:480px){.top{top:max(4px,env(safe-area-inset-top))}.bottom{bottom:max(5px,env(safe-area-inset-bottom))}.joy{width:104px;height:104px;flex-basis:104px}.round{width:58px;height:58px;flex-basis:58px}#interact,#getoff{bottom:75px}}
 
 /* Character studio */
+#preview{display:block;width:220px;height:250px;max-width:100%;margin:0 auto 10px;border-radius:18px;background:radial-gradient(circle at 50% 35%,#7a4f9e,#241640);touch-action:pan-y}
+@media(orientation:landscape) and (min-width:600px){#characterStudio{display:grid;grid-template-columns:200px 1fr;gap:12px;align-items:start}#characterStudio h3,#characterStudio .tiny{grid-column:1/-1}#preview{width:200px;height:227px;position:sticky;top:8px}}
 #characterStudio{margin:14px 0 10px;padding:12px;border:1px solid #f6c9e955;border-radius:16px;background:#ffffff0b;text-align:left}
 #characterStudio h3{margin:0 0 9px;color:#ffe0f2;font:700 18px Georgia,serif}
 #characterStudio .studioGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -74,7 +76,9 @@ button,.joy,#chat{touch-action:none}
 <div id="modal"><div class="glass card"><div style="font-size:42px">🎡💗🎢</div><h1>Dreamland</h1><p>Your shared 3D date park. Meet, explore, ride and play together.</p><input class="field" id="name" value="Zero" placeholder="Your name"><input class="field" id="room" value="SHIVUU2027" placeholder="Shared room code"><select class="field" id="look" aria-label="Character"><option value="boy">I am the boy 🧑</option><option value="girl">I am the girl 👧</option></select>
 <div id="characterStudio">
 <h3>✨ Character Studio</h3>
+<canvas id="preview" aria-label="Live character preview"></canvas>
 <div class="studioGrid">
+<label>Accessory<select id="charAccessory"><option>None</option><option>Glasses</option><option>Crown</option><option>Flower</option></select></label>
 <label>Hair style<select id="charHair"><option>Spiky</option><option>Short</option><option>Long</option><option>Bun</option><option>Ponytail</option><option>None</option></select></label>
 <label>Face shape<select id="charFace"><option>Round</option><option>Oval</option><option>Wide</option></select></label>
 <label>Eyes<select id="charEyes"><option>Normal</option><option>Big</option><option>Happy</option></select></label>
