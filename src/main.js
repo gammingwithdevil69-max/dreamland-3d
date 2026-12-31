@@ -1635,6 +1635,14 @@ function seat() {
     return partner && myId > partner ? 1 : -1;
 }
 
+// Two distinct places on the same garden bench. The ID-based side is stable
+// on both clients, so the couple never stacks into one another's avatar.
+function benchSeatPosition() {
+    const side = seat() * 0.58;
+    const c = Math.cos(0.5), sn = Math.sin(0.5);
+    return { x: -9 + side * c, z: 8 - side * sn };
+}
+
 // Attraction interactions
 function mini(id) {
     if (id === 'cake') {
@@ -1642,7 +1650,7 @@ function mini(id) {
         return;
     }
     if (id === 'bench') {
-        popup('Sit together 🪑','💕','Take a little break together in the garden.',[[ 'Sit down 💗',()=>{ if(!me)return; ride='bench'; rideOrigin={x:me.position.x,z:me.position.z}; rideTime=0; me.position.set(-9,0,8); me.rotation.y=0.5; $('popup').classList.add('hidden'); $('getoff').classList.remove('hidden'); socket?.emit('ride','Sit Bench'); say('Enjoy your little break together 💗'); } ]]);
+        popup('Sit together 🪑','💕','Take a little break together in the garden.',[[ 'Sit down 💗',()=>{ if(!me)return; ride='bench'; rideOrigin={x:me.position.x,z:me.position.z}; rideTime=0; const p=benchSeatPosition(); me.position.set(p.x,0,p.z); me.rotation.y=0.5; $('popup').classList.add('hidden'); $('getoff').classList.remove('hidden'); socket?.emit('ride','Sit Bench'); say('Enjoy your little break together 💗'); } ]]);
         return;
     }
     if (id === 'love') {
@@ -2013,7 +2021,8 @@ function frame() {
             } else if (ride === 'bench') {
                 // Root stays at ground level: the bench seat is below the pelvis.
                 // Bend both legs forward and bring the hands gently toward the lap.
-                me.position.set(-9, 0, 8);
+                const p = benchSeatPosition();
+                me.position.set(p.x, 0, p.z);
                 me.rotation.set(0, 0.5, 0);
                 for (const leg of (me.userData.legLimbs || [])) leg.rotation.set(-1.02, 0, 0);
                 for (const arm of (me.userData.armLimbs || [])) arm.rotation.set(-0.42, arm.rotation.y, arm.rotation.z);
