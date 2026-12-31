@@ -1,25 +1,830 @@
-import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';import{io}from'/socket.io/socket.io.js';
-const scene=new T.Scene();scene.background=new T.Color(0x170d35);scene.fog=new T.Fog(0x170d35,45,110);const cam=new T.PerspectiveCamera(65,innerWidth/innerHeight,.1,180),ren=new T.WebGLRenderer({antialias:true});ren.setPixelRatio(Math.min(devicePixelRatio,2));ren.setSize(innerWidth,innerHeight);ren.shadowMap.enabled=true;document.body.append(ren.domElement);
-scene.add(new T.HemisphereLight(0xe9caff,0x382344,2));let sun=new T.DirectionalLight(0xffd8f2,2.3);sun.position.set(-15,28,12);sun.castShadow=true;scene.add(sun);let glow=new T.PointLight(0xff70c7,100,60);glow.position.set(0,10,0);scene.add(glow);
-const M=c=>new T.MeshStandardMaterial({color:c,roughness:.55}),pink=M(0xff8fcf),purple=M(0x9d7be7),gold=M(0xffd39a),dark=M(0x281a3d),white=M(0xffeafa);
-function mesh(g,geo,mat,x,y,z){let o=new T.Mesh(geo,mat);o.position.set(x,y,z);o.castShadow=true;g.add(o);return o}function box(g,x,y,z,w,h,d,m){return mesh(g,new T.BoxGeometry(w,h,d),m,x,y,z)}function cyl(g,x,y,z,r,h,m){return mesh(g,new T.CylinderGeometry(r,r,h,20),m,x,y,z)}function ball(g,x,y,z,r,m){return mesh(g,new T.SphereGeometry(r,18,14),m,x,y,z)}
-let floor=mesh(scene,new T.CircleGeometry(58,90),M(0x332448),0,-.2,0);floor.rotation.x=-Math.PI/2;let ring=mesh(scene,new T.RingGeometry(10,13,80),M(0x80577f),0,.01,0);ring.rotation.x=-Math.PI/2;
-for(let i=0;i<30;i++){let a=i*2.4,r=19+i%4*4,x=Math.cos(a)*r,z=Math.sin(a)*r;cyl(scene,x,.8,z,.2,1.6,dark);ball(scene,x,2,z,1.1,i%2?M(0x9c65a6):M(0xc276ae))}
-function avatar(name,body,hair){let g=new T.Group();cyl(g,0,.83,0,.32,1,M(body));ball(g,0,1.65,0,.42,M(0xffd1bd));ball(g,0,1.94,-.04,.45,M(hair));ball(g,-.14,1.68,.38,.04,dark);ball(g,.14,1.68,.38,.04,dark);for(let x of[-.17,.17]){cyl(g,x,.25,0,.11,.5,dark);cyl(g,x,1.15,0,.1,.5,M(0xffd1bd))}scene.add(g);g.userData.name=name;return g}
-function buildWheel(){let g=new T.Group();g.position.set(-19,0,-17);scene.add(g);cyl(g,0,3,0,.35,6,dark);let w=new T.Group();w.position.y=6.2;g.add(w);mesh(w,new T.TorusGeometry(5.2,.14,10,60),pink,0,0,0);for(let i=0;i<12;i++){let a=i*Math.PI/6;let s=box(w,Math.cos(a)*2.6,Math.sin(a)*2.6,0,.07,5.2,.07,gold);s.rotation.z=a;let c=new T.Group();c.position.set(Math.cos(a)*5.2,Math.sin(a)*5.2,0);box(c,0,-.35,0,.9,.7,.8,purple);w.add(c)}return w}let wheel=buildWheel();
-let coaster=new T.Group();coaster.position.set(18,0,-18);scene.add(coaster);let pts=[];for(let i=0;i<=100;i++){let a=i/100*Math.PI*2;pts.push(new T.Vector3(Math.cos(a)*7,2.4+Math.sin(a*2)*1.5,Math.sin(a)*5))}let curve=new T.CatmullRomCurve3(pts,true);mesh(coaster,new T.TubeGeometry(curve,160,.13,8,true),pink,0,0,0);let cart=new T.Group();box(cart,0,0,0,1.4,.5,1,purple);coaster.add(cart);
-let carousel=new T.Group();carousel.position.set(0,0,20);scene.add(carousel);cyl(carousel,0,.3,0,5,.6,purple);cyl(carousel,0,3,0,.18,5,gold);mesh(carousel,new T.ConeGeometry(5.3,2,32),pink,0,5.7,0);for(let i=0;i<8;i++){let a=i*Math.PI/4,x=Math.cos(a)*3.5,z=Math.sin(a)*3.5;cyl(carousel,x,2,z,.07,3.8,gold);ball(carousel,x,1,z,.5,white)}
-function arcade(x,z,color,label){let g=new T.Group();g.position.set(x,0,z);scene.add(g);box(g,0,1.1,0,1.5,2.2,1,M(color));box(g,0,1.6,.53,1.1,.7,.04,dark);ball(g,-.3,.5,.6,.12,pink);ball(g,.3,.5,.6,.12,purple);let c=document.createElement('canvas');c.width=256;c.height=64;let q=c.getContext('2d');q.fillStyle='white';q.font='bold 25px Arial';q.textAlign='center';q.fillText(label,128,42);let p=mesh(g,new T.PlaneGeometry(1.1,.28),new T.MeshBasicMaterial({map:new T.CanvasTexture(c),transparent:true}),0,2,.54)}arcade(16,-1,0x9c4f9e,'LOVE TEST');arcade(19,-1,0x5356a4,'HOOPS');arcade(22,-1,0x9e5b87,'CLAW');
-for(let i=0;i<12;i++){let a=i*Math.PI/6,x=Math.cos(a)*11.5,z=Math.sin(a)*11.5;cyl(scene,x,.8,z,.06,1.6,dark);ball(scene,x,1.7,z,.22,i%2?pink:purple)}
-function sign(txt,x,z){let c=document.createElement('canvas');c.width=512;c.height=100;let q=c.getContext('2d');q.fillStyle='#ffe0f4';q.font='bold 52px Georgia';q.textAlign='center';q.fillText(txt,256,68);let o=mesh(scene,new T.PlaneGeometry(5,1),new T.MeshBasicMaterial({map:new T.CanvasTexture(c),transparent:true}),x,3,z);o.rotation.y=x>0?-.3:0}sign('DREAMLAND',0,-10);sign('MOON GARDEN',-27,13);
-let me=null,socket=null,myId='',others=new Map(),keys={},joy={x:0,y:0},near=null,ride='',rideTime=0,vy=0,last=0;const points=[['Ferris Wheel 🎡',-19,-17,8,'ferris'],['Roller Coaster 🎢',18,-18,9,'coaster'],['Carousel 🎠',0,20,7,'carousel'],['Love Test 💗',16,-1,3,'love'],['Basketball 🏀',19,-1,3,'hoops'],['Claw Machine 🎁',22,-1,3,'claw'],['Moon Garden 🌸',-27,13,8,'garden'],['New Year Fireworks 🎆',0,-34,9,'fireworks']];
-function popup(title,emoji,text,actions=[]){$('popup').classList.remove('hidden');$('ptitle').textContent=title;$('emoji').textContent=emoji;$('ptext').textContent=text;$('opts').innerHTML='';actions.forEach(([t,fn])=>{let b=document.createElement('button');b.className='action';b.textContent=t;b.onclick=fn;$('opts').append(b)})}function $(id){return document.getElementById(id)}$('close').onclick=()=>$('popup').classList.add('hidden');function say(t){$('toast').textContent=t;$('toast').classList.remove('hidden');setTimeout(()=>$('toast').classList.add('hidden'),2400)}
-function interact(id){if(id==='ferris'||id==='coaster'||id==='carousel'){ride=id;rideTime=0;socket?.emit('ride',id);popup(id==='ferris'?'Ferris Wheel 🎡':id==='coaster'?'Roller Coaster 🎢':'Dream Carousel 🎠','🎟️','Your ride is ready! Start the ride and enjoy the view together.',[['Start ride 💫',()=>{$('popup').classList.add('hidden');say('Enjoy the ride together! 💗')}]]);return}
-if(id==='love')popup('Love Test Machine','💗','A completely playful compatibility reading — the real score is how much fun you have together!',[['Test our chemistry ✨',()=>{$('ptext').textContent=(92+Math.floor(Math.random()*9))+'% compatibility! Dreamland predicts plenty of smiles. 💞';socket?.emit('ride','Love Test')} ]]);
- }
-function mini(id){if(id==='love'){popup('Love Test Machine','💗','A playful compatibility reading — the real score is how much fun you have together!',[['Test our chemistry ✨',()=>{$('ptext').textContent=(92+Math.floor(Math.random()*9))+'%! Dreamland predicts plenty of smiles. 💞';socket?.emit('ride','Love Test')}]]);return}if(id==='hoops'){popup('Cosmic Hoops','🏀','Take five imaginary shots at the glowing hoop.',[['Shoot! 🏀',()=>{$('ptext').textContent='You scored '+Array.from({length:5},()=>Math.random()>.4?1:0).reduce((a,b)=>a+b,0)+' out of 5. MVP energy!';socket?.emit('ride','Basketball')}]]);return}if(id==='claw'){popup('Prize Claw','🎁','Try your luck and win a tiny Dreamland prize.',[['Drop the claw',()=>{$('ptext').textContent='You won '+['a plush moon 🌙','a sparkling heart 💖','a star for Shivuu ⭐','a lucky charm 🍀'][Math.floor(Math.random()*4)]+'!';socket?.emit('ride','Claw machine')}]]);return}if(id==='garden'){popup('Moon Garden','🌸','A quiet place beneath glowing blossoms. Make a wish together.',[['Make a wish ✨',()=>{$('ptext').textContent='Your wish is floating into the night sky. May this year be magical. 💜'}]]);return}popup('New Year Fireworks','🎆','Ready to light up the sky?',[['Launch fireworks 🎇',()=>{for(let i=0;i<10;i++)setTimeout(()=>{let l=new T.PointLight([0xff80c8,0x9c8aff,0xffd58a][i%3],220,35);l.position.set((Math.random()-.5)*35,8+Math.random()*12,-28);scene.add(l);setTimeout(()=>scene.remove(l),800)},i*160);$('ptext').textContent='Happy New Year! Here is to adventures, laughter and lovely memories together. 💗';socket?.emit('ride','Fireworks')}]]);}
-function frame(){requestAnimationFrame(frame);let dt=Math.min(clock.getDelta(),.04);wheel.rotation.z+=dt*.32;carousel.rotation.y+=dt*.35;cart.position.copy(curve.getPoint((clock.elapsedTime*.09)%1));cart.lookAt(curve.getPoint((clock.elapsedTime*.09+.01)%1));if(me){if(ride==='ferris'){rideTime+=dt;me.position.set(-19+Math.sin(rideTime*.32)*5.2,Math.max(0,6.2+Math.cos(rideTime*.32)*5.2-1),-17)}else if(ride==='coaster'){rideTime+=dt;let p=curve.getPoint(rideTime*.16%1);me.position.set(18+p.x,p.y,-18+p.z)}else if(ride==='carousel'){rideTime+=dt;me.position.set(Math.cos(rideTime*.35)*3.5,0,20+Math.sin(rideTime*.35)*3.5)}else{let x=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joy.x,z=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0)+joy.y,l=Math.hypot(x,z)||1;if(l>1){x/=l;z/=l}if(Math.abs(x)+Math.abs(z)>.01){me.rotation.y=Math.atan2(x,z);me.position.x+=x*6*dt;me.position.z+=z*6*dt}if(keys.Space&&me.position.y<.03)vy=6;vy-=18*dt;me.position.y=Math.max(0,me.position.y+vy*dt);if(!me.position.y)vy=0}me.position.x=T.MathUtils.clamp(me.position.x,-48,48);me.position.z=T.MathUtils.clamp(me.position.z,-48,48);cam.position.lerp(new T.Vector3(me.position.x+Math.sin(me.rotation.y)*7,me.position.y+6,me.position.z+Math.cos(me.rotation.y)*7),.1);cam.lookAt(me.position.x,me.position.y+1.2,me.position.z);near=null;let dmin=99;for(let p of points){let d=Math.hypot(me.position.x-p[1],me.position.z-p[2]);if(d<p[3]&&d<dmin){near=p;dmin=d}}$('interact').classList.toggle('hidden',!near);$('hint').textContent=near?'Nearby: '+near[0]+' — tap INTERACT':'Explore the park. Walk near an attraction and press INTERACT.';if(socket&&performance.now()-last>90){socket.volatile.emit('move',{x:me.position.x,z:me.position.z,rot:me.rotation.y});last=performance.now()}}for(let [id,a]of others){}ren.render(scene,cam)}const clock=new T.Clock();frame();
-$('interact').onclick=()=>near&&mini(near[4]);$('jump').onclick=()=>{if(me&&me.position.y<.05)vy=6};addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE'&&near)mini(near[4])});addEventListener('keyup',e=>keys[e.code]=false);
-let joyEl=$('joy'),stick=$('stick'),pid=null;joyEl.onpointerdown=e=>{pid=e.pointerId;joyEl.setPointerCapture(pid);joyMove(e)};joyEl.onpointermove=e=>{if(pid===e.pointerId)joyMove(e)};function joyMove(e){let r=joyEl.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,l=Math.hypot(x,y)||1;x*=Math.min(1,42/l);y*=Math.min(1,42/l);joy.x=x/42;joy.y=y/42;stick.style.transform=`translate(${x}px,${y}px)`}function joyEnd(){pid=null;joy.x=joy.y=0;stick.style.transform=''}joyEl.onpointerup=joyEnd;joyEl.onpointercancel=joyEnd;
-$('join').onclick=()=>{socket=io();let name=$('name').value.trim()||'Player',room=$('room').value.trim().toUpperCase()||'SHIVUU2027';socket.on('connect',()=>socket.emit('join',{name,room}));socket.on('joined',d=>{myId=d.id;me=avatar(name,0xff9bcf,0x56305d);me.position.set(Math.random()*3-1.5,0,Math.random()*3-1.5);d.players.forEach(addOther);$('modal').classList.add('hidden');$('status').textContent='Online · '+room;say('Welcome to Dreamland, '+name+'! ✨')});socket.on('playerMove',p=>{let a=others.get(p.id);if(!a){addOther(p);a=others.get(p.id)}a.position.lerp(new T.Vector3(p.x,0,p.z),.6);a.rotation.y=p.rot});socket.on('playerJoined',p=>say(p.name+' joined the park 💗'));socket.on('playerLeft',p=>{let a=others.get(p.id);if(a){scene.remove(a);others.delete(p.id)}say(p.name+' left')});socket.on('chat',m=>{let d=document.createElement('div');d.textContent=m.name+': '+m.text;$('log').append(d);$('log').scrollTop=$('log').scrollHeight});socket.on('ride',r=>say(r.name+' is enjoying '+r.ride+' ✨'));socket.on('disconnect',()=>$('status').textContent='Disconnected')};function addOther(p){if(p.id===myId)return;let a=avatar(p.name,0xb89aff,0x33234c);a.position.set(p.x||0,0,p.z||0);others.set(p.id,a)}
-$('send').onclick=()=>{let t=$('msg').value.trim();if(t&&socket){socket.emit('chat',t);$('msg').value=''}};$('msg').onkeydown=e=>{if(e.key==='Enter')$('send').click()};$('exit').onclick=()=>location.reload();addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();ren.setSize(innerWidth,innerHeight)});cam.position.set(0,7,9);
+import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const scene = new T.Scene();
+scene.background = new T.Color(0x170d35);
+scene.fog = new T.Fog(0x170d35, 45, 110);
+
+const cam = new T.PerspectiveCamera(65, innerWidth / innerHeight, 0.1, 180);
+const ren = new T.WebGLRenderer({ antialias: true });
+
+ren.setPixelRatio(Math.min(devicePixelRatio, 2));
+ren.setSize(innerWidth, innerHeight);
+ren.shadowMap.enabled = true;
+document.body.append(ren.domElement);
+
+scene.add(new T.HemisphereLight(0xe9caff, 0x382344, 2));
+
+let sun = new T.DirectionalLight(0xffd8f2, 2.3);
+sun.position.set(-15, 28, 12);
+sun.castShadow = true;
+scene.add(sun);
+
+let glow = new T.PointLight(0xff70c7, 100, 60);
+glow.position.set(0, 10, 0);
+scene.add(glow);
+
+const M = c => new T.MeshStandardMaterial({ color: c, roughness: 0.55 });
+const pink = M(0xff8fcf);
+const purple = M(0x9d7be7);
+const gold = M(0xffd39a);
+const dark = M(0x281a3d);
+const white = M(0xffeafa);
+
+function mesh(g, geo, mat, x, y, z) {
+    let o = new T.Mesh(geo, mat);
+    o.position.set(x, y, z);
+    o.castShadow = true;
+    g.add(o);
+    return o;
+}
+
+function box(g, x, y, z, w, h, d, m) {
+    return mesh(g, new T.BoxGeometry(w, h, d), m, x, y, z);
+}
+
+function cyl(g, x, y, z, r, h, m) {
+    return mesh(g, new T.CylinderGeometry(r, r, h, 20), m, x, y, z);
+}
+
+function ball(g, x, y, z, r, m) {
+    return mesh(g, new T.SphereGeometry(r, 18, 14), m, x, y, z);
+}
+
+// Park floor
+let floor = mesh(scene, new T.CircleGeometry(58, 90), M(0x332448), 0, -0.2, 0);
+floor.rotation.x = -Math.PI / 2;
+
+let ring = mesh(scene, new T.RingGeometry(10, 13, 80), M(0x80577f), 0, 0.01, 0);
+ring.rotation.x = -Math.PI / 2;
+
+// Trees
+for (let i = 0; i < 30; i++) {
+    let a = i * 2.4;
+    let r = 19 + (i % 4) * 4;
+    let x = Math.cos(a) * r;
+    let z = Math.sin(a) * r;
+
+    cyl(scene, x, 0.8, z, 0.2, 1.6, dark);
+    ball(scene, x, 2, z, 1.1, i % 2 ? M(0x9c65a6) : M(0xc276ae));
+}
+
+// Player character
+function avatar(name, body, hair) {
+    let g = new T.Group();
+
+    cyl(g, 0, 0.83, 0, 0.32, 1, M(body));
+    ball(g, 0, 1.65, 0, 0.42, M(0xffd1bd));
+    ball(g, 0, 1.94, -0.04, 0.45, M(hair));
+
+    ball(g, -0.14, 1.68, 0.38, 0.04, dark);
+    ball(g, 0.14, 1.68, 0.38, 0.04, dark);
+
+    for (let x of [-0.17, 0.17]) {
+        cyl(g, x, 0.25, 0, 0.11, 0.5, dark);
+        cyl(g, x, 1.15, 0, 0.1, 0.5, M(0xffd1bd));
+    }
+
+    scene.add(g);
+    g.userData.name = name;
+    return g;
+}
+
+// Ferris wheel
+function buildWheel() {
+    let g = new T.Group();
+    g.position.set(-19, 0, -17);
+    scene.add(g);
+
+    cyl(g, 0, 3, 0, 0.35, 6, dark);
+
+    let w = new T.Group();
+    w.position.y = 6.2;
+    g.add(w);
+
+    mesh(w, new T.TorusGeometry(5.2, 0.14, 10, 60), pink, 0, 0, 0);
+
+    for (let i = 0; i < 12; i++) {
+        let a = i * Math.PI / 6;
+        let s = box(
+            w,
+            Math.cos(a) * 2.6,
+            Math.sin(a) * 2.6,
+            0,
+            0.07,
+            5.2,
+            0.07,
+            gold
+        );
+
+        s.rotation.z = a;
+
+        let c = new T.Group();
+        c.position.set(Math.cos(a) * 5.2, Math.sin(a) * 5.2, 0);
+        box(c, 0, -0.35, 0, 0.9, 0.7, 0.8, purple);
+        w.add(c);
+    }
+
+    return w;
+}
+
+let wheel = buildWheel();
+
+// Roller coaster
+let coaster = new T.Group();
+coaster.position.set(18, 0, -18);
+scene.add(coaster);
+
+let pts = [];
+
+for (let i = 0; i <= 100; i++) {
+    let a = i / 100 * Math.PI * 2;
+    pts.push(
+        new T.Vector3(
+            Math.cos(a) * 7,
+            2.4 + Math.sin(a * 2) * 1.5,
+            Math.sin(a) * 5
+        )
+    );
+}
+
+let curve = new T.CatmullRomCurve3(pts, true);
+
+mesh(
+    coaster,
+    new T.TubeGeometry(curve, 160, 0.13, 8, true),
+    pink,
+    0,
+    0,
+    0
+);
+
+let cart = new T.Group();
+box(cart, 0, 0, 0, 1.4, 0.5, 1, purple);
+coaster.add(cart);
+
+// Carousel
+let carousel = new T.Group();
+carousel.position.set(0, 0, 20);
+scene.add(carousel);
+
+cyl(carousel, 0, 0.3, 0, 5, 0.6, purple);
+cyl(carousel, 0, 3, 0, 0.18, 5, gold);
+
+mesh(
+    carousel,
+    new T.ConeGeometry(5.3, 2, 32),
+    pink,
+    0,
+    5.7,
+    0
+);
+
+for (let i = 0; i < 8; i++) {
+    let a = i * Math.PI / 4;
+    let x = Math.cos(a) * 3.5;
+    let z = Math.sin(a) * 3.5;
+
+    cyl(carousel, x, 2, z, 0.07, 3.8, gold);
+    ball(carousel, x, 1, z, 0.5, white);
+}
+
+// Arcade machines
+function arcade(x, z, color, label) {
+    let g = new T.Group();
+    g.position.set(x, 0, z);
+    scene.add(g);
+
+    box(g, 0, 1.1, 0, 1.5, 2.2, 1, M(color));
+    box(g, 0, 1.6, 0.53, 1.1, 0.7, 0.04, dark);
+
+    ball(g, -0.3, 0.5, 0.6, 0.12, pink);
+    ball(g, 0.3, 0.5, 0.6, 0.12, purple);
+
+    let c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 64;
+
+    let q = c.getContext('2d');
+    q.fillStyle = 'white';
+    q.font = 'bold 25px Arial';
+    q.textAlign = 'center';
+    q.fillText(label, 128, 42);
+
+    mesh(
+        g,
+        new T.PlaneGeometry(1.1, 0.28),
+        new T.MeshBasicMaterial({
+            map: new T.CanvasTexture(c),
+            transparent: true
+        }),
+        0,
+        2,
+        0.54
+    );
+}
+
+arcade(16, -1, 0x9c4f9e, 'LOVE TEST');
+arcade(19, -1, 0x5356a4, 'HOOPS');
+arcade(22, -1, 0x9e5b87, 'CLAW');
+
+// Park lights
+for (let i = 0; i < 12; i++) {
+    let a = i * Math.PI / 6;
+    let x = Math.cos(a) * 11.5;
+    let z = Math.sin(a) * 11.5;
+
+    cyl(scene, x, 0.8, z, 0.06, 1.6, dark);
+    ball(scene, x, 1.7, z, 0.22, i % 2 ? pink : purple);
+}
+
+// Signs
+function sign(txt, x, z) {
+    let c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 100;
+
+    let q = c.getContext('2d');
+    q.fillStyle = '#ffe0f4';
+    q.font = 'bold 52px Georgia';
+    q.textAlign = 'center';
+    q.fillText(txt, 256, 68);
+
+    let o = mesh(
+        scene,
+        new T.PlaneGeometry(5, 1),
+        new T.MeshBasicMaterial({
+            map: new T.CanvasTexture(c),
+            transparent: true
+        }),
+        x,
+        3,
+        z
+    );
+
+    o.rotation.y = x > 0 ? -0.3 : 0;
+}
+
+sign('DREAMLAND', 0, -10);
+sign('MOON GARDEN', -27, 13);
+
+// Multiplayer and player state
+let me = null;
+let socket = null;
+let myId = '';
+let others = new Map();
+let keys = {};
+let joy = { x: 0, y: 0 };
+let near = null;
+let ride = '';
+let rideTime = 0;
+let vy = 0;
+let last = 0;
+
+const points = [
+    ['Ferris Wheel 🎡', -19, -17, 8, 'ferris'],
+    ['Roller Coaster 🎢', 18, -18, 9, 'coaster'],
+    ['Carousel 🎠', 0, 20, 7, 'carousel'],
+    ['Love Test 💗', 16, -1, 3, 'love'],
+    ['Basketball 🏀', 19, -1, 3, 'hoops'],
+    ['Claw Machine 🎁', 22, -1, 3, 'claw'],
+    ['Moon Garden 🌸', -27, 13, 8, 'garden'],
+    ['New Year Fireworks 🎆', 0, -34, 9, 'fireworks']
+];
+
+// HTML helpers
+function $(id) {
+    return document.getElementById(id);
+}
+
+function say(t) {
+    $('toast').textContent = t;
+    $('toast').classList.remove('hidden');
+
+    setTimeout(() => {
+        $('toast').classList.add('hidden');
+    }, 2400);
+}
+
+function popup(title, emoji, text, actions = []) {
+    $('popup').classList.remove('hidden');
+    $('ptitle').textContent = title;
+    $('emoji').textContent = emoji;
+    $('ptext').textContent = text;
+    $('opts').innerHTML = '';
+
+    actions.forEach(([t, fn]) => {
+        let b = document.createElement('button');
+        b.className = 'action';
+        b.textContent = t;
+        b.onclick = fn;
+        $('opts').append(b);
+    });
+}
+
+$('close').onclick = () => {
+    $('popup').classList.add('hidden');
+};
+
+// Attraction interactions
+function mini(id) {
+    if (id === 'love') {
+        popup(
+            'Love Test Machine',
+            '💗',
+            'A playful compatibility reading — the real score is how much fun you have together!',
+            [[
+                'Test our chemistry ✨',
+                () => {
+                    $('ptext').textContent =
+                        (92 + Math.floor(Math.random() * 9)) +
+                        '%! Dreamland predicts plenty of smiles. 💞';
+
+                    socket?.emit('ride', 'Love Test');
+                }
+            ]]
+        );
+        return;
+    }
+
+    if (id === 'hoops') {
+        popup(
+            'Cosmic Hoops',
+            '🏀',
+            'Take five imaginary shots at the glowing hoop.',
+            [[
+                'Shoot! 🏀',
+                () => {
+                    let score = Array.from(
+                        { length: 5 },
+                        () => Math.random() > 0.4 ? 1 : 0
+                    ).reduce((a, b) => a + b, 0);
+
+                    $('ptext').textContent =
+                        'You scored ' + score + ' out of 5. MVP energy!';
+
+                    socket?.emit('ride', 'Basketball');
+                }
+            ]]
+        );
+        return;
+    }
+
+    if (id === 'claw') {
+        popup(
+            'Prize Claw',
+            '🎁',
+            'Try your luck and win a tiny Dreamland prize.',
+            [[
+                'Drop the claw',
+                () => {
+                    let prizes = [
+                        'a plush moon 🌙',
+                        'a sparkling heart 💖',
+                        'a star for Shivuu ⭐',
+                        'a lucky charm 🍀'
+                    ];
+
+                    $('ptext').textContent =
+                        'You won ' +
+                        prizes[Math.floor(Math.random() * prizes.length)] +
+                        '!';
+
+                    socket?.emit('ride', 'Claw machine');
+                }
+            ]]
+        );
+        return;
+    }
+
+    if (id === 'garden') {
+        popup(
+            'Moon Garden',
+            '🌸',
+            'A quiet place beneath glowing blossoms. Make a wish together.',
+            [[
+                'Make a wish ✨',
+                () => {
+                    $('ptext').textContent =
+                        'Your wish is floating into the night sky. May this year be magical. 💜';
+                }
+            ]]
+        );
+        return;
+    }
+
+    if (id === 'fireworks') {
+        popup(
+            'New Year Fireworks',
+            '🎆',
+            'Ready to light up the sky?',
+            [[
+                'Launch fireworks 🎇',
+                () => {
+                    for (let i = 0; i < 10; i++) {
+                        setTimeout(() => {
+                            let l = new T.PointLight(
+                                [0xff80c8, 0x9c8aff, 0xffd58a][i % 3],
+                                220,
+                                35
+                            );
+
+                            l.position.set(
+                                (Math.random() - 0.5) * 35,
+                                8 + Math.random() * 12,
+                                -28
+                            );
+
+                            scene.add(l);
+                            setTimeout(() => scene.remove(l), 800);
+                        }, i * 160);
+                    }
+
+                    $('ptext').textContent =
+                        'Happy New Year! Here is to adventures, laughter and lovely memories together. 💗';
+
+                    socket?.emit('ride', 'Fireworks');
+                }
+            ]]
+        );
+        return;
+    }
+
+    // Rides
+    if (id === 'ferris' || id === 'coaster' || id === 'carousel') {
+        ride = id;
+        rideTime = 0;
+
+        socket?.emit('ride', id);
+
+        popup(
+            id === 'ferris'
+                ? 'Ferris Wheel 🎡'
+                : id === 'coaster'
+                    ? 'Roller Coaster 🎢'
+                    : 'Dream Carousel 🎠',
+            '🎟️',
+            'Your ride is ready! Start the ride and enjoy the view together.',
+            [[
+                'Start ride 💫',
+                () => {
+                    $('popup').classList.add('hidden');
+                    say('Enjoy the ride together! 💗');
+                }
+            ]]
+        );
+    }
+}
+
+// Main animation
+const clock = new T.Clock();
+
+function frame() {
+    requestAnimationFrame(frame);
+
+    let dt = Math.min(clock.getDelta(), 0.04);
+
+    wheel.rotation.z += dt * 0.32;
+    carousel.rotation.y += dt * 0.35;
+
+    cart.position.copy(
+        curve.getPoint((clock.elapsedTime * 0.09) % 1)
+    );
+
+    cart.lookAt(
+        curve.getPoint((clock.elapsedTime * 0.09 + 0.01) % 1)
+    );
+
+    if (me) {
+        if (ride === 'ferris') {
+            rideTime += dt;
+
+            me.position.set(
+                -19 + Math.sin(rideTime * 0.32) * 5.2,
+                Math.max(
+                    0,
+                    6.2 + Math.cos(rideTime * 0.32) * 5.2 - 1
+                ),
+                -17
+            );
+        } else if (ride === 'coaster') {
+            rideTime += dt;
+
+            let p = curve.getPoint(rideTime * 0.16 % 1);
+
+            me.position.set(
+                18 + p.x,
+                p.y,
+                -18 + p.z
+            );
+        } else if (ride === 'carousel') {
+            rideTime += dt;
+
+            me.position.set(
+                Math.cos(rideTime * 0.35) * 3.5,
+                0,
+                20 + Math.sin(rideTime * 0.35) * 3.5
+            );
+        } else {
+            let x =
+                (keys.KeyD || keys.ArrowRight ? 1 : 0) -
+                (keys.KeyA || keys.ArrowLeft ? 1 : 0) +
+                joy.x;
+
+            let z =
+                (keys.KeyS || keys.ArrowDown ? 1 : 0) -
+                (keys.KeyW || keys.ArrowUp ? 1 : 0) +
+                joy.y;
+
+            let l = Math.hypot(x, z) || 1;
+
+            if (l > 1) {
+                x /= l;
+                z /= l;
+            }
+
+            if (Math.abs(x) + Math.abs(z) > 0.01) {
+                me.rotation.y = Math.atan2(x, z);
+                me.position.x += x * 6 * dt;
+                me.position.z += z * 6 * dt;
+            }
+
+            if (keys.Space && me.position.y < 0.03) {
+                vy = 6;
+            }
+
+            vy -= 18 * dt;
+            me.position.y = Math.max(0, me.position.y + vy * dt);
+
+            if (!me.position.y) {
+                vy = 0;
+            }
+        }
+
+        me.position.x = T.MathUtils.clamp(me.position.x, -48, 48);
+        me.position.z = T.MathUtils.clamp(me.position.z, -48, 48);
+
+        cam.position.lerp(
+            new T.Vector3(
+                me.position.x + Math.sin(me.rotation.y) * 7,
+                me.position.y + 6,
+                me.position.z + Math.cos(me.rotation.y) * 7
+            ),
+            0.1
+        );
+
+        cam.lookAt(
+            me.position.x,
+            me.position.y + 1.2,
+            me.position.z
+        );
+
+        near = null;
+        let dmin = 99;
+
+        for (let p of points) {
+            let d = Math.hypot(
+                me.position.x - p[1],
+                me.position.z - p[2]
+            );
+
+            if (d < p[3] && d < dmin) {
+                near = p;
+                dmin = d;
+            }
+        }
+
+        $('interact').classList.toggle('hidden', !near);
+
+        $('hint').textContent = near
+            ? 'Nearby: ' + near[0] + ' — tap INTERACT'
+            : 'Explore the park. Walk near an attraction and press INTERACT.';
+
+        if (socket && socket.connected && performance.now() - last > 90) {
+            socket.volatile.emit('move', {
+                x: me.position.x,
+                z: me.position.z,
+                rot: me.rotation.y
+            });
+
+            last = performance.now();
+        }
+    }
+
+    ren.render(scene, cam);
+}
+
+frame();
+
+// Controls
+$('interact').onclick = () => {
+    if (near) mini(near[4]);
+};
+
+$('jump').onclick = () => {
+    if (me && me.position.y < 0.05) {
+        vy = 6;
+    }
+};
+
+addEventListener('keydown', e => {
+    keys[e.code] = true;
+
+    if (e.code === 'KeyE' && near) {
+        mini(near[4]);
+    }
+});
+
+addEventListener('keyup', e => {
+    keys[e.code] = false;
+});
+
+// Mobile joystick
+let joyEl = $('joy');
+let stick = $('stick');
+let pid = null;
+
+joyEl.onpointerdown = e => {
+    pid = e.pointerId;
+    joyEl.setPointerCapture(pid);
+    joyMove(e);
+};
+
+joyEl.onpointermove = e => {
+    if (pid === e.pointerId) {
+        joyMove(e);
+    }
+};
+
+function joyMove(e) {
+    let r = joyEl.getBoundingClientRect();
+
+    let x = e.clientX - r.left - r.width / 2;
+    let y = e.clientY - r.top - r.height / 2;
+
+    let l = Math.hypot(x, y) || 1;
+
+    x *= Math.min(1, 42 / l);
+    y *= Math.min(1, 42 / l);
+
+    joy.x = x / 42;
+    joy.y = y / 42;
+
+    stick.style.transform = `translate(${x}px,${y}px)`;
+}
+
+function joyEnd() {
+    pid = null;
+    joy.x = 0;
+    joy.y = 0;
+    stick.style.transform = '';
+}
+
+joyEl.onpointerup = joyEnd;
+joyEl.onpointercancel = joyEnd;
+
+// Multiplayer connection
+$('join').onclick = () => {
+    // The next step will add the Socket.IO browser script to index.html.
+    if (typeof window.io !== 'function') {
+        $('status').textContent = 'Connection library not loaded';
+        say('Connection setup needs one more file update. Please wait for Step 2.');
+        return;
+    }
+
+    if (socket) {
+        socket.disconnect();
+    }
+
+    let name = $('name').value.trim() || 'Player';
+    let room = $('room').value.trim().toUpperCase() || 'SHIVUU2027';
+
+    $('status').textContent = 'Connecting...';
+
+    socket = window.io({
+        reconnection: true,
+        timeout: 20000
+    });
+
+    socket.on('connect', () => {
+        $('status').textContent = 'Connected — joining park...';
+        socket.emit('join', { name, room });
+    });
+
+    socket.on('connect_error', error => {
+        $('status').textContent = 'Connection error';
+        say('Could not connect. Check your internet and try again.');
+        console.error('Socket connection error:', error.message);
+    });
+
+    socket.on('joined', d => {
+        myId = d.id;
+
+        if (me) {
+            scene.remove(me);
+        }
+
+        me = avatar(name, 0xff9bcf, 0x56305d);
+
+        me.position.set(
+            Math.random() * 3 - 1.5,
+            0,
+            Math.random() * 3 - 1.5
+        );
+
+        d.players.forEach(addOther);
+
+        $('modal').classList.add('hidden');
+        $('status').textContent = 'Online · ' + room;
+
+        say('Welcome to Dreamland, ' + name + '! ✨');
+    });
+
+    socket.on('playerMove', p => {
+        let a = others.get(p.id);
+
+        if (!a) {
+            addOther(p);
+            a = others.get(p.id);
+        }
+
+        if (a) {
+            a.position.lerp(
+                new T.Vector3(p.x, 0, p.z),
+                0.6
+            );
+
+            a.rotation.y = p.rot;
+        }
+    });
+
+    socket.on('playerJoined', p => {
+        say(p.name + ' joined the park 💗');
+    });
+
+    socket.on('playerLeft', p => {
+        let a = others.get(p.id);
+
+        if (a) {
+            scene.remove(a);
+            others.delete(p.id);
+        }
+
+        say(p.name + ' left');
+    });
+
+    socket.on('chat', m => {
+        let d = document.createElement('div');
+        d.textContent = m.name + ': ' + m.text;
+
+        $('log').append(d);
+        $('log').scrollTop = $('log').scrollHeight;
+    });
+
+    socket.on('ride', r => {
+        say(r.name + ' is enjoying ' + r.ride + ' ✨');
+    });
+
+    socket.on('disconnect', () => {
+        $('status').textContent = 'Disconnected';
+    });
+};
+
+function addOther(p) {
+    if (p.id === myId || others.has(p.id)) {
+        return;
+    }
+
+    let a = avatar(p.name, 0xb89aff, 0x33234c);
+
+    a.position.set(p.x || 0, 0, p.z || 0);
+    others.set(p.id, a);
+}
+
+// Chat
+$('send').onclick = () => {
+    let t = $('msg').value.trim();
+
+    if (t && socket && socket.connected) {
+        socket.emit('chat', t);
+        $('msg').value = '';
+    }
+};
+
+$('msg').onkeydown = e => {
+    if (e.key === 'Enter') {
+        $('send').click();
+    }
+};
+
+// Exit and screen resize
+$('exit').onclick = () => {
+    location.reload();
+};
+
+addEventListener('resize', () => {
+    cam.aspect = innerWidth / innerHeight;
+    cam.updateProjectionMatrix();
+    ren.setSize(innerWidth, innerHeight);
+});
+
+cam.position.set(0, 7, 9);
