@@ -8,7 +8,7 @@ app.get(['/', '/index.html'], (req, res) => res.sendFile(path.join(__dirname, 'i
 app.use('/src', express.static(path.join(__dirname, 'src')));
 
 const rooms = new Map();
-const text = (v, max, fallback = '') => (typeof v === 'string' ? v.replace(/[\\u0000-\\u001f\\u007f]/g, '').trim().slice(0, max) : '') || fallback;
+const text = (v, max, fallback = '') => (typeof v === 'string' ? v.replace(/[\x00-\x1f\x7f]/g, '').trim().slice(0, max) : '') || fallback;
 const num = (v, limit) => (Number.isFinite(v) ? Math.max(-limit, Math.min(limit, v)) : 0);
 
 io.on('connection', s => {
@@ -35,7 +35,7 @@ io.on('connection', s => {
   s.on('join', p => {
     if (!allow('join', 5, 10000)) return;
     p = p && typeof p === 'object' && !Array.isArray(p) ? p : {};
-    const room = text(p.room, 16, 'SHIVUU2027').toUpperCase();
+    const room = typeof p.room === 'string' ? p.room.trim().toUpperCase() : 'SHIVUU2027';
     const name = text(p.name, 18, 'Player');
     if (!/^[A-Z0-9_-]{3,16}$/.test(room)) {
       s.emit('joinError', { message: 'Room code must be 3–16 letters, numbers, _ or -.' });
@@ -49,7 +49,6 @@ io.on('connection', s => {
       m.delete(s.id);
       if (!m.size) rooms.delete(room);
       s.data = {};
-      s.emit('full');
       s.emit('joinError', { message: 'This room already has two players. Try again when a spot is free.' });
       return;
     }
