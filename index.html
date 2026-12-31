@@ -68,6 +68,31 @@ button,.joy,#chat{touch-action:none}
 #characterStudio select option{color:#21153a}
 #characterStudio input[type=color]{padding:3px;height:38px}
 #characterStudio .studioSave{width:100%;margin-top:9px;padding:10px;border-radius:11px;background:#ffffff18;color:#fff;border:1px solid #ffffff38;font-weight:800}
+
+/* Character studio layout and updated entry screen */
+#modal .card{width:min(760px,100%)}
+#preview{display:block;width:220px;height:250px;margin:0 auto 8px;border-radius:20px;background:radial-gradient(circle at 50% 35%,#7a4f9e,#241640);position:sticky;top:0;z-index:2}
+#characterStudio .studioGrid{display:flex;flex-direction:column;gap:12px}
+#characterStudio label{font-size:12px;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chips button{min-height:36px;padding:7px 12px;border-radius:18px;border:2px solid #ffffff30;background:#ffffff12;color:#fff;font:600 13px system-ui}
+.chips button.on{border-color:#ff9fd0;background:#ff6fae55;box-shadow:0 0 10px #ff6fae88}
+.chips .swatch{width:36px;padding:0;border-radius:50%}
+.chips .swatch.on{border:3px solid #fff}
+#join{position:sticky;bottom:0;z-index:3}
+@media(orientation:landscape) and (min-width:600px){#characterStudio{display:grid;grid-template-columns:200px 1fr;gap:12px;align-items:start}#characterStudio h3,#characterStudio .tiny{grid-column:1/-1}#preview{width:200px;height:227px;top:8px}}
+@media(max-height:500px){#join{position:static}#newyear{top:54px;font-size:11px;padding:4px 10px}}
+/* New entry screen */
+#modal{background:radial-gradient(circle at 20% 15%,#ff6fae55,transparent 40%),radial-gradient(circle at 85% 80%,#6f7bff55,transparent 45%),linear-gradient(160deg,#1a0f33,#3b1650 55%,#17102e)}
+#modal .card{background:#ffffff0f;border:1px solid #ffc2e355;border-radius:30px;box-shadow:0 0 50px #ff6fae44,inset 0 1px #ffffff33}
+#modal h1{font:italic 800 46px/1.15 Georgia,serif;background:linear-gradient(90deg,#ffd1e8,#ff7eb6,#c9a5ff,#ffd1e8);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;animation:shine 6s linear infinite}
+@keyframes shine{to{background-position:300% 0}}
+#modal .field{border-radius:18px;background:#0d0822aa;border:2px solid #ffffff22;text-align:center;font-weight:700}
+#modal .field:focus{outline:none;border-color:#ff9fd0;box-shadow:0 0 14px #ff6fae88}
+#join{background:linear-gradient(90deg,#ff5fa2,#a875ff);color:#fff;font-size:17px;border-radius:30px;box-shadow:0 8px 26px #ff5fa288}
+#modal::before,#modal::after{content:"💗  ✨  💕";position:fixed;left:8%;bottom:-40px;font-size:26px;white-space:pre;pointer-events:none;animation:rise 9s linear infinite}
+#modal::after{left:68%;animation-delay:4.5s}
+@keyframes rise{to{transform:translateY(-110vh) rotate(12deg);opacity:0}}
 </style></head><body>
 <div id="rotate"><div><span class="phone">📱↻</span>Please rotate your phone<br>to landscape to play Dreamland 💗</div></div>
 <div class="top"><div class="glass" id="status">Not connected</div><button class="action" id="fxquality" type="button" style="padding:8px 11px;font-size:10px">✨ FX: ON</button><button class="action hidden" id="exit">Exit</button></div>
@@ -79,7 +104,7 @@ button,.joy,#chat{touch-action:none}
 <canvas id="preview" aria-label="Live character preview"></canvas>
 <div class="studioGrid">
 <label>Accessory<select id="charAccessory"><option>None</option><option>Glasses</option><option>Crown</option><option>Flower</option></select></label>
-<label>Hair style<select id="charHair"><option>Spiky</option><option>Short</option><option>Long</option><option>Bun</option><option>Ponytail</option><option>None</option></select></label>
+<label>Hair style<select id="charHair"><option>Spiky</option><option>Short</option><option>Bob</option><option>Long</option><option>Curly</option><option>Bun</option><option>Ponytail</option><option>None</option></select></label>
 <label>Face shape<select id="charFace"><option>Round</option><option>Oval</option><option>Wide</option></select></label>
 <label>Eyes<select id="charEyes"><option>Normal</option><option>Big</option><option>Happy</option></select></label>
 <label>Outfit<select id="charTop"><option>Hoodie</option><option>T-shirt</option><option>Jacket</option></select></label>
