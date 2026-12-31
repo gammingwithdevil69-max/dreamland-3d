@@ -40,9 +40,26 @@ canvas{display:block;touch-action:none}
 #chatbtn{order:2}select.field option{color:#000}#newyear{font-size:13px;padding:7px 12px}
 #wish{position:fixed;top:24%;left:0;right:0;text-align:center;font:700 38px/1.3 Georgia,serif;color:#fff;text-shadow:0 0 12px #ff4fa3,0 0 34px #ff4fa3;z-index:4;pointer-events:none}#boom{order:2}#interact,#getoff{position:fixed;right:12px;bottom:90px;z-index:3}
 #sit{position:fixed;left:50%;transform:translateX(-50%);bottom:150px;z-index:3}
+
+/* Mobile landscape HUD and safe-area layout */
+html,body{position:fixed;inset:0;width:100%;height:100%;height:100dvh;overflow:hidden;overscroll-behavior:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+button,.joy,#chat{touch-action:none}
+.top{top:max(8px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right))}
+.bottom{bottom:max(12px,env(safe-area-inset-bottom));left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right))}
+.joy{width:clamp(112px,19vh,150px);height:clamp(112px,19vh,150px);flex-basis:clamp(112px,19vh,150px);border-width:2px;background:radial-gradient(circle,#ffffff28,#ffffff0a)}
+.stick{width:54px;height:54px;left:calc(50% - 27px);top:calc(50% - 27px)}
+.round{width:clamp(58px,10vh,72px);height:clamp(58px,10vh,72px);flex-basis:clamp(58px,10vh,72px);font-size:25px}
+#jump{order:3;background:linear-gradient(145deg,#8e7cf1dd,#d28bc9dd)}
+#interact{order:4;min-width:92px;min-height:58px;font-size:13px}
+#interact:empty:after{content:'ACTION'}
+#rotate{position:fixed;inset:0;z-index:20;background:#130b25;color:#ffe4f5;display:none;align-items:center;justify-content:center;text-align:center;padding:30px;font:700 20px Georgia,serif}
+#rotate .phone{font-size:48px;display:block;margin-bottom:14px}
+@media(orientation:portrait){#rotate{display:flex}}
+@media(orientation:landscape) and (max-height:480px){.top{top:max(4px,env(safe-area-inset-top))}.bottom{bottom:max(5px,env(safe-area-inset-bottom))}.joy{width:104px;height:104px;flex-basis:104px}.round{width:58px;height:58px;flex-basis:58px}#interact,#getoff{bottom:75px}}
 </style></head><body>
+<div id="rotate"><div><span class="phone">📱↻</span>Please rotate your phone<br>to landscape to play Dreamland 💗</div></div>
 <div class="top"><div class="glass" id="status">Not connected</div><button class="action" id="fxquality" type="button" style="padding:8px 11px;font-size:10px">✨ FX: ON</button><button class="action hidden" id="exit">Exit</button></div>
-<div class="bottom"><div class="glass hint" id="hint">Drag the world to look around. Use the joystick to explore and tap INTERACT near attractions.</div><div class="joy" id="joy"><div class="stick" id="stick"></div></div><button class="round" id="boom" aria-label="Fireworks">🎆</button><button class="round" id="chatbtn" aria-label="Chat">💬</button><button class="round" id="heart" aria-label="Send a heart">💗</button><button class="round" id="jump">↑</button><button class="action hidden" id="interact">INTERACT</button></div>
+<div class="bottom"><div class="glass hint" id="hint">Drag the world to look around. Use the joystick to explore and tap INTERACT near attractions.</div><div class="joy" id="joy"><div class="stick" id="stick"></div></div><button class="round" id="boom" aria-label="Fireworks">🎆</button><button class="round" id="chatbtn" aria-label="Chat">💬</button><button class="round" id="heart" aria-label="Send a heart">💗</button><button class="round" id="jump">↑</button><button class="action hidden" id="interact">ACTION</button></div>
 <div id="chat" class="glass hidden"><div id="log">Say hello ✨</div><input id="msg" placeholder="Message…"><button id="send">Send</button></div>
 <div id="modal"><div class="glass card"><div style="font-size:42px">🎡💗🎢</div><h1>Dreamland</h1><p>Your shared 3D date park. Meet, explore, ride and play together.</p><input class="field" id="name" value="Zero" placeholder="Your name"><input class="field" id="room" value="SHIVUU2027" placeholder="Shared room code"><select class="field" id="look" aria-label="Character"><option value="boy">I am the boy 🧑</option><option value="girl">I am the girl 👧</option></select><button class="action" id="join">Enter the park ✨</button><p class="tiny">Both players use the same room code and different names.</p></div></div>
 <div id="newyear" class="glass hidden"></div><div id="wish" class="hidden">Happy New Year<br>Shivuu Baby 💗<br>2027</div><button class="action hidden" id="getoff">Get off ride ⬇</button><button class="action hidden" id="sit">Sit together 💞</button><div id="popup" class="hidden"><div class="glass card"><div id="emoji" style="font-size:38px">💗</div><h2 id="ptitle"></h2><p id="ptext"></p><div id="opts"></div><button class="action" id="close">Back to park</button></div></div><div id="toast" class="glass hidden"></div>
