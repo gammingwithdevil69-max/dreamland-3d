@@ -2355,7 +2355,9 @@ function frame() {
                 // The gondola is a child of the rotating wheel; its local frame stays upright.
                 // Sit down inside the gondola, with feet on its floor rather than above its rim.
                 rideSeat.localToWorld(me.position.set(seat() * 0.27, -0.72, 0.02));
-                me.rotation.set(0, rideSeat.rotation.y, 0);\n                for(const leg of (me.userData.legLimbs||[])) leg.rotation.set(-0.28,0,0);\n                for(const arm of (me.userData.armLimbs||[])) arm.rotation.set(-0.18,0,arm.position.x<0?-.08:.08);
+                me.rotation.set(0, rideSeat.rotation.y, 0);
+                for(const leg of (me.userData.legLimbs||[])) leg.rotation.set(-0.28,0,0);
+                for(const arm of (me.userData.armLimbs||[])) arm.rotation.set(-0.18,0,arm.position.x<0?-.08:.08);
             } else if (ride === 'coaster') {
                 cart.updateMatrixWorld(true);
                 // Place the avatar on the cart's actual top surface and align with the track.
@@ -2370,7 +2372,10 @@ function frame() {
                 me.rotation.set(0, 0.5, 0);
                 for (const leg of (me.userData.legLimbs || [])) leg.rotation.set(-1.02, 0, 0);
                 for (const arm of (me.userData.armLimbs || [])) arm.rotation.set(-0.42, arm.rotation.y, arm.rotation.z);
-            } else if (ride === 'newyearship') {\n                me.position.set(newYearShip.position.x, newYearShip.position.y+1.72, newYearShip.position.z);\n                me.rotation.set(0,Math.PI,0);\n            } else if (ride === 'coupleswing') {
+            } else if (ride === 'newyearship') {
+                me.position.set(newYearShip.position.x, newYearShip.position.y+1.72, newYearShip.position.z);
+                me.rotation.set(0,Math.PI,0);
+            } else if (ride === 'coupleswing') {
                 swingSeat.updateMatrixWorld(true);
                 const side=seat();
                 swingSeat.localToWorld(me.position.set(side*.55,1.35,-1.72));
@@ -3025,7 +3030,8 @@ $('join').addEventListener('click', () => {
         say('That room already has two players. Try another code.');
     });
     socket.on('ride', message => {
-        if (message?.ride === 'Fireworks') wish();\n        if (message?.ride === 'New Year Voyage' && !newYearVoyageActive) startNewYearVoyage(false);
+        if (message?.ride === 'Fireworks') wish();
+        if (message?.ride === 'New Year Voyage' && !newYearVoyageActive) startNewYearVoyage(false);
         if (message?.ride === 'Cake Cut') playCakeCut(false);
         if (message?.ride === 'Sit Bench' && !ride && me) { ride='bench'; rideOrigin={x:me.position.x,z:me.position.z}; me.position.set(-9,0,8); me.rotation.y=0.5; $('getoff').classList.remove('hidden'); }
         if (['ferris', 'coaster', 'carousel', 'coupleswing'].includes(message?.ride)) {
