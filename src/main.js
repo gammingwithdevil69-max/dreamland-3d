@@ -210,6 +210,49 @@ const stoneTex = paint(q => {
         }
     }
 }, 24, 3);
+// Derive tangent-space normal maps from the hand-painted texture canvases.
+// This adds lighting response to fine surface relief without extra polygons.
+function normalFromCanvas(source, strength = 2.2, repeatX = 1, repeatY = 1) {
+    const w = source.width, h = source.height;
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(source, 0, 0);
+    const src = ctx.getImageData(0, 0, w, h);
+    const gray = new Float32Array(w * h);
+    for (let i = 0; i < gray.length; i++) {
+        const p = i * 4;
+        gray[i] = (src.data[p] * 0.299 + src.data[p + 1] * 0.587 + src.data[p + 2] * 0.114) / 255;
+    }
+    const out = ctx.createImageData(w, h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const left = gray[y * w + (x + w - 1) % w];
+        const right = gray[y * w + (x + 1) % w];
+        const up = gray[((y + h - 1) % h) * w + x];
+        const down = gray[((y + 1) % h) * w + x];
+        let nx = (left - right) * strength;
+        let ny = (up - down) * strength;
+        const inv = 1 / Math.hypot(nx, ny, 1);
+        const p = (y * w + x) * 4;
+        out.data[p] = (nx * inv * 0.5 + 0.5) * 255;
+        out.data[p + 1] = (ny * inv * 0.5 + 0.5) * 255;
+        out.data[p + 2] = (inv * 0.5 + 0.5) * 255;
+        out.data[p + 3] = 255;
+    }
+    ctx.putImageData(out, 0, 0);
+    const normal = new T.CanvasTexture(c);
+    normal.wrapS = normal.wrapT = T.RepeatWrapping;
+    normal.repeat.set(repeatX, repeatY);
+    normal.anisotropy = 4;
+    return normal;
+}
+const barkNormal = normalFromCanvas(barkTex.image, 3.0, 2, 1);
+const rockNormal = normalFromCanvas(rockTex.image, 2.0, 3, 3);
+const grassNormal = normalFromCanvas(grassNoiseCanvas, 1.15, 18, 18);
+const leafNormal = normalFromCanvas(leafTex.image, 1.0, 2, 2);
+const woodNormal = normalFromCanvas(woodTex.image, 2.0, 1, 1);
+const stoneNormal = normalFromCanvas(stoneTex.image, 2.4, 24, 3);
+
 const textured = map => new T.MeshStandardMaterial({ map, roughness: 0.85 });
 
 // Fine height variation catches side-light and stops the lawn reading as a flat plane.
@@ -238,19 +281,22 @@ scene.background = paint(q => {
 scene.fog = new T.Fog(0x6b3d70, 55, 130);
 
 // Park floor
-const lawnMaterial = new T.MeshStandardMaterial({ map: grassTex, bumpMap: grassBump, bumpScale: 0.12, roughness: 0.98 });
+const lawnMaterial = new T.MeshStandardMaterial({ map: grassTex, bumpMap: grassBump, bumpScale: 0.08, normalMap: grassNormal, normalScale: new T.Vector2(0.32, 0.32), roughness: 0.98 });
 let floor = mesh(scene, new T.CircleGeometry(58, 120), lawnMaterial, 0, -0.2, 0);
 floor.receiveShadow = true;
 floor.rotation.x = -Math.PI / 2;
 
-let ring = mesh(scene, new T.RingGeometry(10, 13, 80), textured(stoneTex), 0, 0.03, 0);
+let ringMaterial = textured(stoneTex);
+ringMaterial.normalMap = stoneNormal;
+ringMaterial.normalScale.set(0.65, 0.65);
+let ring = mesh(scene, new T.RingGeometry(10, 13, 80), ringMaterial, 0, 0.03, 0);
 ring.rotation.x = -Math.PI / 2;
 
 // Mature park trees: tall trunks, forked limbs and broad layered foliage.
 const treeCanopies = [];
-const bark = textured(barkTex);
+const bark = new T.MeshStandardMaterial({ map: barkTex, normalMap: barkNormal, normalScale: new T.Vector2(0.8, 0.8), roughness: 0.92 });
 const leafMats = [0x477b45, 0x5d914d, 0x3d7045, 0x719b57, 0x557c4b].map(color =>
-    new T.MeshStandardMaterial({ color, map: leafTex, roughness: 0.96, metalness: 0.0 })
+    new T.MeshStandardMaterial({ color, map: leafTex, normalMap: leafNormal, normalScale: new T.Vector2(0.22, 0.22), roughness: 0.96, metalness: 0.0 })
 );
 const canopyGeo = new T.IcosahedronGeometry(1, 2);
 for (let i = 0; i < 30; i++) {
