@@ -626,6 +626,7 @@ function frame() {
 
     wheel.rotation.z += dt * 0.32;
     carousel.rotation.y += dt * 0.35;
+    for (const mote of motes) mote.position.y = mote.userData.baseY + Math.sin(clock.elapsedTime * 1.5 + mote.userData.phase) * 0.22;
 
     cart.position.copy(
         curve.getPoint((clock.elapsedTime * 0.09) % 1)
