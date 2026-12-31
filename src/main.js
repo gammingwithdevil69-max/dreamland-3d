@@ -1473,6 +1473,11 @@ function requestCouple(kind) {
 }
 
 function showCoupleRequest(request) {
+    if (ride || activeCouple) {
+        socket?.emit('coupleRespond', { requestId: request.requestId, accept: false });
+        say('Finish your current activity before accepting a couple moment.');
+        return;
+    }
     if (coupleRequestCard) coupleRequestCard.remove();
     incomingCoupleRequest = request;
     const card = funElement('div', { className: 'coupleRequest glass' });
