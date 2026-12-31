@@ -1863,7 +1863,13 @@ addEventListener('resize', () => {
     ren.setSize(innerWidth, innerHeight);
 });
 
-$('fxquality').onclick = () => {\n    cinematicEffects = !cinematicEffects;\n    $('fxquality').textContent = cinematicEffects ? '✨ FX: ON' : '✨ FX: OFF';\n    say(cinematicEffects ? 'Light beams and floating dust enabled' : 'Extra visual effects disabled for performance');\n};\n\n$('heart').onclick = () => {
+$('fxquality').onclick = () => {
+    cinematicEffects = !cinematicEffects;
+    $('fxquality').textContent = cinematicEffects ? '✨ FX: ON' : '✨ FX: OFF';
+    say(cinematicEffects ? 'Light beams and floating dust enabled' : 'Extra visual effects disabled for performance');
+};
+
+$('heart').onclick = () => {
     if (!me) return;
     burst(me.position.x, me.position.y + 2.5, me.position.z, 0xff5fae, 2);
     socket?.emit('ride', 'a heart');
