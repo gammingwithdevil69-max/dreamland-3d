@@ -24,7 +24,7 @@ app.use((req, res, next) => {
   res.setHeader('X-Frame-Options', 'DENY');
 
   const blocked = /^\/(?:server\.js|package(?:-lock)?\.json|node_modules(?:\/|$)|\.git(?:\/|$))/i;
-  if (blocked.test(decodeURIComponent(req.path))) {
+  if (blocked.test(req.path)) {
     return res.sendStatus(404);
   }
   next();
@@ -157,12 +157,16 @@ io.on('connection', socket => {
     const player = members && members.get(socket.id);
     if (!player) return;
 
-    player.x = Math.max(-55, Math.min(55, finiteNumber(payload.x, NaN)));
-    player.y = Math.max(0, Math.min(12, finiteNumber(payload.y, NaN)));
-    player.z = Math.max(-48, Math.min(48, finiteNumber(payload.z, NaN)));
-    player.rot = Math.max(-Math.PI * 2, Math.min(Math.PI * 2, finiteNumber(payload.rot, NaN)));
+    const x = finiteNumber(payload.x, NaN);
+    const y = finiteNumber(payload.y, NaN);
+    const z = finiteNumber(payload.z, NaN);
+    const rot = finiteNumber(payload.rot, NaN);
+    if (![x, y, z, rot].every(Number.isFinite)) return;
 
-    if (![player.x, player.y, player.z, player.rot].every(Number.isFinite)) return;
+    player.x = Math.max(-55, Math.min(55, x));
+    player.y = Math.max(0, Math.min(12, y));
+    player.z = Math.max(-48, Math.min(48, z));
+    player.rot = Math.max(-Math.PI * 2, Math.min(Math.PI * 2, rot));
     socket.to(socket.data.room).volatile.emit('playerMove', player);
   });
 
