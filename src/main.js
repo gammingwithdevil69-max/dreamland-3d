@@ -97,19 +97,62 @@ for (let i = 0; i < 30; i++) {
 
 // Player character
 function avatar(name, body, hair) {
-    let g = new T.Group();
+    const g = new T.Group();
+    const skin = M(0xffd1bd);
+    const outfit = M(body);
+    const hairMat = M(hair);
 
-    cyl(g, 0, 0.83, 0, 0.32, 1, M(body));
-    ball(g, 0, 1.65, 0, 0.42, M(0xffd1bd));
-    ball(g, 0, 1.94, -0.04, 0.45, M(hair));
+    // Rounded proportions, layered outfit and proper shoes.
+    mesh(g, new T.CapsuleGeometry(0.34, 0.48, 5, 12), outfit, 0, 0.93, 0);
+    ball(g, 0, 1.66, 0, 0.39, skin);
+    ball(g, 0, 1.91, -0.035, 0.42, hairMat);
+    ball(g, -0.31, 1.66, -0.01, 0.15, hairMat);
+    ball(g, 0.31, 1.66, -0.01, 0.15, hairMat);
 
-    ball(g, -0.14, 1.68, 0.38, 0.04, dark);
-    ball(g, 0.14, 1.68, 0.38, 0.04, dark);
-
-    for (let x of [-0.17, 0.17]) {
-        cyl(g, x, 0.25, 0, 0.11, 0.5, dark);
-        cyl(g, x, 1.15, 0, 0.1, 0.5, M(0xffd1bd));
+    // Eyes, highlights and a tiny smile.
+    for (const x of [-0.135, 0.135]) {
+        ball(g, x, 1.68, 0.345, 0.065, white);
+        ball(g, x, 1.68, 0.397, 0.033, dark);
+        ball(g, x - 0.01, 1.70, 0.423, 0.012, white);
     }
+    const smile = mesh(g, new T.TorusGeometry(0.075, 0.012, 6, 16, Math.PI), dark, 0, 1.53, 0.365);
+    smile.rotation.z = Math.PI;
+
+    // Arms angled slightly outward; hands and shoes add a finished silhouette.
+    for (const side of [-1, 1]) {
+        const arm = mesh(g, new T.CapsuleGeometry(0.095, 0.35, 4, 8), skin, side * 0.43, 0.98, 0);
+        arm.rotation.z = side * -0.18;
+        ball(g, side * 0.48, 0.69, 0.02, 0.105, skin);
+        mesh(g, new T.CapsuleGeometry(0.115, 0.22, 4, 8), dark, side * 0.17, 0.22, 0.035);
+        ball(g, side * 0.17, 0.12, 0.12, 0.14, dark);
+    }
+
+    // Collar and a small glowing heart badge.
+    ball(g, 0, 1.24, 0.29, 0.105, gold).scale.set(1.2, 0.5, 0.35);
+    ball(g, 0, 1.02, 0.337, 0.055, pink);
+
+    // Floating player nameplate.
+    const labelCanvas = document.createElement('canvas');
+    labelCanvas.width = 512;
+    labelCanvas.height = 128;
+    const ctx = labelCanvas.getContext('2d');
+    ctx.fillStyle = 'rgba(25,12,43,.78)';
+    ctx.beginPath();
+    ctx.roundRect(20, 12, 472, 104, 48);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,210,239,.85)';
+    ctx.lineWidth = 5;
+    ctx.stroke();
+    ctx.fillStyle = '#ffe5f4';
+    ctx.font = 'bold 46px system-ui';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(String(name || 'Player').slice(0, 18), 256, 65);
+    const labelTexture = new T.CanvasTexture(labelCanvas);
+    const label = new T.Sprite(new T.SpriteMaterial({ map: labelTexture, transparent: true, depthWrite: false }));
+    label.position.set(0, 2.55, 0);
+    label.scale.set(2.15, 0.54, 1);
+    g.add(label);
 
     scene.add(g);
     g.userData.name = name;
