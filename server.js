@@ -35,11 +35,11 @@ io.on('connection', s => {
     return ++h.n <= count;
   };
   const leave = () => {
+    const { room, name } = s.data, m = rooms.get(room);
     if (room && activeCoupleRooms.delete(room)) s.to(room).emit('coupleEnd', { by: s.id });
     for (const [requestId, pending] of pendingCouple) {
       if (pending.from === s.id || pending.to === s.id) pendingCouple.delete(requestId);
     }
-    const { room, name } = s.data, m = rooms.get(room);
     if (!m) return;
     m.delete(s.id);
     s.leave(room);
