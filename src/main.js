@@ -1857,7 +1857,7 @@ function wish() {
     $('wish').classList.add('hidden');
 }
 let newYearVoyageActive=false;
-function startNewYearVoyage(){
+function startNewYearVoyage(announce=true){
     if(!me || newYearVoyageActive) return;
     newYearVoyageActive=true;
     const partner=[...others.values()][0];
@@ -1891,7 +1891,7 @@ function startNewYearVoyage(){
         else requestAnimationFrame(animateShip);
     };
     requestAnimationFrame(animateShip);
-    socket?.emit('ride','New Year Voyage');
+    if(announce) socket?.emit('ride','New Year Voyage');
 }
 function endRide() {
     if (!ride || !me) return;
@@ -3025,7 +3025,7 @@ $('join').addEventListener('click', () => {
         say('That room already has two players. Try another code.');
     });
     socket.on('ride', message => {
-        if (message?.ride === 'Fireworks') wish();\n        if (message?.ride === 'New Year Voyage' && !newYearVoyageActive) startNewYearVoyage();
+        if (message?.ride === 'Fireworks') wish();\n        if (message?.ride === 'New Year Voyage' && !newYearVoyageActive) startNewYearVoyage(false);
         if (message?.ride === 'Cake Cut') playCakeCut(false);
         if (message?.ride === 'Sit Bench' && !ride && me) { ride='bench'; rideOrigin={x:me.position.x,z:me.position.z}; me.position.set(-9,0,8); me.rotation.y=0.5; $('getoff').classList.remove('hidden'); }
         if (['ferris', 'coaster', 'carousel', 'coupleswing'].includes(message?.ride)) {
