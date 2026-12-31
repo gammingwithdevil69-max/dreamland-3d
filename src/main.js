@@ -2344,6 +2344,28 @@ for (const type of ['pointerup', 'pointercancel']) addEventListener(type, onTouc
 addEventListener('blur', () => { endStick(); lookPointers.clear(); cameraDrag = null; pinchDistance = 0; });
 
 loadCharacterStudio();
+function chooseAvatarType(type) {
+    const look = type === 'girl' ? 'girl' : 'boy';
+    $('look').value = look;
+    // Give each avatar a clear, distinct starting silhouette and palette.
+    const presets = look === 'girl'
+        ? { hair:'Long', hairColor:'#3b2435', top:'Jacket', topColor:'#d85b9b', bottom:'Skirt', bottomColor:'#56345f', shoeColor:'#f4b2d0', eyes:'Big' }
+        : { hair:'Spiky', hairColor:'#30251f', top:'Hoodie', topColor:'#4a6cf7', bottom:'Pants', bottomColor:'#34385e', shoeColor:'#ff7eb6', eyes:'Normal' };
+    for (const [key, value] of Object.entries(presets)) {
+        const el = $('char' + key[0].toUpperCase() + key.slice(1));
+        if (el) el.value = value;
+    }
+    characterConfig = { ...readCharacterStudio(), ...presets };
+    document.querySelectorAll('.avatarChoice').forEach(button => {
+        const selected = button.dataset.look === look;
+        button.classList.toggle('on', selected);
+        button.setAttribute('aria-pressed', selected ? 'true' : 'false');
+    });
+    updateCharacterPreview();
+}
+document.querySelectorAll('.avatarChoice').forEach(button => {
+    button.addEventListener('click', () => chooseAvatarType(button.dataset.look));
+});
 initCharacterPreview();
 for (const id of ['charAccessory','charHair','charFace','charEyes','charTop','charBottom','charSkin','charHairColor','charEyeColor','charTopColor','charBottomColor','charShoeColor','look']) $(id)?.addEventListener('change', updateCharacterPreview);
 $('saveCharacter')?.addEventListener('click', () => {
@@ -2363,7 +2385,7 @@ $('join').addEventListener('click', () => {
     if (socket) socket.disconnect();
 
     const name = $('name').value.trim() || 'Player';
-    const room = $('room').value.trim().toUpperCase() || 'SHIVUU2027';
+    const room = $('room')?.value.trim().toUpperCase() || 'SHIVUU2027';
 
     $('join').disabled = true;
     $('join').textContent = 'Connecting…';
