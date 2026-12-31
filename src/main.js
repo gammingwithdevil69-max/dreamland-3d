@@ -1115,8 +1115,9 @@ function frame() {
     let dt = Math.min(clock.getDelta(), 0.04);
 
     const shared = (Date.now() % 1e7) / 1000;
-    wheel.rotation.z = shared * 0.32;
-    // Gondolas stay upright and horses bob.
+    const rideActive = id => ride === id || [...others.values()].some(o => o.userData.target?.ride === id);
+    wheel.rotation.z = rideActive('ferris') ? shared * 0.32 : 0;
+    // Gondolas stay upright; attractions move only while someone is riding.
     for (const c of wheel.children) if (c.isGroup) c.rotation.z = -wheel.rotation.z;
     horses.forEach((o, i) => { o.position.y = 1.4 + Math.sin(clock.elapsedTime * 2 + i) * 0.25; });
     animateWater(clock.elapsedTime);
@@ -1125,16 +1126,12 @@ function frame() {
         tree.canopy.rotation.z = Math.sin(clock.elapsedTime * 0.72 + tree.phase) * tree.amount;
         tree.canopy.rotation.x = Math.cos(clock.elapsedTime * 0.61 + tree.phase) * tree.amount * 0.7;
     }
-    carousel.rotation.y = shared * 0.35;
+    carousel.rotation.y = rideActive('carousel') ? shared * 0.35 : 0;
     for (const mote of motes) mote.position.y = mote.userData.baseY + Math.sin(clock.elapsedTime * 1.5 + mote.userData.phase) * 0.22;
 
-    cart.position.copy(
-        curve.getPoint((shared * 0.09) % 1)
-    );
-
-    cart.lookAt(
-        curve.getPoint((shared * 0.09 + 0.01) % 1)
-    );
+    const coasterProgress = rideActive('coaster') ? (shared * 0.09) % 1 : 0;
+    cart.position.copy(curve.getPoint(coasterProgress));
+    cart.lookAt(curve.getPoint((coasterProgress + 0.01) % 1));
 
     if (me) {
         if (ride) {
@@ -1250,7 +1247,8 @@ function frame() {
             socket.volatile.emit('move', {
                 x: me.position.x,
                 y: me.position.y,
-                sit: ride === 'ferris' || ride === 'coaster' ? 1 : 0,
+                sit: ride ? 1 : 0,
+                ride,
                 z: me.position.z,
                 rot: me.rotation.y
             });
@@ -1508,8 +1506,8 @@ $('join').addEventListener('click', () => {
     socket.on('playerMove', player => {
         const remote = player && others.get(player.id);
         if (!remote) return;
-        remote.userData.target = Object.assign(new T.Vector3(player.x, player.y, player.z), { rot: player.rot, sit: player.sit });
-        remote.scale.setScalar(player.sit ? 0.5 : 1);
+        remote.userData.target = Object.assign(new T.Vector3(player.x, player.y, player.z), { rot: player.rot, sit: player.sit, ride: player.ride || '' });
+        remote.scale.setScalar(player.sit ? 0.65 : 1);
     });
     socket.on('playerLeft', player => {
         const remote = player && others.get(player.id);
