@@ -113,15 +113,23 @@ floor.rotation.x = -Math.PI / 2;
 let ring = mesh(scene, new T.RingGeometry(10, 13, 80), M(0x80577f), 0, 0.01, 0);
 ring.rotation.x = -Math.PI / 2;
 
-// Trees
-for (let i = 0; i < 30; i++) {
-    let a = i * 2.4;
-    let r = 19 + (i % 4) * 4;
-    let x = Math.cos(a) * r;
-    let z = Math.sin(a) * r;
-
-    cyl(scene, x, 0.8, z, 0.2, 1.6, dark);
-    ball(scene, x, 2, z, 1.1, i % 2 ? M(0x9c65a6) : M(0xc276ae));
+// Landscaped trees: tapered trunks, layered natural canopies and soft leaf tones.
+const bark = M(0x604334);
+const canopyMats = [M(0x285b49), M(0x39775a), M(0x4b8967), M(0x6b9b70)];
+for (let i = 0; i < 34; i++) {
+    const a = i * 2.399;
+    const r = 21 + (i % 5) * 3.1;
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    const trunk = mesh(scene, new T.CylinderGeometry(0.2, 0.34, 2.7, 12), bark, x, 1.35, z);
+    trunk.castShadow = true;
+    const crown = new T.Group();
+    crown.position.set(x, 3.0, z);
+    scene.add(crown);
+    const mat = canopyMats[i % canopyMats.length];
+    ball(crown, 0, 0.35, 0, 1.55, mat);
+    ball(crown, -0.82, -0.05, 0.18, 1.05, mat);
+    ball(crown, 0.78, -0.02, -0.12, 1.12, mat);
+    ball(crown, 0.05, 0.95, -0.08, 1.02, canopyMats[(i + 1) % canopyMats.length]);
 }
 
 // Player character
@@ -717,6 +725,100 @@ const motes = [];
         mote.userData.phase = i * 0.7;
         motes.push(mote);
     }
+}
+
+
+/* PREMIUM PARK ENVIRONMENT — richer material detail and sculpted landmarks. */
+{
+    // High-frequency, non-repeating stone texture for the promenades.
+    const stoneCanvas = document.createElement('canvas');
+    stoneCanvas.width = stoneCanvas.height = 512;
+    const sc = stoneCanvas.getContext('2d');
+    sc.fillStyle = '#a99c91'; sc.fillRect(0, 0, 512, 512);
+    for (let y = 0; y < 512; y += 42) for (let x = 0; x < 512; x += 62) {
+        const n = Math.random() * 28 - 14;
+        sc.fillStyle = `rgb(${Math.max(0,165+n)},${Math.max(0,153+n)},${Math.max(0,141+n)})`;
+        sc.fillRect(x + 2, y + 2, 58, 38);
+        sc.strokeStyle = 'rgba(55,43,42,.28)'; sc.lineWidth = 2;
+        sc.strokeRect(x + 2, y + 2, 58, 38);
+    }
+    const stoneTex = new T.CanvasTexture(stoneCanvas);
+    stoneTex.wrapS = stoneTex.wrapT = T.RepeatWrapping;
+    stoneTex.repeat.set(2, 2);
+    const detailedStone = new T.MeshStandardMaterial({ map: stoneTex, roughness: .88 });
+    // Textured plaza medallion with concentric brass inlays.
+    const plaza = mesh(scene, new T.CircleGeometry(8.2, 96), detailedStone, 0, .035, 0);
+    plaza.rotation.x = -Math.PI / 2;
+    for (const radius of [6.8, 7.5]) {
+        const inlay = mesh(scene, new T.TorusGeometry(radius, .055, 8, 96), gold, 0, .075, 0);
+        inlay.rotation.x = Math.PI / 2;
+    }
+
+    // Moonlit pond with a layered shoreline and a softly animated fountain.
+    const pondEdge = mesh(scene, new T.CircleGeometry(6.6, 80), M(0x5c7770), -27, .04, -9);
+    pondEdge.scale.set(1.35, .72, 1);
+    pondEdge.rotation.x = -Math.PI / 2;
+    const waterMat = new T.MeshPhysicalMaterial({
+        color: 0x3f9baf, roughness: .18, metalness: .18,
+        transparent: true, opacity: .88, clearcoat: 1, clearcoatRoughness: .08
+    });
+    const water = mesh(scene, new T.CircleGeometry(6.15, 80), waterMat, -27, .13, -9);
+    water.scale.set(1.35, .72, 1);
+    water.rotation.x = -Math.PI / 2;
+    const waterRing = mesh(scene, new T.TorusGeometry(6.18, .11, 10, 80), gold, -27, .18, -9);
+    waterRing.scale.set(1.35, .72, 1); waterRing.rotation.x = Math.PI / 2;
+    const fountain = new T.Group(); fountain.position.set(-27, .2, -9); scene.add(fountain);
+    cyl(fountain, 0, .22, 0, 1.0, .38, M(0x9aabb0));
+    cyl(fountain, 0, .55, 0, .62, .3, M(0xc7d2d0));
+    ball(fountain, 0, .92, 0, .28, new T.MeshStandardMaterial({color:0xaeeeff, emissive:0x247caa, emissiveIntensity:1.1}));
+    for (let i = 0; i < 8; i++) {
+        const a = i * Math.PI / 4;
+        const stream = mesh(fountain, new T.CylinderGeometry(.025, .07, 1.1, 8), new T.MeshStandardMaterial({color:0x9eeaff, transparent:true, opacity:.7}), Math.cos(a)*.55, 1.05, Math.sin(a)*.55);
+        stream.rotation.z = Math.cos(a) * -.45;
+        stream.rotation.x = Math.sin(a) * .45;
+    }
+
+    // Flowering shrubs and rounded hedges along the park perimeter.
+    const shrubMats = [M(0x315f45), M(0x3d704b), M(0x527f53)];
+    for (let i = 0; i < 46; i++) {
+        const a = i * 2.4, r = 16 + (i % 4) * 2.2;
+        const x = Math.cos(a) * r, z = Math.sin(a) * r;
+        if (Math.hypot(x, z) < 14) continue;
+        const shrub = ball(scene, x, .48, z, .72, shrubMats[i % shrubMats.length]);
+        shrub.scale.set(1.35, .72, 1.05);
+        for (let j = 0; j < 3; j++) {
+            const flower = ball(scene, x + (Math.random()-.5)*.8, .9 + Math.random()*.2, z + (Math.random()-.5)*.8, .12, flowerMats[(i+j)%flowerMats.length]);
+            flower.castShadow = false;
+        }
+    }
+
+    // Decorative pergola in the quiet garden.
+    const pergola = new T.Group(); pergola.position.set(-29, 0, 17); scene.add(pergola);
+    const wood = M(0x72503f), roof = M(0x385c50);
+    for (const x of [-3,3]) for (const z of [-2.3,2.3]) {
+        box(pergola, x, 1.8, z, .28, 3.6, .28, wood);
+        ball(pergola, x, 3.7, z, .2, gold);
+    }
+    box(pergola, 0, 3.55, -2.3, 6.4, .24, .3, wood);
+    box(pergola, 0, 3.55, 2.3, 6.4, .24, .3, wood);
+    for (let x = -2.5; x <= 2.5; x += .65) box(pergola, x, 3.55, 0, .13, .2, 4.9, roof);
+
+    // Warm bollard lights and stone edging make paths feel built into a park.
+    for (let i = 0; i < 24; i++) {
+        const a = i * Math.PI / 12, r = 10.4;
+        const x = Math.cos(a)*r, z = Math.sin(a)*r;
+        const base = cyl(scene, x, .28, z, .19, .56, M(0x857d83));
+        const orb = ball(scene, x, .68, z, .17, new T.MeshBasicMaterial({color:0xffd5a0}));
+        const light = new T.PointLight(0xffc98c, 5, 5); light.position.set(x,.8,z); scene.add(light);
+    }
+
+    // More atmospheric lighting: cool fill and warm attraction accents.
+    const coolFill = new T.DirectionalLight(0x9ebdff, .75);
+    coolFill.position.set(25, 18, -20); scene.add(coolFill);
+    const warm = new T.PointLight(0xffb56e, 42, 34);
+    warm.position.set(-27, 7, -9); scene.add(warm);
+    scene.background = new T.Color(0x111b32);
+    scene.fog = new T.FogExp2(0x111b32, .008);
 }
 
 
