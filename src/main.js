@@ -1456,26 +1456,111 @@ function funElement(tag, props) {
     document.body.append(el);
     return el;
 }
-function triggerCouplePose(kind, senderName) {
-    if (!me) return;
-    const partner = [...others.values()].find(o => o.userData.name === senderName) || [...others.values()][0];
-    if (!partner) {
-        say('Your partner needs to join the park for this 💗');
-        return;
+let activeCouple = null;
+let incomingCoupleRequest = null;
+let coupleRequestCard = null;
+let letGoButton = null;
+
+function requestCouple(kind) {
+    if (!me || !socket?.connected) return say('Enter the park first 💗');
+    if (activeCouple) return say('Finish your current couple moment first 💞');
+    const partnerId = others.keys().next().value;
+    if (!partnerId) return say('Your partner needs to join the park first 💗');
+    if (ride) return say('Get off the ride before starting a couple moment.');
+    socket.emit('coupleRequest', { to: partnerId, kind });
+    say(kind === 'dance' ? 'Slow dance invitation sent 💃' : kind === 'hands' ? 'Hand-holding invitation sent 🤝' : 'A warm embrace invitation sent 🫂');
+    funMenu.classList.add('hidden');
+}
+
+function showCoupleRequest(request) {
+    if (coupleRequestCard) coupleRequestCard.remove();
+    incomingCoupleRequest = request;
+    const card = funElement('div', { className: 'coupleRequest glass' });
+    const heading = document.createElement('h2');
+    heading.textContent = request.kind === 'dance' ? '💃 Slow dance?' : request.kind === 'hands' ? '🤝 Hold hands?' : '🫂 Couple embrace?';
+    const detail = document.createElement('p');
+    detail.textContent = (request.fromName || 'Your partner') + ' wants to share this moment with you.';
+    const actions = document.createElement('div');
+    actions.className = 'coupleRequestActions';
+    const accept = document.createElement('button');
+    accept.textContent = 'Accept 💗';
+    accept.onclick = () => {
+        if (incomingCoupleRequest) socket?.emit('coupleRespond', { requestId: incomingCoupleRequest.requestId, accept: true });
+        incomingCoupleRequest = null; card.remove(); coupleRequestCard = null;
+    };
+    const decline = document.createElement('button');
+    decline.textContent = 'Not now';
+    decline.onclick = () => {
+        if (incomingCoupleRequest) socket?.emit('coupleRespond', { requestId: incomingCoupleRequest.requestId, accept: false });
+        incomingCoupleRequest = null; card.remove(); coupleRequestCard = null;
+    };
+    actions.append(accept, decline);
+    card.append(heading, detail, actions);
+    coupleRequestCard = card;
+}
+
+function startCoupleSession(data) {
+    if (!me || ride) return;
+    const partnerId = data.initiatorId === myId ? data.accepterId : data.initiatorId;
+    const partner = others.get(partnerId);
+    if (!partner) return say('Partner connection changed. Please send the invite again.');
+    const a = data.initiatorId === myId ? me : partner;
+    const b = data.accepterId === myId ? me : partner;
+    const dx = b.position.x - a.position.x, dz = b.position.z - a.position.z;
+    let length = Math.hypot(dx, dz);
+    let ux, uz;
+    if (length < 0.12) {
+        ux = Math.sin(a.rotation.y); uz = Math.cos(a.rotation.y); length = 1;
+    } else { ux = dx / length; uz = dz / length; }
+    const midX = (a.position.x + b.position.x) * 0.5;
+    const midZ = (a.position.z + b.position.z) * 0.5;
+    const aTarget = new T.Vector3(midX - ux * 0.43, 0, midZ - uz * 0.43);
+    const bTarget = new T.Vector3(midX + ux * 0.43, 0, midZ + uz * 0.43);
+    const duration = data.kind === 'dance' ? 18 : data.kind === 'embrace' ? 7 : Infinity;
+    const until = duration === Infinity ? Infinity : clock.elapsedTime + duration;
+    const localIsA = data.initiatorId === myId;
+    const localTarget = localIsA ? aTarget : bTarget;
+    const remoteTarget = localIsA ? bTarget : aTarget;
+    const faceLocal = Math.atan2(-ux, -uz);
+    const faceRemote = Math.atan2(ux, uz);
+    const localYaw = localIsA ? faceLocal : faceRemote;
+    const remoteYaw = localIsA ? faceRemote : faceLocal;
+    activeCouple = {
+        kind: data.kind, partner, until, start: clock.elapsedTime,
+        localTarget, remoteTarget, localYaw, remoteYaw,
+        cameraYaw, cameraPitch, cameraDistance
+    };
+    joy.x = 0; joy.y = 0; moveVelocity.set(0, 0); vy = 0;
+    me.userData.couplePose = { kind: data.kind, start: clock.elapsedTime, until, baseYaw: localYaw };
+    partner.userData.couplePose = { kind: data.kind, start: clock.elapsedTime, until, baseYaw: remoteYaw };
+    if (data.kind === 'hands') {
+        if (!letGoButton) {
+            letGoButton = funElement('button', { className: 'action letGo', textContent: 'Let go 🤝' });
+            letGoButton.onclick = () => endCouple(true);
+        }
+        letGoButton.classList.remove('hidden');
     }
-    // Both clients receive the same room event. Give both avatars the same
-    // short pose window; the animation loop restores every arm axis afterward.
-    const until = clock.elapsedTime + (kind === 'dance' ? 7 : 5);
-    for (const actor of [me, partner]) {
-        actor.userData.couplePose = { kind, until, start: clock.elapsedTime };
-    }
+    say(data.kind === 'dance' ? 'Your slow dance begins 💗' : data.kind === 'hands' ? 'Holding hands together 🤝 Tap Let go when ready.' : 'A warm couple embrace 🫂');
+}
+
+function endCouple(notify = true) {
+    if (!activeCouple) return;
+    const partner = activeCouple.partner;
+    if (me) me.userData.couplePose = null;
+    if (partner) partner.userData.couplePose = null;
+    cameraYaw = activeCouple.cameraYaw;
+    cameraPitch = activeCouple.cameraPitch;
+    cameraDistance = activeCouple.cameraDistance;
+    activeCouple = null;
+    joy.x = 0; joy.y = 0; moveVelocity.set(0, 0);
+    if (letGoButton) letGoButton.classList.add('hidden');
+    if (notify) socket?.emit('coupleEnd');
 }
 function together(message) {
     const parts = String(message?.text || '').split('~');
     const kind = parts[1] || '';
     const value = parts.slice(2).join('~');
     const who = message?.name || 'Player';
-    if (kind === 'embrace' || kind === 'hands' || kind === 'dance') triggerCouplePose(kind, who);
     const icon = { kiss: '💋', hug: '🤗', embrace: '🫂', hands: '🤝', dance: '💃', rose: '🌹', wish: '🏮' }[kind];
     if (icon) {
         for (let i = 0; i < (kind === 'wish' ? 1 : 12); i++) {
@@ -1502,9 +1587,9 @@ const sendFun = text => {
 const funItem = (label, run) => funMenu.append(Object.assign(document.createElement('button'), { textContent: label, onclick: run }));
 funItem('💋 Kiss', () => sendFun('~kiss'));
 funItem('🤗 Hug', () => sendFun('~hug'));
-funItem('🫂 Couple embrace', () => sendFun('~embrace'));
-funItem('🤝 Hold hands', () => sendFun('~hands'));
-funItem('💃 Slow dance', () => sendFun('~dance'));
+funItem('🫂 Couple embrace', () => requestCouple('embrace'));
+funItem('🤝 Hold hands', () => requestCouple('hands'));
+funItem('💃 Slow dance', () => requestCouple('dance'));
 funItem('🌹 Rose', () => sendFun('~rose'));
 funItem('💬 Question', () => sendFun('~q~' + Math.floor(Math.random() * 100)));
 funItem('🎲 Dare', () => sendFun('~d~' + Math.floor(Math.random() * 100)));
@@ -1990,6 +2075,7 @@ function frame() {
     requestAnimationFrame(frame);
 
     let dt = Math.min(clock.getDelta(), 0.04);
+    if (activeCouple && clock.elapsedTime >= activeCouple.until) endCouple(false);
     // Refresh the player-following shadow map every third frame to reduce mobile GPU cost.
     if (!mobileQuality && !ren.shadowMap.autoUpdate && (Math.floor(clock.elapsedTime * 60) % 3 === 0)) sun.shadow.needsUpdate = true;
 
@@ -2137,6 +2223,11 @@ function frame() {
                 const horseDirection = horse.getWorldDirection(new T.Vector3());
                 me.rotation.set(0, Math.atan2(horseDirection.x, horseDirection.z), 0);
             }
+        } else if (activeCouple) {
+            // Lock both players in a stable shared pose; ease into the paired mark.
+            me.position.lerp(activeCouple.localTarget, 1 - Math.exp(-5.5 * dt));
+            me.rotation.y += Math.atan2(Math.sin(activeCouple.localYaw - me.rotation.y), Math.cos(activeCouple.localYaw - me.rotation.y)) * (1 - Math.exp(-7 * dt));
+            vy = 0;
         } else {
             // Camera-relative movement: joystick forward follows the camera view.
             let side =
@@ -2200,6 +2291,19 @@ function frame() {
         me.position.z = T.MathUtils.clamp(me.position.z, -48, 48);
 
         cameraTarget.set(me.position.x, me.position.y + 1.25, me.position.z);
+        if (activeCouple) {
+            cameraTarget.lerp(activeCouple.partner.position, 0.5);
+            if (activeCouple.kind === 'dance') {
+                const t = clock.elapsedTime - activeCouple.start;
+                cameraYaw = activeCouple.cameraYaw + Math.sin(t * 0.32) * 0.62;
+                cameraPitch = 0.2 + Math.sin(t * 0.21) * 0.035;
+                cameraDistance = 7.4;
+            } else {
+                cameraYaw = activeCouple.cameraYaw;
+                cameraPitch = 0.24;
+                cameraDistance = 7.2;
+            }
+        }
         const horizontal = Math.cos(cameraPitch) * cameraDistance;
         const desiredCamera = new T.Vector3(
             cameraTarget.x + Math.sin(cameraYaw) * horizontal,
@@ -2256,6 +2360,11 @@ function frame() {
     }
 
     for (const [id, o] of others) {
+        if (activeCouple && o === activeCouple.partner) {
+            o.position.lerp(activeCouple.remoteTarget, 1 - Math.exp(-5.5 * dt));
+            o.rotation.y += Math.atan2(Math.sin(activeCouple.remoteYaw - o.rotation.y), Math.cos(activeCouple.remoteYaw - o.rotation.y)) * (1 - Math.exp(-7 * dt));
+            continue;
+        }
         const t = o.userData.target;
         if (!t) continue;
         const k = 1 - Math.pow(0.0001, dt);
@@ -2346,7 +2455,7 @@ function frame() {
                     const side = arm.position.x < 0 ? -1 : 1;
                     arm.rotation.set(-0.36 + wave, 0, side * (side === toward ? 0.78 : 0.42) + wave);
                 }
-                o.rotation.y += Math.sin(t * 2.4) * 0.004;
+                o.rotation.y = pose.baseYaw + Math.sin(t * 2.4) * 0.035;
             }
         } else if (pose) {
             u.couplePose = null;
@@ -2529,6 +2638,7 @@ function endStick() {
 }
 
 function onTouchDown(e) {
+    if (activeCouple && e.target === ren.domElement) return;
     if (e.pointerType === 'mouse') return;
     const onStick = joyEl.contains(e.target);
     const onWorld = e.target === ren.domElement;
@@ -2560,6 +2670,7 @@ function onTouchDown(e) {
 }
 
 function onTouchMove(e) {
+    if (activeCouple && e.pointerId !== stickId) return;
     if (e.pointerId === stickId) {
         e.preventDefault();
         updateStick(e);
@@ -2707,6 +2818,12 @@ $('join').addEventListener('click', () => {
         say('Welcome to Dreamland, ' + name + '! 💗');
     });
 
+    socket.on('coupleRequest', request => showCoupleRequest(request));
+    socket.on('coupleDeclined', info => say((info?.by || 'Your partner') + ' declined for now 💗'));
+    socket.on('coupleStart', data => startCoupleSession(data));
+    socket.on('coupleEnd', data => {
+        if (activeCouple && data?.by !== myId) endCouple(false);
+    });
     socket.on('playerJoined', player => {
         if (!player || !player.id || player.id === myId || others.has(player.id)) return;
         others.set(player.id, avatar(player.name || 'Player', player.look, player.character || {}));
@@ -2771,12 +2888,14 @@ $('join').addEventListener('click', () => {
         say('Connection failed: ' + (error.message || 'check internet and try again'));
     });
     socket.on('disconnect', reason => {
+        if (activeCouple) endCouple(false);
         $('status').textContent = 'Not connected';
         if (reason !== 'io client disconnect') say('Connection lost. Reconnecting...');
     });
 });
 
 $('exit').addEventListener('click', () => {
+    if (activeCouple) endCouple(false);
     if (socket) socket.disconnect();
     socket = null;
     myId = '';
