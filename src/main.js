@@ -1,6 +1,26 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
 import { Water } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/objects/Water.js';
+
+
+// Surface client startup errors instead of leaving Enter silently stuck.
+window.addEventListener('error', event => {
+    const status = document.getElementById('status');
+    const button = document.getElementById('join');
+    if (status && !window.__dreamlandJoined) {
+        status.textContent = 'Game error: ' + (event.message || 'startup failed');
+        if (button) { button.disabled = false; button.textContent = 'Try again ✨'; }
+    }
+});
+window.addEventListener('unhandledrejection', event => {
+    const status = document.getElementById('status');
+    const button = document.getElementById('join');
+    if (status && !window.__dreamlandJoined) {
+        const reason = event.reason?.message || String(event.reason || 'unknown error');
+        status.textContent = 'Game error: ' + reason.slice(0, 90);
+        if (button) { button.disabled = false; button.textContent = 'Try again ✨'; }
+    }
+});
 const scene = new T.Scene();
 scene.background = new T.Color(0x170d35);
 scene.fog = new T.Fog(0x170d35, 45, 110);
@@ -2650,6 +2670,48 @@ function frame() {
 
 frame();
 
+// Lightweight 2D character preview fallback for phones that reject a second WebGL context.
+function drawCharacterPreviewFallback() {
+    let canvas = $('preview');
+    if (!canvas) return;
+    if (canvas.dataset.preview2d !== '1') {
+        const replacement = document.createElement('canvas');
+        replacement.id = 'preview';
+        replacement.setAttribute('aria-label', 'Character preview');
+        replacement.style.cssText = canvas.style.cssText;
+        replacement.className = canvas.className;
+        replacement.width = 360; replacement.height = 420;
+        canvas.replaceWith(replacement);
+        canvas = replacement;
+        canvas.dataset.preview2d = '1';
+    }
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const cfg = readCharacterStudio(), girl = $('look')?.value === 'girl';
+    const skin = cfg.skin || '#f2c29b', hair = cfg.hairColor || '#30251f';
+    const top = cfg.topColor || (girl ? '#d85b9b' : '#4a6cf7');
+    const bottom = cfg.bottomColor || '#34385e', shoe = cfg.shoeColor || '#ff7eb6';
+    ctx.clearRect(0,0,360,420);
+    const bg=ctx.createRadialGradient(180,150,20,180,210,250);
+    bg.addColorStop(0,'#8c579d'); bg.addColorStop(1,'#211438');
+    ctx.fillStyle=bg; ctx.fillRect(0,0,360,420);
+    ctx.fillStyle='#140b24aa'; ctx.beginPath(); ctx.ellipse(180,382,90,17,0,0,Math.PI*2); ctx.fill();
+    ctx.lineCap='round';
+    ctx.strokeStyle=skin; ctx.lineWidth=25;
+    ctx.beginPath();ctx.moveTo(128,210);ctx.lineTo(95,290);ctx.moveTo(232,210);ctx.lineTo(265,290);ctx.stroke();
+    ctx.fillStyle=top;ctx.beginPath();ctx.roundRect(116,165,128,145,32);ctx.fill();
+    ctx.fillStyle=bottom;ctx.beginPath();ctx.roundRect(126,290,49,76,12);ctx.roundRect(185,290,49,76,12);ctx.fill();
+    ctx.fillStyle=shoe;ctx.beginPath();ctx.roundRect(116,355,64,22,10);ctx.roundRect(180,355,64,22,10);ctx.fill();
+    ctx.fillStyle=skin;ctx.beginPath();ctx.ellipse(180,112,58,68,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=hair;ctx.beginPath();ctx.ellipse(180,77,61,42,0,Math.PI,Math.PI*2);ctx.fill();
+    if (girl) { ctx.beginPath();ctx.roundRect(119,75,20,110,12);ctx.roundRect(221,75,20,110,12);ctx.fill(); }
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(158,119,9,12,0,0,Math.PI*2);ctx.ellipse(202,119,9,12,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=cfg.eyeColor||'#30251f';ctx.beginPath();ctx.arc(158,120,5,0,Math.PI*2);ctx.arc(202,120,5,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle='#8a405a';ctx.lineWidth=4;ctx.beginPath();ctx.arc(180,139,14,.2,Math.PI-.2);ctx.stroke();
+    if (cfg.accessory==='Crown') {ctx.fillStyle='#ffd166';ctx.beginPath();ctx.moveTo(137,54);ctx.lineTo(146,20);ctx.lineTo(180,43);ctx.lineTo(214,20);ctx.lineTo(223,54);ctx.closePath();ctx.fill();}
+    else if (cfg.accessory==='Glasses') {ctx.strokeStyle='#272039';ctx.lineWidth=5;ctx.strokeRect(143,107,30,23);ctx.strokeRect(187,107,30,23);ctx.beginPath();ctx.moveTo(173,117);ctx.lineTo(187,117);ctx.stroke();}
+    else if (cfg.accessory==='Flower') {ctx.fillStyle='#ff9fcf';for(let i=0;i<5;i++){const a=i*Math.PI*2/5;ctx.beginPath();ctx.arc(224+Math.cos(a)*10,69+Math.sin(a)*10,9,0,Math.PI*2);ctx.fill();}}
+}
 // Live studio preview uses a separate lightweight scene and reuses the same avatar builder.
 let previewRenderer = null, previewScene = null, previewCamera = null, previewAvatar = null;
 function initCharacterPreview() {
@@ -2678,13 +2740,13 @@ function initCharacterPreview() {
         // Render only when the preview changes or resizes; a second continuous
         // WebGL loop wastes GPU time while the main park is already animating.
         renderCharacterPreview();
-    } catch (err) { console.warn('Character preview unavailable', err); }
+    } catch (err) { console.warn('Character preview unavailable', err); drawCharacterPreviewFallback(); }
 }
 function renderCharacterPreview() {
     if (previewRenderer && previewScene && previewCamera) previewRenderer.render(previewScene, previewCamera);
 }
 function updateCharacterPreview() {
-    if (!previewScene || typeof avatar !== 'function') return;
+    if (!previewScene || typeof avatar !== 'function') { drawCharacterPreviewFallback(); return; }
     const cfg = readCharacterStudio();
     const look = $('look')?.value || 'boy';
     if (previewAvatar) {
@@ -2942,29 +3004,45 @@ $('join').addEventListener('click', () => {
 
     const finishJoin = data => {
         if (joined || !data || !Array.isArray(data.players)) return;
-        joined = true;
-        if (joinTimer) clearTimeout(joinTimer);
-        myId = data.id || socket?.id || '';
-        const previous = me?.position.clone();
-        if (me) scene.remove(me);
-        characterConfig = readCharacterStudio();
-        me = avatar(name, look, characterConfig);
-        me.position.copy(previous || new T.Vector3((Math.random() - 0.5) * 4, 0, 1));
-        for (const player of others.values()) scene.remove(player);
-        others.clear();
-        for (const player of data.players) {
-            if (!player || player.id === myId) continue;
-            const remote = avatar(player.name || 'Player', player.look, player.character || {});
-            remote.position.set(Number(player.x) || 0, 0, Number(player.z) || 0);
-            remote.rotation.y = Number(player.rot) || 0;
-            others.set(player.id, remote);
+        try {
+            myId = data.id || socket?.id || '';
+            characterConfig = readCharacterStudio();
+            const nextMe = avatar(name, look, characterConfig);
+            const previous = me?.position?.clone();
+            if (previous) nextMe.position.copy(previous);
+            else nextMe.position.set((Math.random() - 0.5) * 4, 0, 1);
+
+            for (const player of others.values()) scene.remove(player);
+            others.clear();
+            for (const player of data.players) {
+                if (!player || player.id === myId) continue;
+                try {
+                    const remote = avatar(player.name || 'Player', player.look, player.character || {});
+                    remote.position.set(Number(player.x) || 0, 0, Number(player.z) || 0);
+                    remote.rotation.y = Number(player.rot) || 0;
+                    others.set(player.id, remote);
+                } catch (remoteError) {
+                    console.error('Could not create remote player', remoteError);
+                }
+            }
+            if (me) scene.remove(me);
+            me = nextMe;
+            joined = true;
+            window.__dreamlandJoined = true;
+            if (joinTimer) clearTimeout(joinTimer);
+            status.textContent = 'Connected — ' + (others.size + 1) + ' player(s)';
+            joinButton.disabled = false;
+            joinButton.textContent = 'Enter the park ✨';
+            $('modal').classList.add('hidden');
+            $('exit').classList.remove('hidden');
+            say('Welcome to Dreamland, ' + name + '! 💗');
+        } catch (error) {
+            console.error('Dreamland player entry failed', error);
+            status.textContent = 'Player setup failed: ' + (error?.message || 'unknown error').slice(0, 80);
+            joinButton.disabled = false;
+            joinButton.textContent = 'Try again ✨';
+            if (joinTimer) clearTimeout(joinTimer);
         }
-        status.textContent = 'Connected — ' + data.players.length + ' player(s)';
-        joinButton.disabled = false;
-        joinButton.textContent = 'Enter the park ✨';
-        $('modal').classList.add('hidden');
-        $('exit').classList.remove('hidden');
-        say('Welcome to Dreamland, ' + name + '! 💗');
     };
 
     try {
