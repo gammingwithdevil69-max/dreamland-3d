@@ -1152,7 +1152,7 @@ function frame() {
                 const horse = horses[seat() > 0 ? 4 : 0];
                 horse.updateMatrixWorld(true);
                 // Rider sits just above the horse's back, facing its head.
-                horse.localToWorld(me.position.set(0, 0.72, 0.02));
+                horse.localToWorld(me.position.set(0, 0.42, 0.02));
                 const horseDirection = horse.getWorldDirection(new T.Vector3());
                 me.rotation.set(0, Math.atan2(horseDirection.x, horseDirection.z), 0);
             }
