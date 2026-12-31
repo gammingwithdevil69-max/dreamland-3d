@@ -2416,7 +2416,7 @@ function frame() {
     skyDomeMaterial.uniforms.skyGlow.value.copy(skyDawn.clone().lerp(skyDay, daylight * 0.55));
     hemi.color.copy(new T.Color(0x9dbbdf).lerp(new T.Color(0x5b4a72), night * 0.62));
     hemi.groundColor.copy(new T.Color(0x52634d).lerp(new T.Color(0x171a30), night * 0.82));
-    hemi.intensity = 0.24 + daylight * 1.18;
+    hemi.intensity = 0.78 + daylight * 0.9;
     sun.color.copy(sunColor);
     sun.intensity = 0.08 + daylight * 1.85 + twilight * 0.35;
     sun.position.set(Math.cos(sunAngle) * 34, Math.max(5, 8 + Math.max(0, sunHeight) * 42), Math.sin(sunAngle) * 30);
