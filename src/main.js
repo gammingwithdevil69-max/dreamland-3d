@@ -47,6 +47,28 @@ let glow = new T.PointLight(0xff70c7, 100, 60);
 glow.position.set(0, 10, 0);
 scene.add(glow);
 
+// A soft procedural studio environment gives metal, glass and glossy paint
+// something believable to reflect without adding expensive extra lights.
+const envCanvas = document.createElement('canvas');
+envCanvas.width = 512;
+envCanvas.height = 256;
+const envCtx = envCanvas.getContext('2d');
+const envGrad = envCtx.createLinearGradient(0, 0, 0, 256);
+[[0, '#17213e'], [0.32, '#465276'], [0.58, '#e4a5b5'], [0.76, '#ffd9b5'], [1, '#51405f']].forEach(([p, c]) => envGrad.addColorStop(p, c));
+envCtx.fillStyle = envGrad;
+envCtx.fillRect(0, 0, 512, 256);
+for (const [x, y, radius, color] of [[100, 86, 54, 'rgba(255,220,190,.72)'], [350, 112, 70, 'rgba(255,190,220,.5)'], [255, 38, 32, 'rgba(255,255,255,.65)']]) {
+    const glow = envCtx.createRadialGradient(x, y, 0, x, y, radius);
+    glow.addColorStop(0, color);
+    glow.addColorStop(1, 'rgba(255,255,255,0)');
+    envCtx.fillStyle = glow;
+    envCtx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+}
+const environmentMap = new T.CanvasTexture(envCanvas);
+environmentMap.mapping = T.EquirectangularReflectionMapping;
+environmentMap.colorSpace = T.SRGBColorSpace;
+scene.environment = environmentMap;
+
 const M = c => new T.MeshStandardMaterial({
     color: c,
     roughness: 0.68,
@@ -117,6 +139,22 @@ const stoneTex = paint(q => {
 }, 24, 3);
 const textured = map => new T.MeshStandardMaterial({ map, roughness: 0.85 });
 
+// Fine height variation catches side-light and stops the lawn reading as a flat plane.
+const grassNoiseCanvas = document.createElement('canvas');
+grassNoiseCanvas.width = grassNoiseCanvas.height = 256;
+const grassNoiseCtx = grassNoiseCanvas.getContext('2d');
+const grassNoise = grassNoiseCtx.createImageData(256, 256);
+for (let i = 0; i < grassNoise.data.length; i += 4) {
+    const v = 90 + Math.random() * 120;
+    grassNoise.data[i] = grassNoise.data[i + 1] = grassNoise.data[i + 2] = v;
+    grassNoise.data[i + 3] = 255;
+}
+grassNoiseCtx.putImageData(grassNoise, 0, 0);
+const grassBump = new T.CanvasTexture(grassNoiseCanvas);
+grassBump.wrapS = grassBump.wrapT = T.RepeatWrapping;
+grassBump.repeat.set(18, 18);
+grassBump.anisotropy = 4;
+
 // Sunset sky.
 scene.background = paint(q => {
     const g = q.createLinearGradient(0, 0, 0, 256);
@@ -127,54 +165,74 @@ scene.background = paint(q => {
 scene.fog = new T.Fog(0x6b3d70, 55, 130);
 
 // Park floor
-let floor = mesh(scene, new T.CircleGeometry(58, 90), textured(grassTex), 0, -0.2, 0);
+const lawnMaterial = new T.MeshStandardMaterial({ map: grassTex, bumpMap: grassBump, bumpScale: 0.12, roughness: 0.98 });
+let floor = mesh(scene, new T.CircleGeometry(58, 120), lawnMaterial, 0, -0.2, 0);
 floor.receiveShadow = true;
 floor.rotation.x = -Math.PI / 2;
 
 let ring = mesh(scene, new T.RingGeometry(10, 13, 80), textured(stoneTex), 0, 0.03, 0);
 ring.rotation.x = -Math.PI / 2;
 
-// Blossom trees: tapered trunks, branches and thousands of single leaves.
-const blossom = document.createElement('canvas');
-blossom.width = blossom.height = 64;
-const bq = blossom.getContext('2d');
-for (let i = 0; i < 9; i++) {
-    bq.fillStyle = ['#ffc4df', '#f58fc0', '#ffe0ee'][i % 3];
-    bq.beginPath();
-    bq.ellipse(14 + Math.random() * 36, 14 + Math.random() * 36, 11, 6, Math.random() * 3, 0, 7);
-    bq.fill();
-}
-const blossomTex = new T.CanvasTexture(blossom);
-blossomTex.colorSpace = T.SRGBColorSpace;
-const leaves = new T.InstancedMesh(
-    new T.PlaneGeometry(0.5, 0.5),
-    new T.MeshStandardMaterial({ map: blossomTex, alphaTest: 0.5, side: T.DoubleSide, emissive: 0x3a1028 }),
-    30 * 260
-);
-const leaf1 = new T.Object3D();
+// Varied blossom trees with layered crowns, visible branches and gentle wind sway.
+const treeCanopies = [];
 const bark = textured(barkTex);
-let leafCount = 0;
-for (let i = 0; i < 30; i++) {
-    const a = i * 2.4, r = 19 + (i % 4) * 4;
-    const x = Math.cos(a) * r, z = Math.sin(a) * r;
-    if (Math.hypot(x, z + 22) < 10 || Math.hypot(x + 19, z + 17) < 9) continue;
-    mesh(scene, new T.CylinderGeometry(0.14, 0.34, 2.4, 9), bark, x, 1.2, z);
-    for (let k = 0; k < 4; k++) {
-        const t = k * 1.6 + i;
-        const branch = mesh(scene, new T.CylinderGeometry(0.05, 0.12, 1.5, 6), bark, x + Math.cos(t) * 0.45, 2.6, z + Math.sin(t) * 0.45);
-        branch.rotation.set(Math.sin(t) * 0.75, 0, -Math.cos(t) * 0.75);
+const leafMats = [0xc9679f, 0xe18ab8, 0x9b7bc5, 0xe9a7a9].map(color =>
+    new T.MeshStandardMaterial({ color, map: leafTex, roughness: 0.92, metalness: 0.0 })
+);
+const canopyGeo = new T.IcosahedronGeometry(1, 2);
+for (let i = 0; i < 34; i++) {
+    const angle = i * 2.399963;
+    const radius = 18 + (i % 5) * 5.2;
+    const x = Math.cos(angle) * radius;
+    const z = Math.sin(angle) * radius;
+    if (Math.hypot(x, z + 22) < 11 || Math.hypot(x + 19, z + 17) < 10 ||
+        Math.hypot(x - 18, z + 18) < 9 || Math.hypot(x, z - 20) < 9) continue;
+
+    const root = new T.Group();
+    root.position.set(x, 0, z);
+    const scale = 0.82 + Math.random() * 0.42;
+    root.scale.setScalar(scale);
+    scene.add(root);
+
+    const trunkHeight = 3.1 + Math.random() * 1.1;
+    mesh(root, new T.CylinderGeometry(0.18, 0.43, trunkHeight, 10), bark, 0, trunkHeight / 2, 0);
+
+    const canopy = new T.Group();
+    canopy.position.y = trunkHeight * 0.72;
+    root.add(canopy);
+    const branchCount = 5 + (i % 3);
+    for (let k = 0; k < branchCount; k++) {
+        const a = k / branchCount * Math.PI * 2 + i * 0.31;
+        const start = new T.Vector3(0, 0.05 + (k % 3) * 0.18, 0);
+        const end = new T.Vector3(Math.cos(a) * (1.05 + (k % 2) * 0.3), 0.85 + (k % 3) * 0.18, Math.sin(a) * (1.05 + (k % 2) * 0.3));
+        const branch = mesh(canopy, new T.CylinderGeometry(0.045, 0.12, start.distanceTo(end), 7), bark, 0, 0, 0);
+        branch.position.copy(start).add(end).multiplyScalar(0.5);
+        branch.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), end.sub(start).normalize());
     }
-    for (let n = 0; n < 260; n++) {
-        const d = new T.Vector3().randomDirection().multiplyScalar(Math.cbrt(Math.random()));
-        leaf1.position.set(x + d.x * 1.8, 3.5 + d.y * 1.2, z + d.z * 1.8);
-        leaf1.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
-        leaf1.updateMatrix();
-        leaves.setMatrixAt(leafCount++, leaf1.matrix);
+
+    const clusters = 7 + (i % 4);
+    for (let k = 0; k < clusters; k++) {
+        const a = k * 2.4 + i;
+        const cluster = mesh(
+            canopy,
+            canopyGeo,
+            leafMats[(i + k) % leafMats.length],
+            Math.cos(a) * (0.65 + Math.random() * 0.75),
+            0.8 + Math.random() * 1.15,
+            Math.sin(a) * (0.65 + Math.random() * 0.75)
+        );
+        cluster.scale.set(0.9 + Math.random() * 0.65, 0.75 + Math.random() * 0.55, 0.9 + Math.random() * 0.65);
+    }
+    treeCanopies.push({ canopy, phase: i * 0.73, amount: 0.012 + Math.random() * 0.012 });
+
+    // Low flowering shrubs soften the transition between trunks and lawn.
+    for (let k = 0; k < 3; k++) {
+        const a = k * Math.PI * 2 / 3;
+        const shrub = mesh(root, new T.IcosahedronGeometry(0.48, 1), leafMats[(i + k) % leafMats.length],
+            Math.cos(a) * 0.75, 0.38, Math.sin(a) * 0.75);
+        shrub.scale.set(1.2, 0.75, 1.0);
     }
 }
-leaves.count = leafCount;
-scene.add(leaves);
-
 // Player character
 function avatar(name, look) {
     const girl = look === 'girl';
@@ -1019,6 +1077,11 @@ function frame() {
     for (const c of wheel.children) if (c.isGroup) c.rotation.z = -wheel.rotation.z;
     horses.forEach((o, i) => { o.position.y = 1.4 + Math.sin(clock.elapsedTime * 2 + i) * 0.25; });
     animateWater(clock.elapsedTime);
+    // A slow, varied canopy sway makes the trees feel alive without moving their trunks.
+    for (const tree of treeCanopies) {
+        tree.canopy.rotation.z = Math.sin(clock.elapsedTime * 0.72 + tree.phase) * tree.amount;
+        tree.canopy.rotation.x = Math.cos(clock.elapsedTime * 0.61 + tree.phase) * tree.amount * 0.7;
+    }
     carousel.rotation.y = shared * 0.35;
     for (const mote of motes) mote.position.y = mote.userData.baseY + Math.sin(clock.elapsedTime * 1.5 + mote.userData.phase) * 0.22;
 
