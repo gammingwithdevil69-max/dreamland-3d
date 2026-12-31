@@ -2680,7 +2680,7 @@ function frame() {
         me.position.z = T.MathUtils.clamp(me.position.z, -48, 48);
 
         cameraTarget.set(me.position.x, me.position.y + 1.25, me.position.z);
-        if (newYearVoyageActive) cameraTarget.set(newYearShip.position.x, newYearShip.position.y + 3.2, newYearShip.position.z - 1);
+        if (newYearVoyageActive) cameraTarget.set(0, 15, 0);
         if (activeCouple) {
             cameraTarget.lerp(activeCouple.partner.position, 0.5);
             if (activeCouple.kind === 'dance') {
