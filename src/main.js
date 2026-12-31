@@ -657,47 +657,54 @@ function burst(x, y, z, color, speed = 8) {
     const pos = [], vel = [], colors = [];
     const base = new T.Color(color);
     const palette = [base, new T.Color(0xffffff), new T.Color(0xffd8f0), new T.Color(0xffe9a8)];
-    for (let i = 0; i < 150; i++) {
+    // A round shell with a slight upward bias looks like a real aerial burst.
+    for (let i = 0; i < 190; i++) {
         const d = new T.Vector3().randomDirection();
-        const power = speed * (0.55 + Math.random() * 0.75);
+        d.y = d.y * 0.78 + 0.28;
+        d.normalize();
+        const power = speed * (0.62 + Math.random() * 0.58);
         d.multiplyScalar(power);
         pos.push(x, y, z);
         vel.push(d);
-        const tint = palette[Math.random() < 0.68 ? 0 : 1 + Math.floor(Math.random() * 3)];
+        const tint = palette[Math.random() < 0.72 ? 0 : 1 + Math.floor(Math.random() * 3)];
         colors.push(tint.r, tint.g, tint.b);
     }
     const geo = new T.BufferGeometry();
     geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
     geo.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
     const material = new T.PointsMaterial({
-        size: 1.05, map: sparkTexture, vertexColors: true, transparent: true,
-        opacity: 1, alphaTest: 0.015, sizeAttenuation: true,
+        size: 0.34, map: sparkTexture, vertexColors: true, transparent: true,
+        opacity: 1, alphaTest: 0.02, sizeAttenuation: true,
         blending: T.AdditiveBlending, depthWrite: false, fog: false
     });
     const pts = new T.Points(geo, material);
     scene.add(pts);
-    bursts.push({ pts, vel, age: 0, life: 2.35 });
+    bursts.push({ pts, vel, age: 0, life: 2.6 });
 }
 function fireworks() {
     if (!me) return;
     const colors = [0xff4fa3, 0x9c75ff, 0xffc857, 0x63f5df, 0x75aaff, 0xffffff];
-    for (let i = 0; i < 8; i++) {
+    // Launches are spread across the view instead of appearing as a flat wall.
+    for (let i = 0; i < 7; i++) {
         setTimeout(() => {
             if (!me) return;
-            const side = (Math.random() - 0.5) * 22;
-            const depth = 15 + Math.random() * 12;
+            const side = (Math.random() - 0.5) * 25;
+            const depth = 18 + Math.random() * 18;
             const x = me.position.x - Math.sin(cameraYaw) * depth + Math.cos(cameraYaw) * side;
             const z = me.position.z - Math.cos(cameraYaw) * depth - Math.sin(cameraYaw) * side;
-            const y = 8 + Math.random() * 10;
-            burst(x, y, z, colors[i % colors.length], 7.5 + Math.random() * 2);
-            // A smaller delayed glitter pop makes each shell feel layered.
+            const y = 13 + Math.random() * 12;
+            const color = colors[i % colors.length];
+            burst(x, y, z, color, 8 + Math.random() * 2);
+            // Two smaller crackle bursts add a layered finale.
             setTimeout(() => {
-                if (me) burst(x + (Math.random() - 0.5) * 2, y + (Math.random() - 0.5) * 2, z, colors[(i + 2) % colors.length], 3.8);
-            }, 180);
-        }, i * 360);
+                if (me) {
+                    burst(x + (Math.random() - 0.5) * 3, y - 1.5, z + (Math.random() - 0.5) * 3, color, 4.2);
+                    burst(x, y + 1.4, z, 0xffe9a8, 3.1);
+                }
+            }, 420);
+        }, i * 440);
     }
 }
-
 let wishTimer = 0;
 function wish() {
     fireworks();
@@ -1028,18 +1035,21 @@ function frame() {
             rideTime += dt;
             if (ride === 'ferris' && rideSeat) {
                 // The gondola is a child of the rotating wheel; its local frame stays upright.
-                rideSeat.localToWorld(me.position.set(seat() * 0.34, -0.08, 0.78));
-                me.rotation.set(0, 0, 0);
+                // Sit down inside the gondola, with feet on its floor rather than above its rim.
+                rideSeat.localToWorld(me.position.set(seat() * 0.27, -1.12, 0.02));
+                me.rotation.set(0, rideSeat.rotation.y, 0);
             } else if (ride === 'coaster') {
                 cart.updateMatrixWorld(true);
-                cart.localToWorld(me.position.set(seat() * 0.22, 0.88, 0.02));
+                // Place the avatar on the cart's actual top surface and align with the track.
+                cart.localToWorld(me.position.set(seat() * 0.25, 0.92, 0.02));
                 const tangent = curve.getTangentAt((shared * 0.09) % 1);
-                me.rotation.y = Math.atan2(tangent.x, tangent.z);
+                me.rotation.set(0, Math.atan2(tangent.x, tangent.z), 0);
             } else if (ride === 'carousel') {
                 carousel.updateMatrixWorld(true);
                 const horse = horses[seat() > 0 ? 4 : 0];
                 horse.updateMatrixWorld(true);
-                horse.localToWorld(me.position.set(0, 0.62, 0.08));
+                // Rider sits just above the horse's back, facing its head.
+                horse.localToWorld(me.position.set(0, 1.02, 0.02));
                 const horseDirection = horse.getWorldDirection(new T.Vector3());
                 me.rotation.set(0, Math.atan2(horseDirection.x, horseDirection.z), 0);
             }
