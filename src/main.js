@@ -1122,10 +1122,9 @@ function arcade(x, z, color, label) {
     );
 }
 
-// Three original arcade cabinets moved into a dedicated corner away from the main path.
-arcade(29, -6, 0x9c4f9e, 'DANCE');
-arcade(32, -6, 0x5356a4, 'HOOPS');
-arcade(35, -6, 0x9e5b87, 'CLAW');
+// Compact arcade nook beside the east promenade: three cabinets with room to approach.
+arcade(27, 5, 0x5356a4, 'HOOPS');
+arcade(31, 5, 0x9e5b87, 'CLAW');
 
 // A separate, unmistakable two-person Love Test cabinet.
 function buildLoveTestMachine(x, z) {
@@ -1155,7 +1154,7 @@ function buildLoveTestMachine(x, z) {
     topper.scale.set(1,1.2,.55); topper.position.set(0,2.68,.05); g.add(topper);
     return g;
 }
-buildLoveTestMachine(30, 1);
+buildLoveTestMachine(23, 5);
 
 // Park lights
 for (let i = 0; i < 12; i++) {
@@ -1391,12 +1390,11 @@ const points = [
     ['Ferris Wheel 🎡', -19, -17, 8, 'ferris'],
     ['Roller Coaster 🎢', 18, -18, 9, 'coaster'],
     ['Carousel 🎠', 0, 20, 7, 'carousel'],
-    ['Love Test 💗', 30, 1, 3.2, 'love'],
+    ['Love Test 💗', 23, 5, 3.3, 'love'],
     ['Cut our cake 🎂', 9, 9, 2.8, 'cake'],
     ['Sit together 🪑', -9, 8, 2.8, 'bench'],
-    ['Dance Arcade 💃', 29, -6, 3, 'dance'],
-    ['Basketball 🏀', 32, -6, 3, 'hoops'],
-    ['Claw Machine 🎁', 35, -6, 3, 'claw'],
+    ['Cosmic Hoops 🏀', 27, 5, 3.1, 'hoops'],
+    ['Prize Claw 🎁', 31, 5, 3.1, 'claw'],
     ['Moon Garden 🌸', -27, 13, 8, 'garden'],
     ['New Year Fireworks 🎆', 0, -34, 9, 'fireworks']
 ];
@@ -1428,9 +1426,11 @@ function triggerCouplePose(kind, senderName) {
         say('Your partner needs to join the park for this 💗');
         return;
     }
-    const until = clock.elapsedTime + (kind === 'dance' ? 6 : 4);
+    // Both clients receive the same room event. Give both avatars the same
+    // short pose window; the animation loop restores every arm axis afterward.
+    const until = clock.elapsedTime + (kind === 'dance' ? 7 : 5);
     for (const actor of [me, partner]) {
-        actor.userData.couplePose = { kind, until };
+        actor.userData.couplePose = { kind, until, start: clock.elapsedTime };
     }
 }
 function together(message) {
@@ -1717,14 +1717,6 @@ function mini(id) {
                 }
             ]]
         );
-        return;
-    }
-
-    if (id === 'dance') {
-        popup('Dreamland Dance Arcade 💃','✨','A tiny rhythm break for the two of you. Take the stage and make a memory!',[[
-            'Start dancing 💗',
-            () => { $('ptext').textContent='The dance floor is yours! Two stars, one rhythm. 💞'; socket?.emit('ride','Dance Arcade'); }
-        ]]);
         return;
     }
 
@@ -2114,7 +2106,7 @@ function frame() {
             // so players slide along scenery instead of walking through it.
             const solids = [
                 [-19,-17,3.0], [0,20,4.7], [18,-18,2.2],
-                [30,1,1.25], [29,-6,1.05], [32,-6,1.05], [35,-6,1.05],
+                [23,5,1.25], [27,5,1.05], [31,5,1.05],
                 [9,9,1.15], [-9,8,0.8], [9,8,0.8], [-29,18,0.8]
             ];
             const blocked = (x,z) => solids.some(([sx,sz,r]) => Math.hypot(x-sx,z-sz) < r + 0.48);
@@ -2253,27 +2245,41 @@ function frame() {
             for (const [part, side, baseX] of u.limbs) part.rotation.x = baseX + swing * side;
         }
         const pose = u.couplePose;
+        // Reset all arm axes every frame first. Previously only X was reset,
+        // leaving old Z rotations stuck after the gesture finished.
+        for (const arm of (u.armLimbs || [])) {
+            const side = arm.position.x < 0 ? -1 : 1;
+            arm.rotation.y = 0;
+            arm.rotation.z = side * 0.08;
+        }
         if (pose && clock.elapsedTime < pose.until) {
+            const t = clock.elapsedTime - pose.start;
+            const partner = o === me ? [...others.values()][0] : me;
+            let toward = 1;
+            if (partner) {
+                const local = partner.position.clone().sub(o.position).applyQuaternion(o.quaternion.clone().invert());
+                toward = local.x >= 0 ? 1 : -1;
+            }
             if (pose.kind === 'embrace') {
+                // Warm two-arm hug: both hands lift and wrap toward the chest.
                 for (const arm of (u.armLimbs || [])) {
                     const side = arm.position.x < 0 ? -1 : 1;
-                    arm.rotation.set(-1.02, 0, side * 0.12);
+                    arm.rotation.set(-0.52, 0, -side * 0.82);
                 }
             } else if (pose.kind === 'hands') {
-                const partner = o === me ? [...others.values()][0] : me;
-                if (partner) {
-                    const local = partner.position.clone().sub(o.position).applyQuaternion(o.quaternion.clone().invert());
-                    const side = local.x >= 0 ? 1 : -1;
-                    for (const arm of (u.armLimbs || [])) {
-                        const armSide = arm.position.x < 0 ? -1 : 1;
-                        arm.rotation.set(-0.08, 0, armSide === side ? side * 1.08 : armSide * 0.04);
-                    }
-                }
-            } else if (pose.kind === 'dance') {
+                // Only the arm on the partner-facing side reaches across.
                 for (const arm of (u.armLimbs || [])) {
                     const side = arm.position.x < 0 ? -1 : 1;
-                    arm.rotation.set(-0.58, 0, side * (0.62 + Math.sin(clock.elapsedTime * 5) * 0.08));
+                    arm.rotation.set(-0.12, 0, side === toward ? side * 1.12 : side * 0.02);
                 }
+            } else if (pose.kind === 'dance') {
+                // Alternating gentle sway with one raised hand and one open arm.
+                const wave = Math.sin(t * 3.8) * 0.13;
+                for (const arm of (u.armLimbs || [])) {
+                    const side = arm.position.x < 0 ? -1 : 1;
+                    arm.rotation.set(-0.36 + wave, 0, side * (side === toward ? 0.78 : 0.42) + wave);
+                }
+                o.rotation.y += Math.sin(t * 2.4) * 0.004;
             }
         } else if (pose) {
             u.couplePose = null;
