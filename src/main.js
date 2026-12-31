@@ -257,7 +257,7 @@ const barkTex = paint(q => {
     }
 }, 2, 1);
 const rockTex = paint(speckle('#5d5668', ['#777083', '#453f50', '#8a8194'], 1800, 9, 6), 3, 3);
-const grassTex = paint(speckle('#25463c', ['#2b5042', '#224139', '#315846'], 2600, 3, 5), 18, 18);
+const grassTex = paint(speckle('#4f8a63', ['#5d9b70', '#457a59', '#6aa878'], 2600, 3, 5), 18, 18);
 const leafTex = paint(q => {
     q.fillStyle = '#315b38'; q.fillRect(0, 0, 256, 256);
     for (let i = 0; i < 520; i++) {
