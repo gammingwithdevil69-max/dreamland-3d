@@ -96,11 +96,16 @@ groundCanvas.width = groundCanvas.height = 512;
 const groundCtx = groundCanvas.getContext('2d');
 groundCtx.fillStyle = '#426b5d';
 groundCtx.fillRect(0, 0, 512, 512);
-for (let i = 0; i < 9000; i++) {
-    const shade = ['#527c68', '#365b50', '#6b8b6c', '#789477'][i % 4];
-    groundCtx.fillStyle = shade;
-    groundCtx.globalAlpha = 0.18 + Math.random() * 0.24;
-    groundCtx.fillRect(Math.random() * 512, Math.random() * 512, 1 + Math.random() * 3, 1 + Math.random() * 3);
+for (let i = 0; i < 14500; i++) {
+    const x = Math.random() * 512, y = Math.random() * 512;
+    const shade = ['#8eaa78', '#244b3d', '#b0bd83', '#416d4e', '#d0c58b'][i % 5];
+    groundCtx.strokeStyle = shade;
+    groundCtx.globalAlpha = 0.24 + Math.random() * 0.38;
+    groundCtx.lineWidth = 1 + Math.random() * 1.5;
+    groundCtx.beginPath();
+    groundCtx.moveTo(x, y);
+    groundCtx.lineTo(x + (Math.random() - .5) * 5, y - 2 - Math.random() * 5);
+    groundCtx.stroke();
 }
 groundCtx.globalAlpha = 1;
 const groundTexture = new T.CanvasTexture(groundCanvas);
@@ -600,7 +605,20 @@ const motes = [];
 /* DREAMLAND VISUAL PASS — paths, sky, garden details and landmarks */
 {
     const stone = M(0x8d719f);
-    const pathMat = new T.MeshStandardMaterial({ color: 0xb5a9a0, roughness: 0.92 });
+    const pathCanvas = document.createElement('canvas');
+    pathCanvas.width = pathCanvas.height = 512;
+    const pc = pathCanvas.getContext('2d');
+    pc.fillStyle = '#a99d91'; pc.fillRect(0, 0, 512, 512);
+    for (let y = 0; y < 512; y += 38) for (let x = 0; x < 512; x += 58) {
+        const v = Math.floor(145 + Math.random() * 48);
+        pc.fillStyle = `rgb(${v},${v-8},${v-15})`;
+        pc.fillRect(x+2,y+2,54,34);
+        pc.strokeStyle = 'rgba(65,49,47,.35)'; pc.lineWidth = 2; pc.strokeRect(x+2,y+2,54,34);
+    }
+    const pathTexture = new T.CanvasTexture(pathCanvas);
+    pathTexture.wrapS = pathTexture.wrapT = T.RepeatWrapping;
+    pathTexture.repeat.set(2, 1);
+    const pathMat = new T.MeshStandardMaterial({ map: pathTexture, color: 0xffffff, roughness: 0.9 });
     const leaf = M(0x477d70);
     const flowerMats = [M(0xff9fcf), M(0xc9a5ff), M(0xffdf9f)];
     const glowMat = new T.MeshBasicMaterial({ color: 0xffb8e2 });
