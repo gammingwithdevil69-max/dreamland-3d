@@ -348,6 +348,7 @@ let joy = { x: 0, y: 0 };
 let near = null;
 let ride = '';
 let rideTime = 0;
+let rideOrigin = { x: 0, z: 0 };
 let vy = 0;
 let last = 0;
 
@@ -403,6 +404,50 @@ function loadPremiumPark() {
             scene.add(park);
             premiumParkReady = true;
 
+            // Soft twilight sky dome with a warm moon and a field of stars.
+            const skyCanvas = document.createElement('canvas');
+            skyCanvas.width = 512;
+            skyCanvas.height = 256;
+            const skyCtx = skyCanvas.getContext('2d');
+            const skyGradient = skyCtx.createLinearGradient(0, 0, 0, 256);
+            skyGradient.addColorStop(0, '#11142f');
+            skyGradient.addColorStop(0.55, '#46305f');
+            skyGradient.addColorStop(1, '#d17d9c');
+            skyCtx.fillStyle = skyGradient;
+            skyCtx.fillRect(0, 0, 512, 256);
+            const skyTexture = new T.CanvasTexture(skyCanvas);
+            const skyDome = new T.Mesh(
+                new T.SphereGeometry(270, 32, 20),
+                new T.MeshBasicMaterial({ map: skyTexture, side: T.BackSide, depthWrite: false })
+            );
+            skyDome.renderOrder = -1000;
+            scene.add(skyDome);
+
+            const starPositions = [];
+            for (let i = 0; i < 240; i++) {
+                const a = Math.random() * Math.PI * 2;
+                const y = 35 + Math.random() * 110;
+                const r = 210;
+                starPositions.push(Math.cos(a) * r, y, Math.sin(a) * r);
+            }
+            const starGeometry = new T.BufferGeometry();
+            starGeometry.setAttribute('position', new T.Float32BufferAttribute(starPositions, 3));
+            const starField = new T.Points(starGeometry, new T.PointsMaterial({
+                color: 0xffe8f5, size: 0.7, transparent: true, opacity: 0.85
+            }));
+            starField.renderOrder = -900;
+            scene.add(starField);
+
+            const moon = new T.Mesh(
+                new T.SphereGeometry(5, 24, 18),
+                new T.MeshBasicMaterial({ color: 0xffe6d2 })
+            );
+            moon.position.set(-92, 68, -150);
+            scene.add(moon);
+            const moonLight = new T.PointLight(0xffc9e5, 180, 150);
+            moonLight.position.copy(moon.position);
+            scene.add(moonLight);
+
             // Calm reflective water frames the park without covering its ground.
             const water = new T.Mesh(
                 new T.CircleGeometry(88, 128),
@@ -414,11 +459,8 @@ function loadPremiumPark() {
             water.rotation.x = -Math.PI / 2;
             water.position.y = -0.18;
             water.receiveShadow = false;
-            scene.add(water);
-            // Keep the park above the surrounding water plane.
-            scene.remove(water);
-            scene.add(water);
             water.renderOrder = -2;
+            scene.add(water);
 
             // Build interaction points from the actual ride locations in the imported scene.
             const rideSpecs = [
@@ -620,11 +662,6 @@ function mini(id) {
 
     // Rides
     if (id === 'ferris' || id === 'coaster' || id === 'carousel') {
-        ride = id;
-        rideTime = 0;
-
-        socket?.emit('ride', id);
-
         popup(
             id === 'ferris'
                 ? 'Ferris Wheel 🎡'
@@ -636,6 +673,10 @@ function mini(id) {
             [[
                 'Start ride 💫',
                 () => {
+                    ride = id;
+                    rideTime = 0;
+                    rideOrigin = near ? { x: near[1], z: near[2] } : { x: me.position.x, z: me.position.z };
+                    socket?.emit('ride', id);
                     $('popup').classList.add('hidden');
                     say('Enjoy the ride together! 💗');
                 }
@@ -781,32 +822,25 @@ function frame() {
     if (me) {
         if (ride === 'ferris') {
             rideTime += dt;
-
             me.position.set(
-                -19 + Math.sin(rideTime * 0.32) * 5.2,
-                Math.max(
-                    0,
-                    6.2 + Math.cos(rideTime * 0.32) * 5.2 - 1
-                ),
-                -17
+                rideOrigin.x + Math.sin(rideTime * 0.32) * 2.4,
+                Math.max(0, 3.8 + Math.cos(rideTime * 0.32) * 2.2),
+                rideOrigin.z
             );
         } else if (ride === 'coaster') {
             rideTime += dt;
-
-            let p = curve.getPoint(rideTime * 0.16 % 1);
-
+            const p = curve.getPoint((rideTime * 0.16) % 1);
             me.position.set(
-                18 + p.x,
-                p.y,
-                -18 + p.z
+                rideOrigin.x + p.x * 0.45,
+                Math.max(0, p.y * 0.5),
+                rideOrigin.z + p.z * 0.45
             );
         } else if (ride === 'carousel') {
             rideTime += dt;
-
             me.position.set(
-                Math.cos(rideTime * 0.35) * 3.5,
+                rideOrigin.x + Math.cos(rideTime * 0.7) * 2.3,
                 0,
-                20 + Math.sin(rideTime * 0.35) * 3.5
+                rideOrigin.z + Math.sin(rideTime * 0.7) * 2.3
             );
         } else {
             // Camera-relative movement: joystick forward follows the camera view.
@@ -847,7 +881,13 @@ function frame() {
             }
         }
 
-        me.position.x = T.MathUtils.clamp(me.position.x, -48, 48);
+        if (ride && rideTime > 22) {
+            ride = '';
+            rideTime = 0;
+            say('Ride finished! Hope you enjoyed it 💗');
+        }
+
+        me.position.x = T.MathUtils.clamp(me.position.x, -55, 55);
         me.position.z = T.MathUtils.clamp(me.position.z, -48, 48);
 
         cameraTarget.set(me.position.x, me.position.y + 1.25, me.position.z);
@@ -885,7 +925,9 @@ function frame() {
 
         $('hint').textContent = near
             ? 'Nearby: ' + near[0] + ' — tap INTERACT'
-            : 'Explore the park. Walk near an attraction and press INTERACT.';
+            : premiumParkReady
+                ? 'Explore the full park. Walk near a ride and tap INTERACT.'
+                : 'Loading your 3D park… please wait a moment.';
 
         if (socket && socket.connected && performance.now() - last > 90) {
             socket.volatile.emit('move', {
