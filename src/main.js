@@ -1650,15 +1650,30 @@ $('join').addEventListener('click', () => {
     const name = $('name').value.trim() || 'Player';
     const room = $('room').value.trim().toUpperCase() || 'SHIVUU2027';
 
+    $('join').disabled = true;
+    $('join').textContent = 'Connecting…';
     $('status').textContent = 'Connecting...';
     socket = window.io(window.location.origin, {
+        path: '/socket.io/',
+        transports: ['polling', 'websocket'],
+        upgrade: true,
+        rememberUpgrade: false,
+        forceNew: true,
         reconnection: true,
-        timeout: 20000
+        reconnectionAttempts: 8,
+        reconnectionDelay: 800,
+        timeout: 25000
     });
 
     socket.on('connect', () => {
         $('status').textContent = 'Connected — joining park...';
-        socket.emit('join', { name, room, look: $('look').value });
+        socket.emit('join', { name, room, look: $('look').value }, result => {
+            if (result && result.ok === false) {
+                $('status').textContent = result.message || 'Could not join room';
+                $('join').disabled = false;
+                $('join').textContent = 'Try again ✨';
+            }
+        });
     });
 
     socket.on('joined', data => {
@@ -1682,6 +1697,8 @@ $('join').addEventListener('click', () => {
             others.set(player.id, remote);
         }
         $('status').textContent = 'Connected — ' + (data.players || []).length + ' player(s)';
+        $('join').disabled = false;
+        $('join').textContent = 'Enter the park ✨';
         $('modal').classList.add('hidden');
         $('exit').classList.remove('hidden');
         say('Welcome to Dreamland, ' + name + '! 💗');
@@ -1718,6 +1735,9 @@ $('join').addEventListener('click', () => {
     });
     socket.on('full', () => {
         socket.disconnect();
+        $('join').disabled = false;
+        $('join').textContent = 'Enter the park ✨';
+        $('status').textContent = 'Room is full';
         say('That room already has two players. Try another code.');
     });
     socket.on('ride', message => {
@@ -1739,8 +1759,10 @@ $('join').addEventListener('click', () => {
         if (message) say((message.name || 'Someone') + ' is enjoying ' + message.ride + '!');
     });
     socket.on('connect_error', error => {
-        $('status').textContent = 'Connection error';
-        say('Could not connect: ' + (error.message || 'please try again'));
+        $('status').textContent = 'Connection error — retrying';
+        $('join').disabled = false;
+        $('join').textContent = 'Try again ✨';
+        say('Connection failed: ' + (error.message || 'check internet and try again'));
     });
     socket.on('disconnect', reason => {
         $('status').textContent = 'Not connected';
