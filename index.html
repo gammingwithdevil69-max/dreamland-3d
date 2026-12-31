@@ -36,6 +36,18 @@ canvas{display:block;touch-action:none}
 .tiny{font-size:11px;color:#d7c3eb}
 @media(max-width:560px){.top{top:8px;left:8px;right:8px}.top .glass{padding:9px 10px}.brand{font-size:11px}.bottom{left:9px;right:9px;gap:7px}.hint{max-width:36%;font-size:10px;padding:9px}.joy{width:96px;height:96px;flex-basis:96px}.stick{left:25px;top:25px}.round{width:46px;height:46px;flex-basis:46px}.action{padding:11px 13px;font-size:11px}#chat{bottom:122px;left:9px;width:min(230px,62vw)}.card{padding:25px 19px}}
 #joy{order:-1}.hint{flex:0 1 auto;margin-right:auto}#interact{order:1}#heart,#jump{order:2}#msg{font-size:16px}@media(max-width:560px){.hint{display:none}#joy{margin-right:auto}#log{max-height:54px}}
+
+/* Compact join card for phones held in landscape. */
+@media (orientation:landscape) and (max-height:520px){
+  #modal{padding:8px;align-items:center}
+  #modal .card{width:min(680px,100%);padding:12px 18px;display:grid;grid-template-columns:minmax(110px,.8fr) minmax(0,1.2fr);column-gap:16px;align-items:center}
+  #modal .card>div:first-child{grid-column:1;grid-row:1/7;font-size:54px!important}
+  #modal .card h1{grid-column:2;font-size:34px;margin:2px 0}
+  #modal .card>p:first-of-type{grid-column:2;font-size:12px;line-height:1.35;margin:2px 0 6px}
+  #modal .field{grid-column:2;padding:8px 12px;margin:4px 0}
+  #modal .card #join{grid-column:2;padding:10px;margin-top:4px}
+  #modal .card .tiny{grid-column:2;font-size:10px;margin:3px 0}
+}
 </style></head><body>
 <div class="top"><div class="glass brand">✦ DREAMLAND</div><div class="glass" id="status">Not connected</div><button class="action hidden" id="exit">Exit</button></div>
 <div class="bottom"><div class="glass hint" id="hint">Drag the world to look around. Use the joystick to explore and tap INTERACT near attractions.</div><div class="joy" id="joy"><div class="stick" id="stick"></div></div><button class="round" id="heart" aria-label="Send a heart">💗</button><button class="round" id="jump">↑</button><button class="action hidden" id="interact">INTERACT</button></div>
