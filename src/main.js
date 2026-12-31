@@ -1279,10 +1279,31 @@ const check = paint(q => {
     }
 }, 1, 1);
 box(scene, 9, 0.04, 9, 3.6, 0.04, 3, textured(check));
-cyl(scene, 9, 0.3, 9, 0.6, 0.45, white);
-cyl(scene, 9, 0.56, 9, 0.62, 0.1, pink);
-cyl(scene, 9, 0.8, 9, 0.04, 0.35, gold);
+const cakeGroup = new T.Group();
+cakeGroup.position.set(9, 0.0, 9);
+scene.add(cakeGroup);
+const cakeBaseMat = M(0xfff0f6), cakeIcingMat = M(0xff75ad), cakeCreamMat = M(0xffffff);
+const cakeHalfA = new T.Mesh(new T.CylinderGeometry(0.6,0.6,0.45,32,1,false,0,Math.PI),cakeBaseMat);
+const cakeHalfB = new T.Mesh(new T.CylinderGeometry(0.6,0.6,0.45,32,1,false,Math.PI,Math.PI),cakeBaseMat);
+cakeHalfA.position.y = 0.3; cakeHalfB.position.y = 0.3; cakeGroup.add(cakeHalfA,cakeHalfB);
+const icingA = new T.Mesh(new T.CylinderGeometry(0.62,0.62,0.1,32,1,false,0,Math.PI),cakeIcingMat);
+const icingB = new T.Mesh(new T.CylinderGeometry(0.62,0.62,0.1,32,1,false,Math.PI,Math.PI),cakeIcingMat);
+icingA.position.y=0.56; icingB.position.y=0.56; cakeGroup.add(icingA,icingB);
+const cakeCandle = cyl(cakeGroup,0,0.8,0,0.04,0.35,gold);
+const cakeFlame = ball(cakeGroup,0,1.02,0,0.075,new T.MeshBasicMaterial({color:0xffb347}));
 glowPoints([[9, 1.05, 9]], 0xffc060, 0.9);
+let cakeCutProgress = 0, cakeCutDone = false, cakeCutOverlay = null;
+function playCakeCut(announce = true) {
+    if (cakeCutDone) return;
+    cakeCutDone = true; cakeCutProgress = 0;
+    cakeCutOverlay ||= (() => { const el=document.createElement('div'); el.id='cakeCutScene'; el.innerHTML='<div class="cakeSceneCard"><div class="cakeSceneHearts">💗 ✨ 💗</div><div class="cakeSceneTitle">A little moment for us</div><div class="cakeSceneSub">Together, we make every year sweeter.</div><div class="cakeSceneEmoji">🎂🔪</div><div class="cakeSceneNames"></div><div class="cakeSceneSub">Make a wish, Shivuu & Zero 💞</div></div>'; document.body.append(el); return el; })();
+    cakeCutOverlay.querySelector('.cakeSceneNames').textContent = (me?.userData?.name || 'You') + '  +  ' + ([...others.values()][0]?.userData?.name || 'Your love');
+    cakeCutOverlay.classList.remove('done');
+    setTimeout(()=>cakeCutOverlay?.classList.add('done'),4200);
+    setTimeout(()=>{ if(cakeCutOverlay) cakeCutOverlay.classList.remove('done'); },6500);
+    if(announce) socket?.emit('ride','Cake Cut');
+}
+
 // Heart balloons.
 const heartShape = new T.Shape();
 heartShape.moveTo(0, -0.7);
@@ -1326,6 +1347,8 @@ const points = [
     ['Roller Coaster 🎢', 18, -18, 9, 'coaster'],
     ['Carousel 🎠', 0, 20, 7, 'carousel'],
     ['Love Test 💗', 16, -1, 3, 'love'],
+    ['Cut our cake 🎂', 9, 9, 2.8, 'cake'],
+    ['Sit together 🪑', -9, 8, 2.8, 'bench'],
     ['Basketball 🏀', 19, -1, 3, 'hoops'],
     ['Claw Machine 🎁', 22, -1, 3, 'claw'],
     ['Moon Garden 🌸', -27, 13, 8, 'garden'],
@@ -1600,6 +1623,14 @@ function seat() {
 
 // Attraction interactions
 function mini(id) {
+    if (id === 'cake') {
+        popup('Our little cake 🎂','💗','Ready to make a sweet memory together?',[[ 'Cut cake together ✨',()=>{ $('popup').classList.add('hidden'); playCakeCut(true); say('Cutting our cake together! 💗'); } ]]);
+        return;
+    }
+    if (id === 'bench') {
+        popup('Sit together 🪑','💕','Take a little break together in the garden.',[[ 'Sit down 💗',()=>{ if(!me)return; ride='bench'; rideOrigin={x:me.position.x,z:me.position.z}; rideTime=0; me.position.set(-9,0.02,8); me.rotation.y=0.5; $('popup').classList.add('hidden'); $('getoff').classList.remove('hidden'); socket?.emit('ride','Sit Bench'); say('Enjoy your little break together 💗'); } ]]);
+        return;
+    }
     if (id === 'love') {
         popup(
             'Love Test Machine',
@@ -1965,6 +1996,10 @@ function frame() {
                 cart.localToWorld(me.position.set(seat() * 0.25, 0.72, 0.02));
                 const tangent = curve.getTangentAt((shared * 0.09) % 1);
                 me.rotation.set(0, Math.atan2(tangent.x, tangent.z), 0);
+            } else if (ride === 'bench') {
+                // Keep the avatar seated at the bench, facing the garden path.
+                me.position.set(rideOrigin.x, 0, rideOrigin.z);
+                me.rotation.set(0, 0.5, 0);
             } else if (ride === 'carousel') {
                 carousel.updateMatrixWorld(true);
                 const horse = horses[seat() > 0 ? 4 : 0];
@@ -2004,8 +2039,18 @@ function frame() {
             moveVelocity.lerp(new T.Vector2(x, z), 1 - Math.exp(-13 * dt));
             const push = Math.min(1, Math.hypot(joy.x, joy.y));
             const moveSpeed = 3.2 + push * 5.2; // gentle push walks; full stick runs
-            me.position.x += moveVelocity.x * moveSpeed * dt;
-            me.position.z += moveVelocity.y * moveSpeed * dt;
+            const nextX = me.position.x + moveVelocity.x * moveSpeed * dt;
+            const nextZ = me.position.z + moveVelocity.y * moveSpeed * dt;
+            // Simple capsule-vs-circle park collision: resolve X and Z separately
+            // so players slide along scenery instead of walking through it.
+            const solids = [
+                [-19,-17,3.0], [0,20,4.7], [18,-18,2.2],
+                [16,-1,1.05], [19,-1,1.05], [22,-1,1.05],
+                [-11,9,2.9], [9,9,1.15], [-9,8,0.8], [9,8,0.8], [-29,18,0.8]
+            ];
+            const blocked = (x,z) => solids.some(([sx,sz,r]) => Math.hypot(x-sx,z-sz) < r + 0.48);
+            if (!blocked(nextX, me.position.z)) me.position.x = nextX;
+            if (!blocked(me.position.x, nextZ)) me.position.z = nextZ;
 
             if (keys.Space && me.position.y < 0.03) {
                 vy = 6;
@@ -2019,7 +2064,7 @@ function frame() {
             }
         }
 
-        if (ride && rideTime > 40) endRide();
+        if (ride && ride !== 'bench' && rideTime > 40) endRide();
         me.scale.setScalar(ride ? 0.65 : 1);
         $('getoff').classList.toggle('hidden', !ride);
 
@@ -2143,6 +2188,15 @@ function frame() {
         const now = performance.now();
         if (now - lastMobileRender < 25) return;
         lastMobileRender = now;
+    }
+    if (cakeCutDone && cakeCutProgress < 1) {
+        cakeCutProgress = Math.min(1, cakeCutProgress + dt * 0.55);
+        const spread = T.MathUtils.smoothstep(cakeCutProgress,0,1) * 0.34;
+        cakeHalfA.position.x = -spread; cakeHalfB.position.x = spread;
+        icingA.position.x = -spread; icingB.position.x = spread;
+        cakeHalfA.rotation.y = -spread * 0.28; cakeHalfB.rotation.y = spread * 0.28;
+        cakeFlame.visible = cakeCutProgress < 0.3;
+        if(cakeCutProgress >= 1) { cakeCutProgress = 1; }
     }
     ren.render(scene, cam);
 }
@@ -2486,6 +2540,8 @@ $('join').addEventListener('click', () => {
     });
     socket.on('ride', message => {
         if (message?.ride === 'Fireworks') wish();
+        if (message?.ride === 'Cake Cut') playCakeCut(false);
+        if (message?.ride === 'Sit Bench' && !ride && me) { ride='bench'; rideOrigin={x:me.position.x,z:me.position.z}; me.position.set(-9,0,8); me.rotation.y=0.5; $('getoff').classList.remove('hidden'); }
         if (['ferris', 'coaster', 'carousel'].includes(message?.ride)) {
             $('sit').classList.remove('hidden');
             $('sit').onclick = () => {
