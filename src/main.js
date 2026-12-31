@@ -10,12 +10,12 @@ const mobileQuality = innerWidth < 700;
 const ren = new T.WebGLRenderer({ antialias: !mobileQuality, powerPreference: 'high-performance' });
 
 // Mobile-first GPU budget: avoid rendering above native resolution on phones.
-ren.setPixelRatio(Math.min(devicePixelRatio || 1, mobileQuality ? 1 : 1.25));
+ren.setPixelRatio(Math.min(devicePixelRatio || 1, mobileQuality ? 0.85 : 1.25));
 ren.setSize(innerWidth, innerHeight);
 ren.outputColorSpace = T.SRGBColorSpace;
 ren.toneMapping = T.ACESFilmicToneMapping;
 ren.toneMappingExposure = 1.22;
-ren.shadowMap.enabled = true;
+ren.shadowMap.enabled = !mobileQuality;
 ren.shadowMap.type = T.PCFSoftShadowMap;
 ren.domElement.style.touchAction = 'none';
 ren.domElement.style.position = 'fixed';
@@ -36,7 +36,7 @@ scene.add(hemi);
 
 let sun = new T.DirectionalLight(0xffe1bd, 1.65);
 sun.position.set(-15, 28, 12);
-sun.castShadow = true;
+sun.castShadow = !mobileQuality;
 sun.shadow.mapSize.set(mobileQuality ? 512 : 1024, mobileQuality ? 512 : 1024);
 sun.shadow.autoUpdate = false;
 sun.shadow.needsUpdate = true;
@@ -57,7 +57,7 @@ glow.position.set(0, 10, 0);
 scene.add(glow);
 
 // Lightweight fake volumetric shafts: gradient cones, additive blend, no shadow maps.
-let cinematicEffects = true;
+let cinematicEffects = !mobileQuality;
 const beamMaterial = new T.ShaderMaterial({
     transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending,
     uniforms: { beamOpacity: { value: 0.22 }, beamTint: { value: new T.Color(0xffd7a0) }, beamTime: { value: 0 } },
@@ -93,6 +93,44 @@ const dustGeo = new T.BufferGeometry();
 dustGeo.setAttribute('position',new T.BufferAttribute(dustPositions,3));
 const dustMat = new T.PointsMaterial({color:0xffe7c4,size:innerWidth<700?0.055:0.075,transparent:true,opacity:.5,depthWrite:false});
 const dustMotes = new T.Points(dustGeo,dustMat); dustMotes.frustumCulled=false; scene.add(dustMotes);
+
+// Small low-poly butterflies and distant birds. They use shared geometry,
+// cast no shadows and update only a handful of transforms per frame.
+const butterflyMatA = new T.MeshBasicMaterial({color:0xff9ed2,side:T.DoubleSide});
+const butterflyMatB = new T.MeshBasicMaterial({color:0xc8a6ff,side:T.DoubleSide});
+const butterflyBodyMat = new T.MeshBasicMaterial({color:0x34213f});
+const butterflyWingGeo = new T.BufferGeometry();
+butterflyWingGeo.setAttribute('position',new T.Float32BufferAttribute([
+    0,0,0, -0.22,0.16,0, -0.2,-0.02,0,
+    0,0,0, 0.22,0.16,0, 0.2,-0.02,0
+],3));
+butterflyWingGeo.computeVertexNormals();
+const butterflies = [];
+for(let i=0;i<(mobileQuality?4:8);i++){
+    const b=new T.Group();
+    const wingL=new T.Mesh(new T.ShapeGeometry(new T.Shape()),butterflyMatA);
+    const left=new T.Mesh(butterflyWingGeo,i%2?butterflyMatA:butterflyMatB);
+    const right=new T.Mesh(butterflyWingGeo,i%2?butterflyMatB:butterflyMatA);
+    left.position.x=-0.02; right.position.x=0.02; right.scale.x=-1;
+    const body=new T.Mesh(new T.CapsuleGeometry(.025,.12,2,5),butterflyBodyMat);
+    body.rotation.x=Math.PI/2;
+    b.add(left,right,body);
+    b.position.set(Math.sin(i*8.1)*13,1.3+(i%3)*.35,Math.cos(i*5.7)*13);
+    scene.add(b);
+    butterflies.push({group:b,left,right,phase:i*1.7,origin:b.position.clone(),radius:1.1+i%3*.35});
+}
+const birdMat = new T.MeshBasicMaterial({color:0x292b48,side:T.DoubleSide});
+const birds=[];
+for(let i=0;i<(mobileQuality?2:4);i++){
+    const g=new T.Group();
+    const wingGeo=new T.BufferGeometry();
+    wingGeo.setAttribute('position',new T.Float32BufferAttribute([0,0,0,-.38,.08,0,-.12,-.03,0, 0,0,0,.38,.08,0,.12,-.03,0],3));
+    const wings=new T.Mesh(wingGeo,birdMat);
+    g.add(wings);
+    g.position.set(-18+i*12,7+(i%2)*2,-12-i*4);
+    scene.add(g);
+    birds.push({group:g,phase:i*2.1,origin:g.position.clone()});
+}
 
 // Four low-cost torch lights: no shadow maps, short range, and smoothly faded by night level.
 const torches = [];
@@ -1277,8 +1315,8 @@ for (let i = 0; i < 520; i++) {
 const waterNormals = new T.CanvasTexture(waterNormalCanvas);
 waterNormals.wrapS = waterNormals.wrapT = T.RepeatWrapping;
 waterNormals.colorSpace = T.NoColorSpace;
-const reflectionSize = innerWidth < 700 ? 256 : 512;
-const pond = new Water(new T.CircleGeometry(12.5, 80), {
+const reflectionSize = innerWidth < 700 ? 128 : 384;
+const pond = new Water(new T.CircleGeometry(12.5, mobileQuality ? 48 : 80), {
     textureWidth: reflectionSize, textureHeight: reflectionSize,
     waterNormals, sunDirection: new T.Vector3(-0.35, 0.8, 0.42).normalize(),
     sunColor: 0xffe6c5, waterColor: 0x315f83, distortionScale: 2.1,
@@ -1954,7 +1992,7 @@ function frame() {
 
     let dt = Math.min(clock.getDelta(), 0.04);
     // Refresh the player-following shadow map every third frame to reduce mobile GPU cost.
-    if (!ren.shadowMap.autoUpdate && (Math.floor(clock.elapsedTime * 60) % 3 === 0)) sun.shadow.needsUpdate = true;
+    if (!mobileQuality && !ren.shadowMap.autoUpdate && (Math.floor(clock.elapsedTime * 60) % 3 === 0)) sun.shadow.needsUpdate = true;
 
     // One smooth 4-minute cycle: night -> sunrise -> noon -> sunset -> night.
     // Trigonometric interpolation avoids abrupt lighting/color steps.
@@ -2028,6 +2066,19 @@ function frame() {
     const dustAttr = dustGeo.attributes.position;
     for (let i=0;i<dustCount;i++){ const n=i*3; dustPositions[n+1] += Math.sin(clock.elapsedTime*.55+dustPhases[i])*.0018; dustPositions[n] += Math.cos(clock.elapsedTime*.22+dustPhases[i])*.0012; }
     dustAttr.needsUpdate = true;
+    for(const b of butterflies){
+        const t=clock.elapsedTime+b.phase;
+        b.group.position.set(b.origin.x+Math.sin(t*.72)*b.radius,b.origin.y+Math.sin(t*1.8)*.28,b.origin.z+Math.cos(t*.61)*b.radius);
+        b.group.rotation.y=Math.atan2(Math.cos(t*.72),-Math.sin(t*.61));
+        const flap=.35+Math.abs(Math.sin(t*10))*.8;
+        b.left.rotation.y=flap; b.right.rotation.y=-flap;
+    }
+    for(const bird of birds){
+        const t=clock.elapsedTime*.16+bird.phase;
+        bird.group.position.set(bird.origin.x+Math.sin(t)*8,bird.origin.y+Math.sin(t*2)*.55,bird.origin.z+Math.cos(t*.8)*5);
+        bird.group.rotation.y=Math.atan2(Math.cos(t),-Math.sin(t*.8));
+        bird.group.children[0].rotation.z=Math.sin(clock.elapsedTime*8+bird.phase)*.42;
+    }
     // A slow, varied canopy sway makes the trees feel alive without moving their trunks.
     for (const tree of treeCanopies) {
         tree.canopy.rotation.z = Math.sin(clock.elapsedTime * 0.72 + tree.phase) * tree.amount;
@@ -2375,10 +2426,45 @@ addEventListener('resize', () => {
     ren.setSize(innerWidth, innerHeight);
 });
 
+// Browser-generated, copyright-free ambient soundscape. Audio starts only
+// after the player taps the sound button (mobile autoplay policy).
+let soundOn = false;
+let audioContext = null;
+let ambientGain = null;
+let soundStartedAt = 0;
+function startDreamlandSound(){
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if(!AudioCtx) { say('Audio is not supported on this browser'); return; }
+    if(!audioContext) {
+        audioContext = new AudioCtx();
+        ambientGain = audioContext.createGain();
+        ambientGain.gain.value = 0;
+        ambientGain.connect(audioContext.destination);
+        const pad = audioContext.createOscillator();
+        const pad2 = audioContext.createOscillator();
+        const filter = audioContext.createBiquadFilter();
+        const padGain = audioContext.createGain();
+        pad.type='sine'; pad.frequency.value=174.61;
+        pad2.type='sine'; pad2.frequency.value=261.63;
+        filter.type='lowpass'; filter.frequency.value=520;
+        padGain.gain.value=.12;
+        pad.connect(filter); pad2.connect(filter); filter.connect(padGain); padGain.connect(ambientGain);
+        pad.start(); pad2.start();
+    }
+    audioContext.resume();
+    ambientGain.gain.cancelScheduledValues(audioContext.currentTime);
+    ambientGain.gain.setTargetAtTime(soundOn ? 0 : 0.22,audioContext.currentTime,.35);
+    soundOn=!soundOn;
+    $('soundToggle').textContent=soundOn?'🔊 Sound ON':'🔇 Sound OFF';
+    say(soundOn?'Soft Dreamland ambience on 💗':'Sound off');
+}
+$('soundToggle').onclick = startDreamlandSound;
+
+$('fxquality').textContent = cinematicEffects ? '✨ FX: ON' : '✨ FX: LOW';
 $('fxquality').onclick = () => {
     cinematicEffects = !cinematicEffects;
-    $('fxquality').textContent = cinematicEffects ? '✨ FX: ON' : '✨ FX: OFF';
-    say(cinematicEffects ? 'Light beams and floating dust enabled' : 'Extra visual effects disabled for performance');
+    $('fxquality').textContent = cinematicEffects ? '✨ FX: ON' : '✨ FX: LOW';
+    say(cinematicEffects ? 'Extra visual effects enabled' : 'Performance mode enabled');
 };
 
 $('heart').onclick = () => {
