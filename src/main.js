@@ -246,13 +246,6 @@ function normalFromCanvas(source, strength = 2.2, repeatX = 1, repeatY = 1) {
     normal.anisotropy = 4;
     return normal;
 }
-const barkNormal = normalFromCanvas(barkTex.image, 3.0, 2, 1);
-const rockNormal = normalFromCanvas(rockTex.image, 2.0, 3, 3);
-const grassNormal = normalFromCanvas(grassNoiseCanvas, 1.15, 18, 18);
-const leafNormal = normalFromCanvas(leafTex.image, 1.0, 2, 2);
-const woodNormal = normalFromCanvas(woodTex.image, 2.0, 1, 1);
-const stoneNormal = normalFromCanvas(stoneTex.image, 2.4, 24, 3);
-
 const textured = map => new T.MeshStandardMaterial({ map, roughness: 0.85 });
 
 // Fine height variation catches side-light and stops the lawn reading as a flat plane.
@@ -270,6 +263,14 @@ const grassBump = new T.CanvasTexture(grassNoiseCanvas);
 grassBump.wrapS = grassBump.wrapT = T.RepeatWrapping;
 grassBump.repeat.set(18, 18);
 grassBump.anisotropy = 4;
+
+ // Build normal maps only after every source canvas has been initialized.
+const barkNormal = normalFromCanvas(barkTex.image, 3.0, 2, 1);
+const rockNormal = normalFromCanvas(rockTex.image, 2.0, 3, 3);
+const grassNormal = normalFromCanvas(grassNoiseCanvas, 1.15, 18, 18);
+const leafNormal = normalFromCanvas(leafTex.image, 1.0, 2, 2);
+const woodNormal = normalFromCanvas(woodTex.image, 2.0, 1, 1);
+const stoneNormal = normalFromCanvas(stoneTex.image, 2.4, 24, 3);
 
 // Sunset sky.
 scene.background = paint(q => {
