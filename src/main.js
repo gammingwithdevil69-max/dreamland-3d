@@ -21,6 +21,17 @@ window.addEventListener('unhandledrejection', event => {
         if (button) { button.disabled = false; button.textContent = 'Try again ✨'; }
     }
 });
+const mirrorEntryStatus = () => {
+    const source = document.getElementById('status');
+    const target = document.getElementById('entryStatus');
+    if (source && target) target.textContent = source.textContent || 'Ready';
+};
+const entryStatusObserver = new MutationObserver(mirrorEntryStatus);
+document.addEventListener('DOMContentLoaded', () => {
+    const source = document.getElementById('status');
+    if (source) entryStatusObserver.observe(source, { childList:true, characterData:true, subtree:true });
+    mirrorEntryStatus();
+});
 const scene = new T.Scene();
 scene.background = new T.Color(0x170d35);
 scene.fog = new T.Fog(0x170d35, 45, 110);
