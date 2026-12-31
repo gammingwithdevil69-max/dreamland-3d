@@ -1499,6 +1499,16 @@ function showCoupleRequest(request) {
     coupleRequestCard = card;
 }
 
+function showCoupleCinematic(kind) {
+    const title = kind === 'dance' ? 'Our little slow dance 💃' : kind === 'hands' ? 'Together, hand in hand 🤝' : 'A warm embrace 🫂';
+    const overlay = funElement('div', { className: 'coupleCinematic', textContent: title });
+    requestAnimationFrame(() => overlay.classList.add('show'));
+    setTimeout(() => {
+        overlay.classList.remove('show');
+        setTimeout(() => overlay.remove(), 550);
+    }, kind === 'dance' ? 2600 : 1900);
+}
+
 function startCoupleSession(data) {
     if (!me || ride) return;
     const partnerId = data.initiatorId === myId ? data.accepterId : data.initiatorId;
@@ -1516,7 +1526,7 @@ function startCoupleSession(data) {
     const midZ = (a.position.z + b.position.z) * 0.5;
     const aTarget = new T.Vector3(midX - ux * 0.43, 0, midZ - uz * 0.43);
     const bTarget = new T.Vector3(midX + ux * 0.43, 0, midZ + uz * 0.43);
-    const duration = data.kind === 'dance' ? 18 : data.kind === 'embrace' ? 7 : Infinity;
+    const duration = data.kind === 'dance' ? 20 : data.kind === 'embrace' ? 8 : Infinity;
     const until = duration === Infinity ? Infinity : clock.elapsedTime + duration;
     const localIsA = data.initiatorId === myId;
     const localTarget = localIsA ? aTarget : bTarget;
@@ -1531,6 +1541,7 @@ function startCoupleSession(data) {
         cameraYaw, cameraPitch, cameraDistance
     };
     joy.x = 0; joy.y = 0; moveVelocity.set(0, 0); vy = 0;
+    showCoupleCinematic(data.kind);
     me.userData.couplePose = { kind: data.kind, start: clock.elapsedTime, until, baseYaw: localYaw };
     partner.userData.couplePose = { kind: data.kind, start: clock.elapsedTime, until, baseYaw: remoteYaw };
     if (data.kind === 'hands') {
@@ -2339,7 +2350,7 @@ function frame() {
             }
         }
 
-        $('interact').classList.toggle('hidden', !near || !!ride);
+        $('interact').classList.toggle('hidden', !near || !!ride || !!activeCouple);
 
         $('hint').textContent = near
             ? 'Nearby: ' + near[0] + ' — tap INTERACT'
