@@ -68,10 +68,16 @@ io.on('connection', s => {
   s.on('ride', payload => {
     if (!s.data.room || !allow('ride', 8, 5000) || !payload || typeof payload !== 'object') return;
     const ride = text(payload.ride, 16);
-    if (!['ferris', 'coaster', 'carousel'].includes(ride)) return;
+    const stations = { ferris: [-19, -17], coaster: [18, -18], carousel: [0, 20] };
+    if (!stations[ride]) return;
     const room = rooms.get(s.data.room);
     const player = room?.get(s.id);
     if (!player) return;
+    const [sx, sz] = stations[ride];
+    if (Math.hypot(player.x - sx, player.z - sz) > 12) {
+      s.emit('rideTooFar', { ride });
+      return;
+    }
     player.waitingRide = ride;
     const riders = [...room.values()].filter(p => p.waitingRide === ride);
     if (riders.length < 2) {
