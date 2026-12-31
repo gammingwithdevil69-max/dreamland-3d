@@ -4,26 +4,53 @@ const scene = new T.Scene();
 scene.background = new T.Color(0x170d35);
 scene.fog = new T.Fog(0x170d35, 45, 110);
 
-const cam = new T.PerspectiveCamera(65, innerWidth / innerHeight, 0.1, 180);
-const ren = new T.WebGLRenderer({ antialias: true });
+const cam = new T.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 220);
+const ren = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 
-ren.setPixelRatio(Math.min(devicePixelRatio, 2));
+// Crisp rendering and softer, more natural lighting.
+ren.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
 ren.setSize(innerWidth, innerHeight);
+ren.outputColorSpace = T.SRGBColorSpace;
+ren.toneMapping = T.ACESFilmicToneMapping;
+ren.toneMappingExposure = 1.22;
 ren.shadowMap.enabled = true;
+ren.shadowMap.type = T.PCFSoftShadowMap;
+ren.domElement.style.touchAction = 'none';
+ren.domElement.style.position = 'fixed';
+ren.domElement.style.inset = '0';
+ren.domElement.style.zIndex = '0';
 document.body.append(ren.domElement);
 
-scene.add(new T.HemisphereLight(0xe9caff, 0x382344, 2));
+// Third-person orbit camera. Drag the world to look around; wheel/pinch zooms.
+let cameraYaw = 0;
+let cameraPitch = 0.28;
+let cameraDistance = 8.5;
+let cameraDrag = null;
+let cameraTarget = new T.Vector3();
+let cameraReady = false;
 
-let sun = new T.DirectionalLight(0xffd8f2, 2.3);
+scene.add(new T.HemisphereLight(0xf4eaff, 0x443052, 2.15));
+
+let sun = new T.DirectionalLight(0xffe4f5, 3.0);
 sun.position.set(-15, 28, 12);
 sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -55;
+sun.shadow.camera.right = 55;
+sun.shadow.camera.top = 55;
+sun.shadow.camera.bottom = -55;
+sun.shadow.bias = -0.00025;
 scene.add(sun);
 
 let glow = new T.PointLight(0xff70c7, 100, 60);
 glow.position.set(0, 10, 0);
 scene.add(glow);
 
-const M = c => new T.MeshStandardMaterial({ color: c, roughness: 0.55 });
+const M = c => new T.MeshStandardMaterial({
+    color: c,
+    roughness: 0.68,
+    metalness: 0.02
+});
 const pink = M(0xff8fcf);
 const purple = M(0x9d7be7);
 const gold = M(0xffd39a);
@@ -43,11 +70,11 @@ function box(g, x, y, z, w, h, d, m) {
 }
 
 function cyl(g, x, y, z, r, h, m) {
-    return mesh(g, new T.CylinderGeometry(r, r, h, 20), m, x, y, z);
+    return mesh(g, new T.CylinderGeometry(r, r, h, 32), m, x, y, z);
 }
 
 function ball(g, x, y, z, r, m) {
-    return mesh(g, new T.SphereGeometry(r, 18, 14), m, x, y, z);
+    return mesh(g, new T.SphereGeometry(r, 32, 24), m, x, y, z);
 }
 
 // Park floor
@@ -525,22 +552,25 @@ function frame() {
                 20 + Math.sin(rideTime * 0.35) * 3.5
             );
         } else {
-            let x =
+            // Camera-relative movement: joystick forward follows the camera view.
+            let side =
                 (keys.KeyD || keys.ArrowRight ? 1 : 0) -
                 (keys.KeyA || keys.ArrowLeft ? 1 : 0) +
                 joy.x;
 
-            let z =
+            let forward =
+                (keys.KeyW || keys.ArrowUp ? 1 : 0) -
                 (keys.KeyS || keys.ArrowDown ? 1 : 0) -
-                (keys.KeyW || keys.ArrowUp ? 1 : 0) +
                 joy.y;
 
-            let l = Math.hypot(x, z) || 1;
-
+            let l = Math.hypot(side, forward) || 1;
             if (l > 1) {
-                x /= l;
-                z /= l;
+                side /= l;
+                forward /= l;
             }
+
+            let x = side * Math.cos(cameraYaw) + forward * Math.sin(cameraYaw);
+            let z = -side * Math.sin(cameraYaw) - forward * Math.cos(cameraYaw);
 
             if (Math.abs(x) + Math.abs(z) > 0.01) {
                 me.rotation.y = Math.atan2(x, z);
@@ -563,20 +593,21 @@ function frame() {
         me.position.x = T.MathUtils.clamp(me.position.x, -48, 48);
         me.position.z = T.MathUtils.clamp(me.position.z, -48, 48);
 
-        cam.position.lerp(
-            new T.Vector3(
-                me.position.x + Math.sin(me.rotation.y) * 7,
-                me.position.y + 6,
-                me.position.z + Math.cos(me.rotation.y) * 7
-            ),
-            0.1
+        cameraTarget.set(me.position.x, me.position.y + 1.25, me.position.z);
+        const horizontal = Math.cos(cameraPitch) * cameraDistance;
+        const desiredCamera = new T.Vector3(
+            cameraTarget.x + Math.sin(cameraYaw) * horizontal,
+            cameraTarget.y + Math.sin(cameraPitch) * cameraDistance + 0.45,
+            cameraTarget.z + Math.cos(cameraYaw) * horizontal
         );
 
-        cam.lookAt(
-            me.position.x,
-            me.position.y + 1.2,
-            me.position.z
-        );
+        if (!cameraReady) {
+            cam.position.copy(desiredCamera);
+            cameraReady = true;
+        } else {
+            cam.position.lerp(desiredCamera, 1 - Math.pow(0.0008, dt));
+        }
+        cam.lookAt(cameraTarget);
 
         near = null;
         let dmin = 99;
@@ -682,6 +713,33 @@ function joyEnd() {
 joyEl.onpointerup = joyEnd;
 joyEl.onpointercancel = joyEnd;
 
+// Camera touch/mouse controls. Drag on the 3D world to orbit.
+ren.domElement.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    cameraDrag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    ren.domElement.setPointerCapture(e.pointerId);
+});
+
+ren.domElement.addEventListener('pointermove', e => {
+    if (!cameraDrag || cameraDrag.id !== e.pointerId) return;
+    const dx = e.clientX - cameraDrag.x;
+    const dy = e.clientY - cameraDrag.y;
+    cameraDrag.x = e.clientX;
+    cameraDrag.y = e.clientY;
+    cameraYaw -= dx * 0.006;
+    cameraPitch = T.MathUtils.clamp(cameraPitch + dy * 0.004, -0.12, 0.82);
+});
+
+function endCameraDrag(e) {
+    if (cameraDrag && cameraDrag.id === e.pointerId) cameraDrag = null;
+}
+ren.domElement.addEventListener('pointerup', endCameraDrag);
+ren.domElement.addEventListener('pointercancel', endCameraDrag);
+
+ren.domElement.addEventListener('wheel', e => {
+    cameraDistance = T.MathUtils.clamp(cameraDistance + e.deltaY * 0.008, 4.5, 15);
+}, { passive: true });
+
 // Multiplayer connection
 $('join').onclick = () => {
     // The next step will add the Socket.IO browser script to index.html.
@@ -716,115 +774,4 @@ $('join').onclick = () => {
         console.error('Socket connection error:', error.message);
     });
 
-    socket.on('joined', d => {
-        myId = d.id;
-
-        if (me) {
-            scene.remove(me);
-        }
-
-        me = avatar(name, 0xff9bcf, 0x56305d);
-
-        me.position.set(
-            Math.random() * 3 - 1.5,
-            0,
-            Math.random() * 3 - 1.5
-        );
-
-        d.players.forEach(addOther);
-
-        $('modal').classList.add('hidden');
-        $('status').textContent = 'Online · ' + room;
-
-        say('Welcome to Dreamland, ' + name + '! ✨');
-    });
-
-    socket.on('playerMove', p => {
-        let a = others.get(p.id);
-
-        if (!a) {
-            addOther(p);
-            a = others.get(p.id);
-        }
-
-        if (a) {
-            a.position.lerp(
-                new T.Vector3(p.x, 0, p.z),
-                0.6
-            );
-
-            a.rotation.y = p.rot;
-        }
-    });
-
-    socket.on('playerJoined', p => {
-        say(p.name + ' joined the park 💗');
-    });
-
-    socket.on('playerLeft', p => {
-        let a = others.get(p.id);
-
-        if (a) {
-            scene.remove(a);
-            others.delete(p.id);
-        }
-
-        say(p.name + ' left');
-    });
-
-    socket.on('chat', m => {
-        let d = document.createElement('div');
-        d.textContent = m.name + ': ' + m.text;
-
-        $('log').append(d);
-        $('log').scrollTop = $('log').scrollHeight;
-    });
-
-    socket.on('ride', r => {
-        say(r.name + ' is enjoying ' + r.ride + ' ✨');
-    });
-
-    socket.on('disconnect', () => {
-        $('status').textContent = 'Disconnected';
-    });
-};
-
-function addOther(p) {
-    if (p.id === myId || others.has(p.id)) {
-        return;
-    }
-
-    let a = avatar(p.name, 0xb89aff, 0x33234c);
-
-    a.position.set(p.x || 0, 0, p.z || 0);
-    others.set(p.id, a);
-}
-
-// Chat
-$('send').onclick = () => {
-    let t = $('msg').value.trim();
-
-    if (t && socket && socket.connected) {
-        socket.emit('chat', t);
-        $('msg').value = '';
-    }
-};
-
-$('msg').onkeydown = e => {
-    if (e.key === 'Enter') {
-        $('send').click();
-    }
-};
-
-// Exit and screen resize
-$('exit').onclick = () => {
-    location.reload();
-};
-
-addEventListener('resize', () => {
-    cam.aspect = innerWidth / innerHeight;
-    cam.updateProjectionMatrix();
-    ren.setSize(innerWidth, innerHeight);
-});
-
-cam.position.set(0, 7, 9);
+    socke
