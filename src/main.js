@@ -1,5 +1,5 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
+import { GLTFLoader } from 'https://esm.sh/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
 
 const scene = new T.Scene();
 scene.background = new T.Color(0x170d35);
@@ -1054,7 +1054,6 @@ $('join').addEventListener('click', () => {
 
     $('status').textContent = 'Connecting...';
     socket = window.io(window.location.origin, {
-        transports: ['websocket', 'polling'],
         reconnection: true,
         timeout: 20000
     });
