@@ -233,6 +233,47 @@ for (let i = 0; i < 34; i++) {
         shrub.scale.set(1.2, 0.75, 1.0);
     }
 }
+// Dense, varied grass blades: one instanced draw keeps the detail affordable on phones.
+const grassBladeGeo = new T.PlaneGeometry(0.16, 0.62, 1, 2);
+grassBladeGeo.translate(0, 0.31, 0);
+const grassBladeMat = new T.MeshStandardMaterial({
+    color: 0xffffff,
+    vertexColors: true,
+    side: T.DoubleSide,
+    roughness: 1,
+    metalness: 0
+});
+const grassBlades = new T.InstancedMesh(grassBladeGeo, grassBladeMat, 2600);
+grassBlades.frustumCulled = false;
+const grassDummy = new T.Object3D();
+const grassPalette = [0x416f50, 0x527f55, 0x668b5a, 0x345d49, 0x78945c].map(c => new T.Color(c));
+let grassCount = 0;
+for (let i = 0; i < 2600; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const r = 14 + Math.random() * 40;
+    const x = Math.cos(a) * r;
+    const z = Math.sin(a) * r;
+    // Keep the grass clear of the main attractions, paths and picnic/gazebo areas.
+    if (Math.hypot(x + 19, z + 17) < 9 ||
+        Math.hypot(x - 18, z + 18) < 10 ||
+        Math.hypot(x, z - 20) < 9 ||
+        Math.hypot(x, z) < 14 ||
+        Math.hypot(x - 9, z - 9) < 4 ||
+        Math.hypot(x + 11, z - 9) < 4) continue;
+    grassDummy.position.set(x, 0.02, z);
+    grassDummy.rotation.set(0, Math.random() * Math.PI, (Math.random() - 0.5) * 0.22);
+    const h = 0.55 + Math.random() * 0.65;
+    grassDummy.scale.set(0.7 + Math.random() * 0.7, h, 0.7);
+    grassDummy.updateMatrix();
+    grassBlades.setMatrixAt(grassCount, grassDummy.matrix);
+    grassBlades.setColorAt(grassCount, grassPalette[Math.floor(Math.random() * grassPalette.length)]);
+    grassCount++;
+}
+grassBlades.count = grassCount;
+grassBlades.instanceMatrix.needsUpdate = true;
+if (grassBlades.instanceColor) grassBlades.instanceColor.needsUpdate = true;
+scene.add(grassBlades);
+
 // Player character
 function avatar(name, look) {
     const girl = look === 'girl';
