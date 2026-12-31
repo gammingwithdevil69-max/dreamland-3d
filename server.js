@@ -8,7 +8,7 @@ app.get(['/', '/index.html'], (req, res) => res.sendFile(path.join(__dirname, 'i
 app.use('/src', express.static(path.join(__dirname, 'src')));
 
 const rooms = new Map();
-const text = (v, max, fallback = '') => (typeof v === 'string' ? v.trim().slice(0, max) : '') || fallback;
+const text = (v, max, fallback = '') => (typeof v === 'string' ? v.replace(/[\x00-\x1f\x7f]/g, '').trim().slice(0, max) : '') || fallback;
 const num = (v, limit) => (Number.isFinite(v) ? Math.max(-limit, Math.min(limit, v)) : 0);
 
 io.on('connection', s => {
@@ -20,24 +20,38 @@ io.on('connection', s => {
     return ++h.n <= count;
   };
   const leave = () => {
-    const { room, name } = s.data, m = rooms.get(room);
-    if (!m) return;
-    m.delete(s.id);
+    const { room, name } = s.data || {};
+    if (!room) { s.data = {}; return; }
+    const m = rooms.get(room);
+    if (m) {
+      m.delete(s.id);
+      s.to(room).emit('playerLeft', { id: s.id, name });
+      if (!m.size) rooms.delete(room);
+    }
     s.leave(room);
-    s.to(room).emit('playerLeft', { id: s.id, name });
-    if (!m.size) rooms.delete(room);
     s.data = {};
   };
 
   s.on('join', p => {
     if (!allow('join', 5, 10000)) return;
-    p = p && typeof p === 'object' ? p : {};
-    const room = text(p.room, 16, 'SHIVUU2027').toUpperCase(), name = text(p.name, 18, 'Player');
+    p = p && typeof p === 'object' && !Array.isArray(p) ? p : {};
+    const room = typeof p.room === 'string' ? p.room.trim().toUpperCase() : 'SHIVUU2027';
+    const name = text(p.name, 18, 'Player');
+    if (!/^[A-Z0-9_-]{3,16}$/.test(room)) {
+      s.emit('joinError', { message: 'Room code must be 3–16 letters, numbers, _ or -.' });
+      return;
+    }
     leave();
     s.data = { room, name };
     if (!rooms.has(room)) rooms.set(room, new Map());
     const m = rooms.get(room);
-    if (m.size >= 2) { s.data = {}; s.emit('full'); return; }
+    if (m.size >= 2) {
+      m.delete(s.id);
+      if (!m.size) rooms.delete(room);
+      s.data = {};
+      s.emit('joinError', { message: 'This room already has two players. Try again when a spot is free.' });
+      return;
+    }
     m.set(s.id, { id: s.id, name, x: 0, y: 0, z: 0, rot: 0 });
     s.join(room);
     s.emit('joined', { id: s.id, players: [...m.values()] });
