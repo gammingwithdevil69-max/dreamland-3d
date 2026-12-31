@@ -355,6 +355,7 @@ let me = null;
 let socket = null;
 let myId = '';
 let others = new Map();
+let remoteRides = new Map();
 let keys = {};
 let joy = { x: 0, y: 0 };
 let near = null;
@@ -700,6 +701,24 @@ function frame() {
         curve.getPoint((clock.elapsedTime * 0.09 + 0.01) % 1)
     );
 
+    // Mirror ride animations for the other player so shared rides feel shared.
+    for (const [id, state] of remoteRides) {
+        const remote = others.get(id);
+        if (!remote) { remoteRides.delete(id); continue; }
+        state.elapsed += dt;
+        if (state.elapsed > 22) { remoteRides.delete(id); continue; }
+        if (state.type === 'ferris') {
+            remote.position.set(state.origin.x + Math.sin(state.elapsed * 0.32) * 2.4,
+                Math.max(0, 3.8 + Math.cos(state.elapsed * 0.32) * 2.2), state.origin.z);
+        } else if (state.type === 'coaster') {
+            const p = curve.getPoint((state.elapsed * 0.16) % 1);
+            remote.position.set(state.origin.x + p.x * 0.45, Math.max(0, p.y * 0.5), state.origin.z + p.z * 0.45);
+        } else if (state.type === 'carousel') {
+            remote.position.set(state.origin.x + Math.cos(state.elapsed * 0.7) * 2.3, 0,
+                state.origin.z + Math.sin(state.elapsed * 0.7) * 2.3);
+        }
+    }
+
     if (me) {
         if (ride === 'ferris') {
             rideTime += dt;
@@ -1013,7 +1032,17 @@ $('join').addEventListener('click', () => {
         $('log').scrollTop = $('log').scrollHeight;
     });
     socket.on('ride', message => {
-        if (message) say((message.name || 'Someone') + ' is enjoying ' + message.ride + '!');
+        if (!message) return;
+        say((message.name || 'Someone') + ' is enjoying ' + message.ride + '!');
+        const remote = message.id && others.get(message.id);
+        if (remote && ['ferris', 'coaster', 'carousel'].includes(message.ride)) {
+            const point = points.find(p => p[4] === message.ride);
+            remoteRides.set(message.id, {
+                type: message.ride,
+                elapsed: 0,
+                origin: point ? { x: point[1], z: point[2] } : { x: remote.position.x, z: remote.position.z }
+            });
+        }
     });
     socket.on('connect_error', error => {
         $('status').textContent = 'Connection error';
