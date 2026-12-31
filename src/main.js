@@ -6,10 +6,11 @@ scene.background = new T.Color(0x170d35);
 scene.fog = new T.Fog(0x170d35, 45, 110);
 
 const cam = new T.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 320);
-const ren = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+const mobileQuality = innerWidth < 700;
+const ren = new T.WebGLRenderer({ antialias: !mobileQuality, powerPreference: 'high-performance' });
 
-// Crisp rendering and softer, more natural lighting.
-ren.setPixelRatio(Math.min(devicePixelRatio || 1, innerWidth < 700 ? 1.2 : 1.5));
+// Mobile-first GPU budget: avoid rendering above native resolution on phones.
+ren.setPixelRatio(Math.min(devicePixelRatio || 1, mobileQuality ? 1 : 1.25));
 ren.setSize(innerWidth, innerHeight);
 ren.outputColorSpace = T.SRGBColorSpace;
 ren.toneMapping = T.ACESFilmicToneMapping;
@@ -36,7 +37,9 @@ scene.add(hemi);
 let sun = new T.DirectionalLight(0xffe1bd, 1.65);
 sun.position.set(-15, 28, 12);
 sun.castShadow = true;
-sun.shadow.mapSize.set(innerWidth < 700 ? 1024 : 2048, innerWidth < 700 ? 1024 : 2048);
+sun.shadow.mapSize.set(mobileQuality ? 512 : 1024, mobileQuality ? 512 : 1024);
+sun.shadow.autoUpdate = false;
+sun.shadow.needsUpdate = true;
 // Tight, player-centred shadow frustum keeps useful soft shadows on mobile.
 sun.shadow.camera.left = -24;
 sun.shadow.camera.right = 24;
@@ -82,7 +85,7 @@ for (const [x,z] of [[-24,-25],[-8,-29],[12,-27],[27,-8],[-29,8],[22,25]]) {
     beam.rotation.z = -0.22; beam.rotation.x = 0.12;
 }
 // Sparse floating dust motes, one draw call and no per-particle objects.
-const dustCount = innerWidth < 700 ? 90 : 180;
+const dustCount = mobileQuality ? 48 : 120;
 const dustPositions = new Float32Array(dustCount*3);
 const dustPhases = new Float32Array(dustCount);
 for(let i=0;i<dustCount;i++){ dustPositions[i*3]=(Math.random()-.5)*48; dustPositions[i*3+1]=Math.random()*9+.5; dustPositions[i*3+2]=(Math.random()-.5)*48; dustPhases[i]=Math.random()*Math.PI*2; }
@@ -438,28 +441,73 @@ function buildTerrainChunk(cx, cz) {
     ground.receiveShadow = true; ground.castShadow = false;
     group.add(ground);
 
-    // Sparse deterministic low-poly trees and boulders, kept outside the playable park.
-    for (let i = 0; i < 3; i++) {
-        const px = (hash2(cx * 13 + i, cz * 17, 5) - 0.5) * 27;
-        const pz = (hash2(cx * 19 + i, cz * 11, 8) - 0.5) * 27;
-        const wx = cx * 32 + px, wz = cz * 32 + pz;
-        if (Math.hypot(wx, wz) < 65 || Math.hypot(wx, wz) > 155) continue;
-        const y = terrainHeight(wx, wz);
-        const trunk = new T.Mesh(new T.CylinderGeometry(0.12, 0.2, 2.2, 5), new T.MeshStandardMaterial({ color: 0x59402e, roughness: 1 }));
-        trunk.position.set(px, y + 1.1, pz); trunk.castShadow = false; group.add(trunk);
-        const crown = new T.Mesh(new T.IcosahedronGeometry(1.05, 1), new T.MeshStandardMaterial({ color: 0x476b49, roughness: 1, flatShading: true }));
-        crown.position.set(px, y + 2.65, pz); crown.scale.set(1.15, 1.25, 1.1); crown.castShadow = false; group.add(crown);
+    // Chunk-local InstancedMesh batches: deterministic placement, shared materials,
+    // and a 10m placement grid keep props from colliding with one another.
+    const trunkGeo = new T.CylinderGeometry(0.13, 0.22, 2.25, 5);
+    const crownGeo = new T.IcosahedronGeometry(1, 1);
+    const rockGeo = new T.IcosahedronGeometry(0.72, 0);
+    const houseGeo = new T.BoxGeometry(2.8, 2.15, 2.5);
+    const roofGeo = new T.ConeGeometry(2.15, 1.35, 4);
+    const doorGeo = new T.BoxGeometry(0.48, 1.25, 0.08);
+    const postGeo = new T.BoxGeometry(0.16, 0.9, 0.16);
+    const railGeo = new T.BoxGeometry(1, 0.12, 0.12);
+    const trunkMat = new T.MeshStandardMaterial({ color: 0x65452f, roughness: 1 });
+    const crownMat = new T.MeshStandardMaterial({ color: 0x527b50, roughness: 1, flatShading: true });
+    const rockMat = new T.MeshStandardMaterial({ color: 0x858b91, roughness: 1, flatShading: true });
+    const houseMats = [0xe6c9a8,0xc9b5df,0xe8b7c9,0xb8d3c0].map(color => new T.MeshStandardMaterial({ color, roughness: 0.92 }));
+    const roofMat = new T.MeshStandardMaterial({ color: 0x744b65, roughness: 0.88, flatShading: true });
+    const doorMat = new T.MeshStandardMaterial({ color: 0x493044, roughness: 0.85 });
+    const fenceMat = new T.MeshStandardMaterial({ color: 0xc5a77d, roughness: 0.9 });
+    const treeTrunks = new T.InstancedMesh(trunkGeo, trunkMat, 24);
+    const treeCrowns = new T.InstancedMesh(crownGeo, crownMat, 24);
+    const rocks = new T.InstancedMesh(rockGeo, rockMat, 36);
+    const houses = new T.InstancedMesh(houseGeo, houseMats[0], 4);
+    const roofs = new T.InstancedMesh(roofGeo, roofMat, 4);
+    const doors = new T.InstancedMesh(doorGeo, doorMat, 4);
+    const fencePosts = new T.InstancedMesh(postGeo, fenceMat, 64);
+    const fenceRails = new T.InstancedMesh(railGeo, fenceMat, 128);
+    const dummy = new T.Object3D();
+    const counts = { trunk:0, crown:0, rock:0, house:0, post:0, rail:0 };
+    const occupied = [];
+    const clearSpot = (x,z,r) => occupied.every(p => Math.hypot(x-p.x,z-p.z) >= r+p.r);
+    // Four candidate cells per chunk; only one prop family can claim each spot.
+    for (let gz = 0; gz < 4; gz++) for (let gx = 0; gx < 4; gx++) {
+        const wx = cx*32 - 12 + gx*8 + (hash2(cx*7+gx,cz*11+gz,41)-0.5)*3;
+        const wz = cz*32 - 12 + gz*8 + (hash2(cx*13+gx,cz*5+gz,43)-0.5)*3;
+        const radius = Math.hypot(wx,wz);
+        if (radius < 66 || radius > 153) continue;
+        const pick = hash2(cx*17+gx,cz*19+gz,47);
+        const y = terrainHeight(wx,wz);
+        const lx = wx - cx*32, lz = wz - cz*32;
+        if (pick > 0.91 && counts.house < 4 && clearSpot(wx,wz,5.2)) {
+            occupied.push({x:wx,z:wz,r:5.2});
+            const h = counts.house++;
+            dummy.position.set(lx,y+1.08,lz); dummy.rotation.set(0,hash2(gx, gz, 53)*Math.PI*2,0); dummy.scale.set(1,0.9+hash2(gx,cz,55)*0.22,1); dummy.updateMatrix(); houses.setMatrixAt(h,dummy.matrix);
+            dummy.position.set(lx,y+2.75,lz); dummy.rotation.set(0,Math.PI/4+hash2(gx,cz,57)*0.2,0); dummy.scale.set(1,1,1); dummy.updateMatrix(); roofs.setMatrixAt(h,dummy.matrix);
+            dummy.position.set(lx,y+0.64,lz+1.29); dummy.rotation.set(0,hash2(gx,gz,53)*Math.PI*2,0); dummy.scale.set(1,1,1); dummy.updateMatrix(); doors.setMatrixAt(h,dummy.matrix);
+            // A short four-sided picket fence around the cottage; all parts are instanced.
+            const fenceY=y+0.45, half=3.2, sides=[[-half,0,1,0],[half,0,1,0],[0,-half,0,1],[0,half,0,1]];
+            for(const [ox,oz,axisX,axisZ] of sides){
+                for(let k=0;k<5;k++){
+                    if(counts.post<64){ dummy.position.set(lx+ox+(axisX?k*1.6-3.2:0),fenceY,lz+oz+(axisZ?k*1.6-3.2:0)); dummy.rotation.set(0,0,0); dummy.scale.set(1,1,1); dummy.updateMatrix(); fencePosts.setMatrixAt(counts.post++,dummy.matrix); }
+                }
+                for(const yy of [0.25,0.68]) if(counts.rail<128){ dummy.position.set(lx+ox+(axisX?0:0),y+yy,lz+oz); dummy.rotation.y=axisX?0:Math.PI/2; dummy.scale.set(6.4,1,1); dummy.updateMatrix(); fenceRails.setMatrixAt(counts.rail++,dummy.matrix); }
+            }
+        } else if (pick > 0.53 && counts.trunk < 24 && clearSpot(wx,wz,2.7)) {
+            occupied.push({x:wx,z:wz,r:2.7});
+            const i=counts.trunk++;
+            dummy.position.set(lx,y+1.1,lz); dummy.rotation.set(0,hash2(gx,gz,61)*6,0); dummy.scale.set(0.8+pick*0.5,0.85+pick*0.35,0.8+pick*0.5); dummy.updateMatrix(); treeTrunks.setMatrixAt(i,dummy.matrix);
+            dummy.position.set(lx,y+2.65,lz); dummy.rotation.set(0,hash2(gx,gz,63)*6,0); dummy.scale.set(1.0+pick*0.35,1.05+pick*0.4,0.95+pick*0.35); dummy.updateMatrix(); treeCrowns.setMatrixAt(i,dummy.matrix);
+            treeCrowns.setColorAt(i,new T.Color([0x456d48,0x527e50,0x6b8955,0x3e654b][Math.floor(pick*4)]));
+        } else if (counts.rock < 36 && clearSpot(wx,wz,1.5)) {
+            occupied.push({x:wx,z:wz,r:1.5});
+            const i=counts.rock++, size=0.55+pick*0.8;
+            dummy.position.set(lx,y+size*0.32,lz); dummy.rotation.set(pick*2,hash2(gx,gz,67)*6,pick); dummy.scale.set(size*1.2,size*0.7,size); dummy.updateMatrix(); rocks.setMatrixAt(i,dummy.matrix);
+        }
     }
-    for (let i = 0; i < 5; i++) {
-        const px = (hash2(cx * 23 + i, cz * 7, 13) - 0.5) * 28;
-        const pz = (hash2(cx * 3 + i, cz * 29, 17) - 0.5) * 28;
-        const wx = cx * 32 + px, wz = cz * 32 + pz;
-        if (Math.hypot(wx, wz) < 63 || Math.hypot(wx, wz) > 158) continue;
-        const rock = new T.Mesh(new T.IcosahedronGeometry(0.45 + hash2(i, cx + cz, 21) * 0.8, 0),
-            new T.MeshStandardMaterial({ color: 0x777b80, roughness: 1, flatShading: true }));
-        rock.position.set(px, terrainHeight(wx, wz) + 0.15, pz);
-        rock.rotation.set(hash2(i, cx, 31), hash2(i, cz, 33), hash2(cx, cz, i) * 0.4);
-        rock.castShadow = false; group.add(rock);
+    for(const [im,n] of [[treeTrunks,counts.trunk],[treeCrowns,counts.trunk],[rocks,counts.rock],[houses,counts.house],[roofs,counts.house],[doors,counts.house],[fencePosts,counts.post],[fenceRails,counts.rail]]){
+        im.count=n; im.instanceMatrix.needsUpdate=true; im.castShadow=false; im.receiveShadow=false; group.add(im);
+        if(im.instanceColor) im.instanceColor.needsUpdate=true;
     }
     return group;
 }
@@ -609,12 +657,12 @@ const grassBladeMat = new T.MeshStandardMaterial({
     roughness: 1,
     metalness: 0
 });
-const grassBlades = new T.InstancedMesh(grassBladeGeo, grassBladeMat, 2600);
+const grassBlades = new T.InstancedMesh(grassBladeGeo, grassBladeMat, mobileQuality ? 1500 : 2600);
 grassBlades.frustumCulled = false;
 const grassDummy = new T.Object3D();
 const grassPalette = [0x416f50, 0x527f55, 0x668b5a, 0x345d49, 0x78945c].map(c => new T.Color(c));
 let grassCount = 0;
-for (let i = 0; i < 2600; i++) {
+for (let i = 0; i < (mobileQuality ? 1500 : 2600); i++) {
     const a = Math.random() * Math.PI * 2;
     const r = 14 + Math.random() * 40;
     const x = Math.cos(a) * r;
@@ -706,11 +754,20 @@ function avatar(name, look) {
     smile.rotation.z = Math.PI;
     // Articulated arms with cuffs and hands.
     for (const side of [-1, 1]) {
-        const arm = mesh(g, new T.CapsuleGeometry(0.105, 0.34, 6, 12), jacket, side * 0.43, 0.99, 0);
-        arm.rotation.z = side * -0.13;
+        // Resting near-T-pose silhouette with clear shoulder/elbow separation.
+        const arm = mesh(g, new T.CapsuleGeometry(0.095, 0.43, 5, 8), jacket, side * 0.54, 1.24, 0);
+        arm.rotation.z = side * -1.18;
         limbs.push([arm, -side]);
-        ball(g, side * 0.47, 0.73, 0.025, 0.105, skin);
-        cyl(g, side * 0.47, 0.81, 0.02, 0.108, 0.075, goldTrim);
+        cyl(g, side * 0.78, 1.25, 0, 0.095, 0.07, goldTrim);
+        ball(g, side * 0.88, 1.25, 0.015, 0.105, skin);
+        // Five separated low-poly fingers, thumb angled forward.
+        for(let finger=0;finger<4;finger++){
+            const fx=side*(0.84+finger*0.055), fy=1.17-(finger%2)*0.018;
+            const digit=mesh(g,new T.CapsuleGeometry(0.022,0.075,2,5),skin,fx+side*0.09,fy,0.025);
+            digit.rotation.z=side*0.08;
+        }
+        const thumb=mesh(g,new T.CapsuleGeometry(0.025,0.065,2,5),skin,side*0.84,1.16,0.105);
+        thumb.rotation.z=side*-0.72;
     }
     // Small heart pin and a subtle back collar.
     ball(g, 0.22, 1.18, 0.285, 0.055, new T.MeshStandardMaterial({ color: 0xff79b5, emissive: 0x6b173d, emissiveIntensity: 0.35 }));
@@ -1552,6 +1609,8 @@ function frame() {
     requestAnimationFrame(frame);
 
     let dt = Math.min(clock.getDelta(), 0.04);
+    // Refresh the player-following shadow map every third frame to reduce mobile GPU cost.
+    if (!ren.shadowMap.autoUpdate && (Math.floor(clock.elapsedTime * 60) % 3 === 0)) sun.shadow.needsUpdate = true;
 
     // One smooth 4-minute cycle: night -> sunrise -> noon -> sunset -> night.
     // Trigonometric interpolation avoids abrupt lighting/color steps.
