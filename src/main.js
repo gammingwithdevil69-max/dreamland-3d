@@ -2046,33 +2046,46 @@ function startNewYearVoyage(announce=true){
     ride='newyearship'; rideTime=0; rideOrigin={x:me.position.x,z:me.position.z};
     const partner=[...others.values()][0];
     const start=clock.elapsedTime;
-    const origin=me.position.clone();
-    const remoteOrigin=partner?.position.clone();
+    const oldDistance=cameraDistance, oldPitch=cameraPitch, oldYaw=cameraYaw;
+    islandNewYearTitle.visible=true;
+    islandNewYearTitle.scale.setScalar(.82);
+    cameraYaw=Math.PI; cameraPitch=.05; cameraDistance=110;
+    me.position.set(newYearShip.position.x-1.15,newYearShip.position.y+1.68,newYearShip.position.z+2.8);
+    me.rotation.set(0,Math.PI,0);
+    if(partner){partner.position.set(newYearShip.position.x+1.15,newYearShip.position.y+1.68,newYearShip.position.z+2.8);partner.rotation.set(0,Math.PI,0);}
     const overlay=document.createElement('div');
-    overlay.style.cssText='position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:linear-gradient(#080d25bb,#170b2de8);color:#ffe6f5;text-align:center;font:900 clamp(28px,7vw,64px) Georgia,serif;text-shadow:0 0 24px #ff70bd;pointer-events:none;opacity:0;transition:opacity 1.2s';
-    overlay.textContent='HAPPY NEW YEAR SHIVUU ✨';
+    overlay.style.cssText='position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:linear-gradient(#080d2590,#170b2d70);color:#ffe6f5;text-align:center;font:900 clamp(28px,7vw,64px) Georgia,serif;text-shadow:0 0 24px #ff70bd;pointer-events:none;opacity:0;transition:opacity 1.2s';
+    overlay.textContent='✨ OUR FIRST NEW YEAR VOYAGE ✨';
     document.body.append(overlay);
     const finish=()=>{
-        ride=''; $('getoff').classList.add('hidden');
         overlay.style.opacity='1';
-        cameraDistance=20; cameraPitch=.08;
-        me.position.set(0,1.7,-39);
-        me.rotation.y=Math.PI;
-        if(partner){partner.position.set(.75,1.7,-39);partner.rotation.y=Math.PI;}
-        setTimeout(()=>{overlay.style.opacity='0';setTimeout(()=>overlay.remove(),1400);newYearVoyageActive=false;},6500);
+        islandNewYearTitle.visible=true;
+        cameraTarget.set(0,15,0);
+        cameraYaw=Math.PI; cameraPitch=.05; cameraDistance=110;
+        setTimeout(()=>{
+            overlay.style.opacity='0';
+            setTimeout(()=>overlay.remove(),1400);
+            islandNewYearTitle.visible=false;
+            ride=''; $('getoff').classList.add('hidden');
+            cameraDistance=oldDistance; cameraPitch=oldPitch; cameraYaw=oldYaw;
+            newYearShip.position.set(0,0,-70);
+            newYearShip.rotation.set(0,0,0);
+            me.position.set(0,0,-35); me.rotation.y=Math.PI;
+            if(partner){partner.position.set(.9,0,-35);partner.rotation.y=Math.PI;}
+            newYearVoyageActive=false;
+        },6500);
     };
-    // Move the couple toward the dock, then glide the ship into the moonlit ocean.
-    me.position.lerp(new T.Vector3(0,0,-35),.7);
-    if(partner) partner.position.lerp(new T.Vector3(.75,0,-35),.7);
-    cameraYaw=0; cameraPitch=.16; cameraDistance=10;
     const animateShip=()=>{
         if(!newYearVoyageActive)return;
         const t=clock.elapsedTime-start;
-        newYearShip.position.z=-39-Math.min(24,Math.max(0,t-2)*1.8);
-        newYearShip.position.y=.12+Math.sin(t*1.7)*.08;
-        newYearShip.rotation.y=Math.sin(t*.22)*.06;
-        cameraTarget.set(newYearShip.position.x,newYearShip.position.y+3.2,newYearShip.position.z-1);
-        if(t>4) finish();
+        newYearShip.position.z=-70-Math.min(16,Math.max(0,t-1)*2.3);
+        newYearShip.position.y=.04+Math.sin(t*1.15)*.09;
+        newYearShip.rotation.y=Math.sin(t*.18)*.035;
+        // Wide cinematic framing: the ship and seated couple in foreground,
+        // with the glowing New Year message above the island in the distance.
+        cameraTarget.set(0,15,0);
+        islandNewYearTitle.scale.setScalar(.82+Math.min(.18,t*.055));
+        if(t>8) finish();
         else requestAnimationFrame(animateShip);
     };
     requestAnimationFrame(animateShip);
@@ -2407,7 +2420,7 @@ const motes = [];
 const newYearWorldKeep = new Set([
     islandLand, islandBeach, islandOcean, islandMoon, islandStars,
     newYearGateGroup, arrivalDeck, heartStage, heartHalo, coupleSwing, swingLamp, islandFill, plazaWarm, deckLight,
-    letterTable, newYearShip, fairyLights, lampHalos, lanterns, petals,
+    letterTable, newYearShip, islandNewYearTitle, fairyLights, lampHalos, lanterns, petals,
     // Keep the useful island-side atmosphere and furnishings from the original build.
     flowers, pond, dustMotes, ...volumetricBeams,
     ...streetLamps.map(x => x.group || x.root || x.lantern?.parent).filter(Boolean),
@@ -2577,8 +2590,11 @@ function frame() {
                 for (const leg of (me.userData.legLimbs || [])) leg.rotation.set(-1.02, 0, 0);
                 for (const arm of (me.userData.armLimbs || [])) arm.rotation.set(-0.42, arm.rotation.y, arm.rotation.z);
             } else if (ride === 'newyearship') {
-                me.position.set(newYearShip.position.x, newYearShip.position.y+1.72, newYearShip.position.z);
+                const side=seat();
+                me.position.set(newYearShip.position.x+side*1.15,newYearShip.position.y+1.68,newYearShip.position.z+2.8);
                 me.rotation.set(0,Math.PI,0);
+                for(const leg of (me.userData.legLimbs||[])) leg.rotation.set(-.72,0,0);
+                for(const arm of (me.userData.armLimbs||[])) arm.rotation.set(-.32,arm.rotation.y,arm.position.x<0?-.08:.08);
             } else if (ride === 'coupleswing') {
                 swingSeat.updateMatrixWorld(true);
                 const side=seat();
