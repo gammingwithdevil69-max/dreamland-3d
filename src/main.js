@@ -1309,7 +1309,7 @@ for (let i = 0; i < 3; i++) {
 const islandMoon = new T.Mesh(new T.SphereGeometry(5.2, 24, 18), new T.MeshBasicMaterial({ color: 0xffedcf }));
 islandMoon.position.set(75, 58, -125);
 scene.add(islandMoon);
-const islandMoonGlow = new T.PointLight(0x9fcfff, 1.6, 260);
+const islandMoonGlow = new T.PointLight(0x9fcfff, 2.5, 260);
 islandMoonGlow.position.copy(islandMoon.position);
 scene.add(islandMoonGlow);
 const islandStarsPos = [];
@@ -1326,16 +1326,16 @@ scene.add(islandStars);
 
 // New Year island centerpiece: entrance arch, glowing heart stage, couple swing,
 // letter table and a small moonlit ship dock. Keep meshes low-poly for phones.
-function canvasSign(text, width=1024, height=220, color='#ffe9f7') {
+function canvasSign(text, width=2048, height=512, color='#fff3fb') {
     const c=document.createElement('canvas'); c.width=width; c.height=height;
     const q=c.getContext('2d');
     q.fillStyle='rgba(22,9,38,.88)'; q.fillRect(0,0,width,height);
-    q.strokeStyle='#ff9ed6'; q.lineWidth=8; q.strokeRect(8,8,width-16,height-16);
-    q.shadowColor='#ff63bb'; q.shadowBlur=24; q.fillStyle=color;
-    q.font='bold 76px Georgia'; q.textAlign='center'; q.textBaseline='middle';
+    q.strokeStyle='#ffd0ec'; q.lineWidth=12; q.strokeRect(12,12,width-24,height-24);
+    q.shadowColor='#ff4db8'; q.shadowBlur=48; q.fillStyle=color;
+    q.font='900 150px Georgia'; q.textAlign='center'; q.textBaseline='middle';
     q.fillText(text,width/2,height/2);
-    const tex=new T.CanvasTexture(c); tex.colorSpace=T.SRGBColorSpace;
-    return new T.MeshBasicMaterial({map:tex,transparent:true,side:T.DoubleSide});
+    const tex=new T.CanvasTexture(c); tex.colorSpace=T.SRGBColorSpace; tex.magFilter=T.LinearFilter; tex.minFilter=T.LinearFilter; tex.generateMipmaps=false; tex.anisotropy=ren.capabilities.getMaxAnisotropy();
+    return new T.MeshBasicMaterial({map:tex,transparent:true,side:T.DoubleSide,toneMapped:false});
 }
 function newYearGate(){
     const g=new T.Group(); g.position.set(0,0,-7.5); scene.add(g);
@@ -1345,6 +1345,8 @@ function newYearGate(){
     beam(g,[-4.2,4.6,0],[4.2,4.6,0],.28,frame);
     const arch=new T.Mesh(new T.TorusGeometry(3.5,.12,8,64,Math.PI),glowMat);
     arch.position.set(0,4.6,.08); arch.rotation.z=Math.PI; g.add(arch);
+    const signGlow=new T.Mesh(new T.PlaneGeometry(7.5,1.35),new T.MeshBasicMaterial({color:0xff55bd,transparent:true,opacity:.2,side:T.DoubleSide,blending:T.AdditiveBlending,depthWrite:false}));
+    signGlow.position.set(0,3.65,.12); g.add(signGlow);
     const signMesh=new T.Mesh(new T.PlaneGeometry(7.2,1.15),canvasSign('WELCOME HINDU & SHIVUU'));
     signMesh.position.set(0,3.65,.18); g.add(signMesh);
     for(let i=0;i<18;i++){const a=i/18*Math.PI*2; const bulb=ball(g,Math.cos(a)*4.45,3.6+Math.sin(a)*2.2,.2,.075,glowMat);}
