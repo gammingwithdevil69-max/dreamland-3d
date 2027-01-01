@@ -89,9 +89,6 @@ for (const card of document.querySelectorAll('.who button')) card.onclick = () =
     }
   });
   document.getElementById('reload-game').addEventListener('click', () => location.reload());
-  document.querySelector('script[type="module"][src^="/src/main.js"]')?.addEventListener('error', () => {
-    window.showDreamlandError('Could not download the game script from this server. Reload and try again.');
-  });
 })();
 </script>
-<script src="/socket.io/socket.io.js"></script><script type="module" src="/src/main.js?v=20270101-local-three-1"></script>
+<script src="/socket.io/socket.io.js"></script><script type="module" src="/src/main.js?v=20270101-local-three-1" onerror="window.showDreamlandError('Could not download the game script from this server. Reload and try again.');"></script>
