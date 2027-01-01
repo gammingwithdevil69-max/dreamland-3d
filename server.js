@@ -21,6 +21,7 @@ app.get(['/', '/index.html'], async (req, res) => {
 app.get('/healthz', (req, res) => res.status(200).json({ ok: true, service: 'dreamland-3d' }));
 app.use('/vendor/three', express.static(path.join(__dirname, 'node_modules/three/build'), { maxAge: '7d', immutable: true }));
 app.use('/src', express.static(path.join(__dirname, 'src'), { maxAge: 0, etag: true }));
+app.use('/gallery', express.static(path.join(__dirname, 'gallery'), { maxAge: '1d', etag: true }));
 
 const rooms = new Map();
 const pendingCouple = new Map();
