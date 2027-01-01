@@ -96,9 +96,14 @@ for (const card of document.querySelectorAll('.who button')) card.onclick = () =
   const go = document.getElementById('go');
   let waitingForEngine = false;
   let bootTimer = 0;
-  window.showDreamlandError = (text) => {
-    try { window.posthog?.capture?.('game_boot_error', { failure_stage: 'startup' }); } catch {}
-    message.textContent = String(text || 'Unknown startup error').slice(0, 500);
+  window.showDreamlandError = (text, error) => {
+    const detail = String(text || error?.message || 'Unknown startup error').slice(0, 500);
+    try { window.posthog?.capture?.('game_boot_error', { failure_stage: 'startup', error_message: detail }); } catch {}
+    try {
+      if (error && window.Sentry?.captureException) window.Sentry.captureException(error, { tags: { failure_stage: 'startup' }, extra: { detail } });
+      else window.Sentry?.captureMessage?.(detail, 'error');
+    } catch {}
+    message.textContent = detail;
     panel.classList.add('show');
     go.disabled = false;
     go.textContent = 'Reload game';
@@ -156,4 +161,15 @@ for (const card of document.querySelectorAll('.who button')) card.onclick = () =
     });
   }
 </script>
-\n<script src="/socket.io/socket.io.js"></script><script type="module" src="/src/main.js?v=20270101-local-three-1" onerror="window.showDreamlandError('Could not download the game script from this server. Reload and try again.');"></script>
+\n<script src="/socket.io/socket.io.js"></script>
+<script type="module">
+(async () => {
+  const moduleUrl = '/src/main.js?v=20270101-autoload-diagnostics-2';
+  try {
+    await import(moduleUrl);
+  } catch (error) {
+    console.error('DREAMLAND game module failed to load:', error);
+    window.showDreamlandError?.('Game module failed to load: ' + (error?.message || String(error)), error);
+  }
+})();
+</script>
