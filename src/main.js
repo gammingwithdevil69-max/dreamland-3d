@@ -1356,10 +1356,10 @@ function newYearGate(){
 }
 const newYearGateGroup = newYearGate();
 
-// Side-island arrival deck: a raised wooden platform with individual planks,
-// brass edge trim and short corner posts. Spawn faces inward toward the island.
+// Offshore spawn deck sits fully beyond the island shoreline. A short
+// timber connector joins it to the island; there is no sign beside spawn.
 const arrivalDeck = new T.Group();
-arrivalDeck.position.set(-27,0.12,0);
+arrivalDeck.position.set(-64.5,0.12,0);
 scene.add(arrivalDeck);
 const deckWood = new T.MeshStandardMaterial({color:0x81502f,roughness:.82});
 const deckEdge = new T.MeshStandardMaterial({color:0xc99755,metalness:.55,roughness:.38});
@@ -1371,16 +1371,16 @@ for(const x of [-3.95,3.95]) for(const z of [-3.35,3.35]){
     const cap=new T.Mesh(new T.SphereGeometry(.17,8,6),deckEdge);
     cap.position.set(x,.86,z); arrivalDeck.add(cap);
 }
-// Large welcome sign stands directly in front of the spawn deck,
- // facing inward toward the island (not in the island centre).
-const welcomeFrameMat = new T.MeshStandardMaterial({color:0x3c203e,metalness:.42,roughness:.38});
-box(arrivalDeck,4.32,3.05,0,.28,3.35,7.5,welcomeFrameMat);
-const welcomeGlow = new T.Mesh(new T.PlaneGeometry(7.05,2.05),new T.MeshBasicMaterial({color:0xff55bd,transparent:true,opacity:.26,side:T.DoubleSide,blending:T.AdditiveBlending,depthWrite:false}));
-welcomeGlow.rotation.y=Math.PI/2; welcomeGlow.position.set(4.49,3.2,0); arrivalDeck.add(welcomeGlow);
-const deckSign = new T.Mesh(new T.PlaneGeometry(6.8,1.8),canvasSign('WELCOME SHIVUU & HINDU',2048,512,'#fff0fa'));
-deckSign.rotation.y=Math.PI/2; deckSign.position.set(4.5,3.2,0); arrivalDeck.add(deckSign);
-const welcomeLight = new T.PointLight(0xff72c8,3.2,18,1.6);
-welcomeLight.position.set(5.1,3.2,0); arrivalDeck.add(welcomeLight);
+const spawnLink = new T.Group();
+spawnLink.position.set(-58.5,0.12,0);
+scene.add(spawnLink);
+box(spawnLink,0,.06,0,4.2,.16,4.8,deckWood);
+for(const x of [-2.0,2.0]){
+    beam(spawnLink,[x,.2,-2.25],[x,.2,2.25],.09,deckEdge);
+    for(const z of [-1.9,0,1.9]) beam(spawnLink,[x,.2,z],[x,.95,z],.08,deckEdge);
+}
+const deckLight = new T.PointLight(0xffc77c,2.0,18);
+deckLight.position.set(-64.5,4,0); scene.add(deckLight);
 
 // Large illuminated heart at the dance plaza.
 const heartStage=new T.Group(); heartStage.position.set(0,0,2.5); scene.add(heartStage);
@@ -1438,7 +1438,7 @@ letterText.position.set(0,2.0,-.48); letterTable.add(letterText);
 const rose=ball(letterTable,.95,1.38,.48,.18,new T.MeshStandardMaterial({color:0xff4c91,emissive:0x9d174d,emissiveIntensity:.4}));
 const letterLight=new T.PointLight(0xffb6d8,1.2,7); letterLight.position.set(0,2.3,0); letterTable.add(letterLight);
 
-// Illuminated boarding pier: the obvious walking route from the island to the ship.
+// Continuous illuminated boarding pier runs from the island shore onto the ship deck.
 const shipPier = new T.Group();
 shipPier.position.set(0,0,-50.5);
 scene.add(shipPier);
@@ -1464,7 +1464,7 @@ for(const z of [-7,-2.5,2,6.5]) {
     const light=new T.PointLight(0xffbd79,1.15,7,2); light.position.set(x,1.5,0); lamp.add(light);
   }
 }
-// Boarding route is marked by the lit wooden pier; welcome sign remains at spawn.
+// The lit pier is the physical route from island shore onto the ship.
 // Large ocean-going New Year ship, moored beyond the island's sandy shoreline.
 const newYearShip=new T.Group(); newYearShip.position.set(0,0,-70); scene.add(newYearShip);
 const hullShape=new T.Shape();
@@ -1517,7 +1517,7 @@ for(const x of [-2.8,2.8]) for(const z of [-9,-4,1,6,10]) {
 }
 const islandFill=new T.PointLight(0x9f8cff,2.0,48); islandFill.position.set(0,13,5); scene.add(islandFill);
 const plazaWarm=new T.PointLight(0xff9dce,2.8,28); plazaWarm.position.set(0,5,2.5); scene.add(plazaWarm);
-const deckLight=new T.PointLight(0xffc77c,2.0,18); deckLight.position.set(-27,4,0); scene.add(deckLight);
+// Spawn deck light is created with the offshore platform above.
 
 // World-space New Year title above the island centre, revealed during the voyage.
 const titleCanvas=document.createElement('canvas'); titleCanvas.width=2048; titleCanvas.height=420;
@@ -1673,7 +1673,7 @@ const points = [
     ['New Year Fireworks 🎆', 0, -34, 9, 'fireworks'],
     ['Couple Swing 💞', -13, 1, 3.2, 'coupleswing'],
     ['Read Shivuu’s letter 💌', 12, 12, 3.2, 'letter'],
-    ['🚢 BOARD THE NEW YEAR SHIP', 0, -41.5, 6.2, 'newyearship']
+    ['🚢 Board the ship', 0, -43.5, 8.2, 'newyearship']
 ];
 
 
@@ -2392,10 +2392,10 @@ const motes = [];
 // the ocean. Keep the New Year island, sky and its lighting.
 const newYearWorldKeep = new Set([
     islandLand, islandBeach, islandOcean, islandMoon, islandStars,
-    newYearGateGroup, arrivalDeck, heartStage, heartHalo, coupleSwing, swingLamp, islandFill, plazaWarm, deckLight,
+    newYearGateGroup, arrivalDeck, spawnLink, heartStage, heartHalo, coupleSwing, swingLamp, islandFill, plazaWarm, deckLight,
     letterTable, newYearShip, islandNewYearTitle, fairyLights, lampHalos, lanterns, petals,
     // Keep the useful island-side atmosphere and furnishings from the original build.
-    flowers, pond, dustMotes, ...volumetricBeams,
+    flowers, dustMotes, ...volumetricBeams,
     ...streetLamps.map(x => x.group || x.root || x.lantern?.parent).filter(Boolean),
     ...butterflies.map(x => x.group), ...birds.map(x => x.group), ...motes
 ]);
@@ -2505,8 +2505,6 @@ function frame() {
     horses.forEach((o, i) => { o.position.y = 1.4 + Math.sin(clock.elapsedTime * 2 + i) * 0.25; });
     beamMaterial.uniforms.beamTime.value = clock.elapsedTime;
     for (const beam of volumetricBeams) { beam.visible = cinematicEffects && daylight > 0.12; beam.material.uniforms.beamTime.value = clock.elapsedTime; }
-    pond.material.uniforms.sunDirection.value.copy(sun.position).normalize();
-    pond.material.uniforms.sunColor.value.copy(sun.color);
     dustMotes.visible = cinematicEffects;
     const dustAttr = dustGeo.attributes.position;
     for (let i=0;i<dustCount;i++){ const n=i*3; dustPositions[n+1] += Math.sin(clock.elapsedTime*.55+dustPhases[i])*.0018; dustPositions[n] += Math.cos(clock.elapsedTime*.22+dustPhases[i])*.0012; }
@@ -2647,8 +2645,8 @@ function frame() {
         me.scale.setScalar(ride ? 0.65 : 1);
         $('getoff').classList.toggle('hidden', !ride);
 
-        me.position.x = T.MathUtils.clamp(me.position.x, -55, 55);
-        me.position.z = T.MathUtils.clamp(me.position.z, -48, 48);
+        me.position.x = T.MathUtils.clamp(me.position.x, -72, 55);
+        me.position.z = T.MathUtils.clamp(me.position.z, -72, 48);
 
         cameraTarget.set(me.position.x, me.position.y + 1.25, me.position.z);
         if (newYearVoyageActive) cameraTarget.set(0, 15, 0);
@@ -3151,7 +3149,7 @@ $('join').addEventListener('click', () => {
             const nextMe = avatar(name, look, characterConfig);
             const previous = me?.position?.clone();
             if (previous) nextMe.position.copy(previous);
-            else { nextMe.position.set(-27, 0, 0); nextMe.rotation.y = Math.PI / 2; }
+            else { nextMe.position.set(-64.5, 0, 0); nextMe.rotation.y = Math.PI / 2; }
 
             for (const player of others.values()) scene.remove(player);
             others.clear();
