@@ -7,7 +7,25 @@ if (posthogToken && posthogHost) {
   window.posthog.init(posthogToken, {
     api_host: posthogHost,
     defaults: '2026-08-30',
-    capture_exceptions: true
+    capture_exceptions: true,
+    before_send: (event) => {
+      const stripRoomCode = (value) => {
+        if (typeof value !== 'string') return value;
+        try {
+          const url = new URL(value);
+          url.searchParams.delete('room');
+          return url.toString();
+        } catch {
+          return value;
+        }
+      };
+      if (event?.properties) {
+        for (const key of ['$current_url', '$referrer', '$initial_referrer']) {
+          if (key in event.properties) event.properties[key] = stripRoomCode(event.properties[key]);
+        }
+      }
+      return event;
+    }
   });
 }
 </script>
@@ -59,7 +77,7 @@ button:disabled{opacity:.65;filter:saturate(.65)}
 <button type="button" data-name="Shivuu" data-look="girl"><span>👧🏻</span>Shivuu<small>FEMALE CHARACTER</small></button>
 </div>
 <input id="name" type="hidden" value="Hindu"><input id="look" type="hidden" value="boy">
-<label>Our secret code<input id="room" value="SHIVUU2027" maxlength="16"></label>
+<label class="ph-no-capture">Our secret code<input id="room" class="ph-no-capture" value="SHIVUU2027" maxlength="16"></label>
 <button id="go" type="button">Enter our island ✨</button></div>
 <script>
 const roomFromLink=new URLSearchParams(location.search).get('room');if(roomFromLink)document.getElementById('room').value=roomFromLink.slice(0,16).toUpperCase();
