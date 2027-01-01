@@ -1,4 +1,17 @@
 <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>DREAMLAND — Our Little World</title>
+<script>
+!function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],Object.defineProperty(u,"toString",{configurable:!0,enumerable:!0,writable:!0,value:function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e}}),Object.defineProperty(u.people,"toString",{configurable:!0,enumerable:!0,writable:!0,value:function(){return u.toString(1)}}),o="init capture captureException register register_once unregister identify reset get_distinct_id get_session_id get_session_replay_url opt_in_capturing opt_out_capturing has_opted_in_capturing has_opted_out_capturing clear_opt_in_out_capturing debug".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
+const posthogToken = __POSTHOG_PROJECT_TOKEN_JSON__;
+const posthogHost = __POSTHOG_HOST_JSON__;
+if (posthogToken && posthogHost) {
+  window.posthog.init(posthogToken, {
+    api_host: posthogHost,
+    defaults: '2026-08-30',
+    capture_exceptions: true
+  });
+}
+</script>
+
 <style>
 body{margin:0;overflow:hidden;background:#140b33;color:#fff;font-family:system-ui;touch-action:none}
 canvas{display:block}.hide,.hidden{display:none!important}
@@ -66,6 +79,7 @@ for (const card of document.querySelectorAll('.who button')) card.onclick = () =
   let waitingForEngine = false;
   let bootTimer = 0;
   window.showDreamlandError = (text) => {
+    try { window.posthog?.capture?.('game_boot_error', { failure_stage: 'startup' }); } catch {}
     message.textContent = String(text || 'Unknown startup error').slice(0, 500);
     panel.classList.add('show');
     go.disabled = false;
