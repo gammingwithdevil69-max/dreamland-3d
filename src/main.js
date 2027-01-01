@@ -34,7 +34,7 @@ const texturedColors = new Map([
     [0x8a4a3c,'wood'],[0x70452f,'wood'],[0xa87550,'wood'],[0x2f8a62,'leaf'],
     [0x2d6f60,'leaf'],[0xd9a7a0,'sand'],[0xb98a78,'sand'],[0x3a1c2c,'stone']
 ]);
-const mats=new Map(),M=c=>{if(!mats.has(c)){const tex=surfaceTextures[texturedColors.get(c)];mats.set(c,new T.MeshStandardMaterial({color:0xffffff,roughness:texturedColors.has(c)?.92:.8,map:tex||null,bumpMap:tex||null,bumpScale:tex?.035:0}));if(!tex)mats.get(c).color.setHex(c)}return mats.get(c)},G=c=>new T.MeshBasicMaterial({color:c});
+const mats=new Map(),M=c=>{if(!mats.has(c)){const tex=surfaceTextures[texturedColors.get(c)];mats.set(c,new T.MeshStandardMaterial({color:0xffffff,roughness:texturedColors.has(c)?.92:.8,map:tex||null,bumpMap:tex||null,bumpScale:tex ? 0.035 : 0}));if(!tex)mats.get(c).color.setHex(c)}return mats.get(c)},G=c=>new T.MeshBasicMaterial({color:c});
 function add(geo,mat,x,y,z,p=scene){const o=new T.Mesh(geo,mat);o.position.set(x,y,z);p.add(o);return o}
 const box=(x,y,z,w,h,d,c,p)=>add(new T.BoxGeometry(w,h,d),M(c),x,y,z,p),ball=(x,y,z,r,mat,p)=>add(new T.SphereGeometry(r,16,12),mat,x,y,z,p),rod=(x,y,z,r,h,c,p)=>add(new T.CylinderGeometry(r,r,h,10),M(c),x,y,z,p);
 function label(txt,w,x,y,z,color='#fff'){const c=document.createElement('canvas');c.width=512;c.height=128;const q=c.getContext('2d');q.font='italic bold 56px Georgia';q.textAlign='center';q.shadowColor='#ff4fa3';q.shadowBlur=18;q.fillStyle=color;q.fillText(txt,256,82,500);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return add(new T.PlaneGeometry(w,w/4),new T.MeshBasicMaterial({map:t,transparent:true,side:T.DoubleSide}),x,y,z)}
