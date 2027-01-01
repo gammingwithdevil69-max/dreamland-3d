@@ -1673,7 +1673,7 @@ const points = [
     ['New Year Fireworks 🎆', 0, -34, 9, 'fireworks'],
     ['Couple Swing 💞', -13, 1, 3.2, 'coupleswing'],
     ['Read Shivuu’s letter 💌', 12, 12, 3.2, 'letter'],
-    ['🚢 Board the ship', 0, -43.5, 8.2, 'newyearship']
+    ['🚢 Board the ship', 0, -51.5, 7.8, 'newyearship']
 ];
 
 
@@ -2225,7 +2225,9 @@ function mini(id) {
         return;
     }
     if (id === 'newyearship') {
-        popup('Sail into 2027 🚢','🌙','Ready for our little moonlit New Year voyage?', [['Start the cinematic voyage ✨',()=>{startNewYearVoyage(); $('popup').classList.add('hidden');}]]);
+        // One tap at the lit pier boards the ship directly; no hidden second menu.
+        $('popup').classList.add('hidden');
+        startNewYearVoyage();
         return;
     }
 
