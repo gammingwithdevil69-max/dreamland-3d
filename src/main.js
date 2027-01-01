@@ -1,7 +1,5 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
-import { Water } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/objects/Water.js';
-
 
 // Surface client startup errors instead of leaving Enter silently stuck.
 window.addEventListener('error', event => {
@@ -86,6 +84,10 @@ scene.add(sun.target);
 let glow = new T.PointLight(0xff70c7, 100, 60);
 glow.position.set(0, 10, 0);
 scene.add(glow);
+const nightFill = new T.AmbientLight(0x9b8fc7, 0.34);
+scene.add(nightFill);
+const moonFill = new T.PointLight(0x9dbdff, 2.4, 105, 1.7);
+moonFill.position.set(22, 38, -42); scene.add(moonFill);
 
 // Lightweight fake volumetric shafts: gradient cones, additive blend, no shadow maps.
 let cinematicEffects = !mobileQuality;
@@ -1428,6 +1430,42 @@ letterText.position.set(0,2.0,-.48); letterTable.add(letterText);
 const rose=ball(letterTable,.95,1.38,.48,.18,new T.MeshStandardMaterial({color:0xff4c91,emissive:0x9d174d,emissiveIntensity:.4}));
 const letterLight=new T.PointLight(0xffb6d8,1.2,7); letterLight.position.set(0,2.3,0); letterTable.add(letterLight);
 
+// Illuminated boarding pier: the obvious walking route from the island to the ship.
+const shipPier = new T.Group();
+shipPier.position.set(0,0,-50.5);
+scene.add(shipPier);
+const pierWood = new T.MeshStandardMaterial({map:woodTex,color:0xc08a5d,roughness:.72});
+const pierDark = new T.MeshStandardMaterial({color:0x4b2c35,roughness:.82});
+box(shipPier,0,.18,0,5.8,.36,17.8,pierWood);
+for(let z=-8.35;z<=8.36;z+=.72) {
+  beam(shipPier,[-2.78,.39,z],[2.78,.39,z],.025,metal(0x68422f));
+}
+for(const x of [-2.85,2.85]) {
+  beam(shipPier,[x,.38,-8.8],[x,.38,8.8],.14,metal(0xd8aa69));
+  for(let z=-8.5;z<=8.6;z+=2.8) {
+    beam(shipPier,[x,.38,z],[x,1.48,z],.12,metal(0xb77d50));
+    const cap=ball(shipPier,x,1.56,z,.14,gold);
+  }
+  beam(shipPier,[x,1.48,-8.5],[x,1.48,8.5],.09,metal(0xd8aa69));
+}
+for(const z of [-7,-2.5,2,6.5]) {
+  const lamp=new T.Group(); lamp.position.set(0,0,z); shipPier.add(lamp);
+  for(const x of [-2.1,2.1]) {
+    const post=box(lamp,x,.72,0,.13,1.35,.13,pierDark);
+    const lantern=ball(lamp,x,1.48,0,.22,new T.MeshBasicMaterial({color:0xffd18a}));
+    const light=new T.PointLight(0xffbd79,1.15,7,2); light.position.set(x,1.5,0); lamp.add(light);
+  }
+}
+// A large glowing sign faces the island approach so players can see exactly where to board.
+const boardCanvas=document.createElement('canvas'); boardCanvas.width=1024; boardCanvas.height=256;
+const boardCtx=boardCanvas.getContext('2d');
+boardCtx.clearRect(0,0,1024,256); boardCtx.textAlign='center'; boardCtx.textBaseline='middle';
+boardCtx.shadowColor='#ff69bd'; boardCtx.shadowBlur=30; boardCtx.font='900 92px Georgia';
+boardCtx.fillStyle='#fff5fb'; boardCtx.fillText('BOARD THE SHIP  →',512,128);
+const boardTex=new T.CanvasTexture(boardCanvas); boardTex.colorSpace=T.SRGBColorSpace;
+const boardSign=new T.Mesh(new T.PlaneGeometry(8.4,2.1),new T.MeshBasicMaterial({map:boardTex,transparent:true,side:T.DoubleSide,toneMapped:false}));
+boardSign.position.set(0,4.1,-42.1); scene.add(boardSign);
+const boardGlow=new T.PointLight(0xff70c4,2.8,20,1.7); boardGlow.position.set(0,4,-43); scene.add(boardGlow);
 // Large ocean-going New Year ship, moored beyond the island's sandy shoreline.
 const newYearShip=new T.Group(); newYearShip.position.set(0,0,-70); scene.add(newYearShip);
 const hullShape=new T.Shape();
@@ -1543,71 +1581,7 @@ function drift(points, dy, top, bottom) {
     p.needsUpdate = true;
 }
 
-// Waterfall with rocks and a truly reflective pond.
-const rock = textured(rockTex);
-for (let i = 0; i < 46; i++) {
-    if (i >= 36 && i <= 40) continue;
-    const tall = i < 30;
-    const x = tall ? (i % 6 - 2.5) * 2.1 : Math.cos((i - 30) / 15 * Math.PI) * 7.2;
-    const y = tall ? Math.floor(i / 6) * 1.5 + 0.4 : 0.2;
-    const z = tall ? -28 - Math.random() * 0.8 - Math.floor(i / 6) * 0.25 : -20 + Math.sin((i - 30) / 15 * Math.PI) * 7.2;
-    const o = mesh(scene, new T.IcosahedronGeometry(tall ? 1.55 : 0.85, 1), rock, x, y, z);
-    o.rotation.set(i, i * 2.1, i * 0.7);
-    o.scale.set(0.8 + Math.random() * 0.7, 0.6 + Math.random() * 0.5, 0.7 + Math.random() * 0.5);
-    o.position.x += Math.random() * 1.2 - 0.6;
-}
-const flowTex = paint(q => {
-    for (let i = 0; i < 260; i++) {
-        q.fillStyle = `rgba(215,240,255,${0.15 + Math.random() * 0.6})`;
-        q.fillRect(Math.random() * 256, Math.random() * 256, 2 + Math.random() * 4, 20 + Math.random() * 60);
-    }
-}, 1, 1.6);
-const water = color => new T.MeshBasicMaterial({ map: flowTex, color, transparent: true, depthWrite: false });
-mesh(scene, new T.PlaneGeometry(4.2, 7.6), water(0xbfe4ff), 0, 3.8, -26.2).castShadow = false;
-// Water.js planar reflection pond. A tiny procedural normal map avoids external asset requests.
-const waterNormalCanvas = document.createElement('canvas');
-waterNormalCanvas.width = waterNormalCanvas.height = 128;
-const wnctx = waterNormalCanvas.getContext('2d');
-wnctx.fillStyle = '#8080ff'; wnctx.fillRect(0, 0, 128, 128);
-for (let i = 0; i < 520; i++) {
-    const x = Math.random() * 128, y = Math.random() * 128;
-    wnctx.strokeStyle = `rgba(${105 + Math.random()*45},${105 + Math.random()*45},255,.42)`;
-    wnctx.lineWidth = 1 + Math.random() * 2;
-    wnctx.beginPath(); wnctx.moveTo(x, y); wnctx.quadraticCurveTo(x + 5, y - 3, x + 10, y + 1); wnctx.stroke();
-}
-const waterNormals = new T.CanvasTexture(waterNormalCanvas);
-waterNormals.wrapS = waterNormals.wrapT = T.RepeatWrapping;
-waterNormals.colorSpace = T.NoColorSpace;
-const reflectionSize = innerWidth < 700 ? 128 : 384;
-const pond = new Water(new T.CircleGeometry(12.5, mobileQuality ? 48 : 80), {
-    textureWidth: reflectionSize, textureHeight: reflectionSize,
-    waterNormals, sunDirection: new T.Vector3(-0.35, 0.8, 0.42).normalize(),
-    sunColor: 0xffe6c5, waterColor: 0x315f83, distortionScale: 2.1,
-    size: 0.8, alpha: 0.92, fog: true
-});
-pond.rotation.x = -Math.PI / 2;
-pond.position.set(0, 0.065, -20);
-pond.material.uniforms.size.value = 0.8;
-scene.add(pond);
-const rippleTex = flowTex.clone();
-rippleTex.repeat.set(3, 3);
-const ripple = mesh(scene, new T.CircleGeometry(8.5, 64), new T.MeshBasicMaterial({ map: rippleTex, transparent: true, opacity: 0.075, depthWrite: false }), 0, 0.08, -20);
-ripple.rotation.x = -Math.PI / 2;
-ripple.castShadow = false;
-const spray = new T.Points(new T.BufferGeometry(), new T.PointsMaterial({ color: 0xdff2ff, size: 0.22, transparent: true, opacity: 0.8 }));
-spray.geometry.setAttribute('position', new T.Float32BufferAttribute(new Float32Array(360), 3));
-spray.frustumCulled = false;
-scene.add(spray);
-function animateWater(t) {
-    flowTex.offset.y = t * 0.9;
-    rippleTex.offset.set(Math.sin(t * 0.3) * 0.1, -t * 0.12);
-    const p = spray.geometry.attributes.position;
-    for (let i = 0; i < p.count; i++) {
-        const k = (t * 1.3 + i * 0.137) % 1;
-        p.setXYZ(i, Math.sin(i * 12.9) * (2 + k), Math.sin(k * Math.PI) * (0.3 + (i % 7) * 0.14), -25.9 + k * (0.5 + (i % 5) * 0.4));
-    }
-    p.needsUpdate = true;
-}
+// The island centre is kept dry and open; the ocean remains around the island.
 
 // Couple gazebo with fairy lights.
 const gz = new T.Group();
@@ -1700,7 +1674,7 @@ const points = [
     ['New Year Fireworks 🎆', 0, -34, 9, 'fireworks'],
     ['Couple Swing 💞', -13, 1, 3.2, 'coupleswing'],
     ['Read Shivuu’s letter 💌', 12, 12, 3.2, 'letter'],
-    ['New Year ship 🚢', 0, -35, 5, 'newyearship']
+    ['🚢 BOARD THE NEW YEAR SHIP', 0, -41.5, 6.2, 'newyearship']
 ];
 
 
@@ -2484,9 +2458,9 @@ function frame() {
     skyDomeMaterial.uniforms.skyGlow.value.copy(skyDawn.clone().lerp(skyDay, daylight * 0.55));
     hemi.color.copy(new T.Color(0x9dbbdf).lerp(new T.Color(0x5b4a72), night * 0.62));
     hemi.groundColor.copy(new T.Color(0x52634d).lerp(new T.Color(0x171a30), night * 0.82));
-    hemi.intensity = 0.78 + daylight * 0.9;
+    hemi.intensity = 1.48 + daylight * 0.72;
     sun.color.copy(sunColor);
-    sun.intensity = 0.08 + daylight * 1.85 + twilight * 0.35;
+    sun.intensity = 0.34 + daylight * 1.92 + twilight * 0.48;
     sun.position.set(Math.cos(sunAngle) * 34, Math.max(5, 8 + Math.max(0, sunHeight) * 42), Math.sin(sunAngle) * 30);
     // Follow the local player so the useful shadow area stays around the action.
     const shadowFocus = me ? me.position : cameraTarget;
@@ -2495,8 +2469,8 @@ function frame() {
     sun.position.z += shadowFocus.z;
     sun.target.updateMatrixWorld();
     sun.shadow.camera.updateProjectionMatrix();
-    ren.toneMappingExposure = 0.82 + daylight * 0.42;
-    scene.environmentIntensity = 0.48 + daylight * 0.58;
+    ren.toneMappingExposure = 1.12 + daylight * 0.28;
+    scene.environmentIntensity = 0.88 + daylight * 0.52;
     for (const torch of torches) {
         const flicker = 0.82 + 0.18 * Math.sin(clock.elapsedTime * 13 + torch.phase) +
             0.08 * Math.sin(clock.elapsedTime * 23 + torch.phase * 2.1);
@@ -2530,8 +2504,6 @@ function frame() {
     // Gondolas stay upright; attractions move only while someone is riding.
     for (const c of wheel.children) if (c.isGroup) c.rotation.z = -wheel.rotation.z;
     horses.forEach((o, i) => { o.position.y = 1.4 + Math.sin(clock.elapsedTime * 2 + i) * 0.25; });
-    animateWater(clock.elapsedTime);
-    pond.material.uniforms.time.value = clock.elapsedTime;
     beamMaterial.uniforms.beamTime.value = clock.elapsedTime;
     for (const beam of volumetricBeams) { beam.visible = cinematicEffects && daylight > 0.12; beam.material.uniforms.beamTime.value = clock.elapsedTime; }
     pond.material.uniforms.sunDirection.value.copy(sun.position).normalize();
