@@ -1,5 +1,6 @@
 const { test, expect } = require('@playwright/test');
 
+// Re-run against each deployed production commit; fail on any first-party boot error.
 const BASE_URL = process.env.GAME_URL || 'https://dreamland-3d.onrender.com';
 
 test('mobile browser can boot the 3D game and enter the island', async ({ page }) => {
