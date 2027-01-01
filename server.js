@@ -4,8 +4,10 @@ const app = express(), server = http.createServer(app);
 const io = new Server(server, { maxHttpBufferSize: 4096 });
 
 // Serve only the game's public files.
-app.get(['/', '/index.html'], (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
-app.use('/src', express.static(path.join(__dirname, 'src')));
+app.get(['/', '/index.html'], (req, res) => { res.set('Cache-Control', 'no-store'); res.sendFile(path.join(__dirname, 'index.html')); });
+app.get('/healthz', (req, res) => res.status(200).json({ ok: true, service: 'dreamland-3d' }));
+app.use('/vendor/three', express.static(path.join(__dirname, 'node_modules/three/build'), { maxAge: '7d', immutable: true }));
+app.use('/src', express.static(path.join(__dirname, 'src'), { maxAge: 0, etag: true }));
 
 const rooms = new Map();
 const pendingCouple = new Map();
