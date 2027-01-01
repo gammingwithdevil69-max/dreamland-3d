@@ -59,7 +59,7 @@ io.on('connection', s => {
     s.data = { room, name };
     if (!rooms.has(room)) rooms.set(room, new Map());
     const m = rooms.get(room);
-    if (m.size >= 2) {
+    if (m.size >= 8) {
       s.data = {};
       s.emit('full');
       if (typeof acknowledge === 'function') acknowledge({ ok: false, message: 'Room is full' });
