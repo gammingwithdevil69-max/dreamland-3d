@@ -52,6 +52,7 @@ function add(geo,mat,x,y,z,p=scene){const o=new T.Mesh(geo,mat);o.position.set(x
 const box=(x,y,z,w,h,d,c,p)=>add(new T.BoxGeometry(w,h,d),M(c),x,y,z,p),ball=(x,y,z,r,mat,p)=>add(new T.SphereGeometry(r,16,12),mat,x,y,z,p),rod=(x,y,z,r,h,c,p)=>add(new T.CylinderGeometry(r,r,h,10),M(c),x,y,z,p);
 function label(txt,w,x,y,z,color='#fff'){const c=document.createElement('canvas');c.width=512;c.height=128;const q=c.getContext('2d');q.font='italic bold 56px Georgia';q.textAlign='center';q.shadowColor='#ff4fa3';q.shadowBlur=18;q.fillStyle=color;q.fillText(txt,256,82,500);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return add(new T.PlaneGeometry(w,w/4),new T.MeshBasicMaterial({map:t,transparent:true,side:T.DoubleSide}),x,y,z)}
 // Ocean and the single isolated island
+const solidCircles=[];
 const sea=add(new T.CircleGeometry(220,64),new T.MeshStandardMaterial({color:0x164b83,metalness:.35,roughness:.28}),0,-1.25,0);sea.rotation.x=-Math.PI/2;
 const island=add(new T.CylinderGeometry(31,33,1.2,72),M(0xd9a7a0),0,-.6,0);
 add(new T.TorusGeometry(31.5,.35,8,100),G(0x6ff3ff),0,-.6,0).rotation.x=Math.PI/2;
@@ -64,7 +65,6 @@ for(const x of [-3,3]){rod(x,2.6,29,.22,5.2,0x6b3f27);solidCircles.push({x,z:29,
 box(0,5,29,7,1.3,.25,0x3a1c2c);label(NAMES,6.4,0,5,29.2,'#ffe3a8');
 for(let i=0;i<160;i++){const a=i/160*Math.PI*2;ball(Math.cos(a)*28,3.6-Math.abs(Math.sin(a*10)),Math.sin(a)*28,.09,G(0xffd58a));if(i%16===0)rod(Math.cos(a)*28,1.8,Math.sin(a)*28,.1,3.6,0x4a2c20)}
 // Palm trees and bushes stay entirely on the island; trunks are registered for player collision.
-const solidCircles=[];
 for(let i=0;i<14;i++){const a=i/14*Math.PI*2+.22,x=Math.cos(a)*25,z=Math.sin(a)*25;if(Math.abs(x)<7&&z>0)continue;rod(x,2.5,z,.25,5,0x7a4f35);solidCircles.push({x,z,r:.62});for(let k=0;k<7;k++){const leaf=ball(x+Math.cos(k*.9)*1.4,5,z+Math.sin(k*.9)*1.4,1,M(0x2f8a62));leaf.scale.set(1.7,.16,.5);leaf.rotation.set(0,-k*.9,-.25)}ball(x*1.1,.3,z*1.1,1,M(0x2d6f60)).scale.y=.6}
 for(let z=26;z>-8;z-=5)for(const x of [-2.8,2.8]){box(x,.35,z,.4,.5,.4,0x2a1b30);box(x,.75,z,.3,.3,.3,0xffc46b).material=G(0xffc46b)}
 for(let i=0;i<48;i++){const t=i/48*Math.PI*2;ball(16*Math.sin(t)**3*.3,.15,10-(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))*.3,.17,G(0xff8fcb))}
