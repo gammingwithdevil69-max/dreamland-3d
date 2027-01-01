@@ -82,7 +82,7 @@ io.on('connection', s => {
 
   s.on('chat', t => {
     const msg = text(t, 120);
-    if (msg && s.data.room && allow('chat', 5, 5000)) io.to(s.data.room).emit('chat', { name: s.data.name, text: msg });
+    if (msg && s.data.room && allow('chat', 5, 5000)) io.to(s.data.room).emit('chat', { id: s.id, name: s.data.name, text: msg });
   });
 
   s.on('ride', r => {
