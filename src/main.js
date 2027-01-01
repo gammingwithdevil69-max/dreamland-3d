@@ -123,11 +123,11 @@ for(const z of [-1.55,1.55]){
  wheelBeam([-4.3,.65,z],[4.3,.65,z],.19,supportDark,wheelBase);
 }
 for(const x of [-4.75,4.75]){
- const foot=add(new T.CylinderGeometry(.72,.82,.22,16),supportGold,x,.24,-27,wheelBase);
+ const foot=add(new T.CylinderGeometry(.72,.82,.22,16),supportGold,x,.24,0,wheelBase);
  foot.position.z=0;
- add(new T.TorusGeometry(.48,.055,6,20),G(0xffdca0),x,.39,-27,wheelBase);
+ add(new T.TorusGeometry(.48,.055,6,20),G(0xffdca0),x,.39,0,wheelBase);
 }
-const axle=add(new T.CylinderGeometry(.72,.72,4.1,24),supportGold,0,10.1,-27,wheelBase);axle.rotation.x=Math.PI/2;
+const axle=add(new T.CylinderGeometry(.72,.72,4.1,24),supportGold,0,10.1,0,wheelBase);axle.rotation.x=Math.PI/2;
 const wheel=new T.Group();wheel.position.set(0,10.1,-27);scene.add(wheel);
 const rimMat=G(0xd7b4ff),innerMat=G(0xffd6a8),lightMat=G(0xffc8e7);
 add(new T.TorusGeometry(7.5,.23,10,96),rimMat,0,0,0,wheel);
