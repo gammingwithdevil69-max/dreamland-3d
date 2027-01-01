@@ -99,7 +99,7 @@ for(let z=24;z>-8;z-=8)for(const x of [-4.2,4.2]){
   const glow=add(new T.SphereGeometry(.19,12,10),new T.MeshStandardMaterial({color:0xffd98a,emissive:0xffb84a,emissiveIntensity:1.2,roughness:.35}),x,.79,z);
   glow.scale.y=1.12;
 }
-for(let i=0;i<48;i++){const t=i/48*Math.PI*2;ball(16*Math.sin(t)**3*.3,.15,10-(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))*.3,.17,G(0xff8fcb))}
+for(let i=0;i<48;i++){const t=i/48*Math.PI*2;ball(16*Math.sin(t)**3*.3,.15,10-(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))*.3,.17,G(0xff8fcb))}\nlabel('OUR PROMISES ♡',7,0,6.2,10,'#ffe5f5');
 // Static swing frame plus a separate top-hinged pivot, so only the seat swings.
 const swingFrame=new T.Group();swingFrame.position.set(-14,0,6);scene.add(swingFrame);
 for(const x of [-2,2])rod(x,1.38,0,.18,2.76,0x8a4a3c,swingFrame);
