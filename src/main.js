@@ -131,13 +131,13 @@ box(15,2.35,-12.52,11.1,4.18,.08,0x3b1a36);
 label('Our Gallery ♡',6,15,4.35,-12.38);
 const memoryCards=[],galleryCanvases=[],galleryTextures=[];
 for(let i=0;i<12;i++){
- const col=i%4,row=Math.floor(i/4),x=11.45+col*2.36,y=1.25+row*1.18;
- box(x,y,-12.29,2.12,1.04,.09,0xffd58a);
+ const col=i%4,row=Math.floor(i/4),x=11.5+col*2.35,y=1.15+row*1.22;
+ box(x,y,-12.29,1.34,1.34,.09,0xffd58a);
  const cv=document.createElement('canvas');cv.width=384;cv.height=384;
  const q=cv.getContext('2d');q.fillStyle='#251238';q.fillRect(0,0,384,384);
  q.fillStyle='#ffe5f4';q.textAlign='center';q.font='bold 34px Georgia';q.fillText('♡ '+(i+1),192,204);
  const tex=new T.CanvasTexture(cv);tex.colorSpace=T.SRGBColorSpace;
- add(new T.PlaneGeometry(1.98,.9),new T.MeshBasicMaterial({map:tex}),x,y,-12.22);
+ add(new T.PlaneGeometry(1.24,1.24),new T.MeshBasicMaterial({map:tex}),x,y,-12.22);
  galleryCanvases.push(cv);galleryTextures.push(tex);memoryCards.push('');
 }
 const galleryAtlas=new Image();galleryAtlas.crossOrigin='anonymous';galleryAtlas.onload=()=>{
