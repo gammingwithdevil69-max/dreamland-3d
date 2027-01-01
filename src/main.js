@@ -1347,10 +1347,28 @@ function newYearGate(){
     beam(g,[-4.2,4.6,0],[4.2,4.6,0],.28,frame);
     const arch=new T.Mesh(new T.TorusGeometry(3.5,.12,8,64,Math.PI),glowMat);
     arch.position.set(0,4.6,.08); arch.rotation.z=Math.PI; g.add(arch);
-    const signGlow=new T.Mesh(new T.PlaneGeometry(7.5,1.35),new T.MeshBasicMaterial({color:0xff55bd,transparent:true,opacity:.2,side:T.DoubleSide,blending:T.AdditiveBlending,depthWrite:false}));
-    signGlow.position.set(0,3.65,.12); g.add(signGlow);
-    const signMesh=new T.Mesh(new T.PlaneGeometry(7.2,1.15),canvasSign('WELCOME HINDU & SHIVUU'));
-    signMesh.position.set(0,3.65,.18); g.add(signMesh);
+    // Keep the original island welcome sign as the one sign, but mount it
+    // at the offshore wooden spawn platform facing players as they arrive.
+    const signBoard=new T.Group();
+    signBoard.position.set(-64.5,0.12,0);
+    scene.add(signBoard);
+    const boardWood=new T.MeshStandardMaterial({color:0x3c203e,metalness:.32,roughness:.5});
+    const boardGold=new T.MeshStandardMaterial({color:0xe9bd75,metalness:.68,roughness:.3,emissive:0x5b3518,emissiveIntensity:.18});
+    box(signBoard,3.15,2.45,0,.38,3.05,7.7,boardWood);
+    for(const z of [-3.65,3.65]){
+        beam(signBoard,[2.9,.8,z],[2.9,4.05,z],.14,boardGold);
+        ball(signBoard,2.9,4.18,z,.18,boardGold);
+    }
+    beam(signBoard,[2.9,4.0,-3.7],[2.9,4.0,3.7],.16,boardGold);
+    beam(signBoard,[2.9,.9,-3.7],[2.9,.9,3.7],.12,boardGold);
+    const signGlow=new T.Mesh(new T.PlaneGeometry(7.25,1.35),new T.MeshBasicMaterial({color:0xff55bd,transparent:true,opacity:.2,side:T.DoubleSide,blending:T.AdditiveBlending,depthWrite:false}));
+    signGlow.rotation.y=-Math.PI/2; signGlow.position.set(2.93,2.55,0); signBoard.add(signGlow);
+    const signMesh=new T.Mesh(new T.PlaneGeometry(7.05,1.15),canvasSign('WELCOME HINDU & SHIVUU'));
+    signMesh.rotation.y=-Math.PI/2; signMesh.position.set(2.91,2.55,0); signBoard.add(signMesh);
+    for(const z of [-3.0,3.0]){
+        const lamp=ball(signBoard,2.85,4.55,z,.2,new T.MeshBasicMaterial({color:0xffdca0}));
+        const glow=new T.PointLight(0xffb6dc,1.8,9); glow.position.set(2.7,4.55,z); signBoard.add(glow);
+    }
     for(let i=0;i<18;i++){const a=i/18*Math.PI*2; const bulb=ball(g,Math.cos(a)*4.45,3.6+Math.sin(a)*2.2,.2,.075,glowMat);}
     return g;
 }
@@ -1381,30 +1399,6 @@ for(const x of [-2.0,2.0]){
 }
 const deckLight = new T.PointLight(0xffc77c,2.0,18);
 deckLight.position.set(-64.5,4,0); scene.add(deckLight);
-// Freestanding welcome board directly in front of the offshore wooden spawn deck.
-const spawnWelcome = new T.Group();
-spawnWelcome.position.set(-59.85,0.12,0);
-scene.add(spawnWelcome);
-const welcomeWood = new T.MeshStandardMaterial({color:0x3c203e,metalness:.38,roughness:.42});
-const welcomeGold = new T.MeshStandardMaterial({color:0xe9bd75,metalness:.72,roughness:.28,emissive:0x6b3b18,emissiveIntensity:.22});
-box(spawnWelcome,0,2.35,0,.42,3.65,8.6,welcomeWood);
-for(const z of [-4.05,4.05]) {
-    beam(spawnWelcome,[-.28,.45,z],[-.28,4.25,z],.16,welcomeGold);
-    ball(spawnWelcome,-.28,4.38,z,.22,welcomeGold);
-}
-beam(spawnWelcome,[-.28,4.15,-4.1],[-.28,4.15,4.1],.18,welcomeGold);
-beam(spawnWelcome,[-.28,.55,-4.1],[-.28,.55,4.1],.14,welcomeGold);
-const spawnSignGlow = new T.Mesh(new T.PlaneGeometry(7.7,2.35),new T.MeshBasicMaterial({color:0xff5ebc,transparent:true,opacity:.32,side:T.DoubleSide,blending:T.AdditiveBlending,depthWrite:false}));
-spawnSignGlow.rotation.y=-Math.PI/2; spawnSignGlow.position.set(-.23,2.65,0); spawnWelcome.add(spawnSignGlow);
-const spawnSignText = new T.Mesh(new T.PlaneGeometry(7.45,2.05),canvasSign('WELCOME SHIVUU & HINDU',2048,512,'#fff2fb'));
-spawnSignText.rotation.y=-Math.PI/2; spawnSignText.position.set(-.25,2.65,0); spawnWelcome.add(spawnSignText);
-for(const z of [-3.2,3.2]) {
-    const lampPost=box(spawnWelcome,-.55,4.85,z,.13,1.15,.13,welcomeGold);
-    const lampBall=ball(spawnWelcome,-.55,5.48,z,.24,new T.MeshBasicMaterial({color:0xffdca0}));
-    const glow=new T.PointLight(0xffb6dc,2.1,10); glow.position.set(-.7,5.45,z); spawnWelcome.add(glow);
-}
-
-
 // Large illuminated heart at the dance plaza.
 const heartStage=new T.Group(); heartStage.position.set(0,0,2.5); scene.add(heartStage);
 const stageRing=new T.Mesh(new T.TorusGeometry(4.5,.09,10,80),new T.MeshBasicMaterial({color:0xff7bc7}));
@@ -2433,7 +2427,7 @@ const motes = [];
 // the ocean. Keep the New Year island, sky and its lighting.
 const newYearWorldKeep = new Set([
     islandLand, islandBeach, islandOcean, islandMoon, islandStars,
-    newYearGateGroup, arrivalDeck, spawnLink, spawnWelcome, heartStage, heartHalo, coupleSwing, swingLamp, islandFill, plazaWarm, deckLight,
+    newYearGateGroup, arrivalDeck, spawnLink, signBoard, heartStage, heartHalo, coupleSwing, swingLamp, islandFill, plazaWarm, deckLight,
     letterTable, newYearShip, islandNewYearTitle, fairyLights, lampHalos, lanterns, petals,
     // Keep the useful island-side atmosphere and furnishings from the original build.
     flowers, dustMotes, ...volumetricBeams,
