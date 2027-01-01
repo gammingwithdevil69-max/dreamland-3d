@@ -67,13 +67,13 @@ const sand=add(new T.CircleGeometry(30.8,72),M(0xb98a78),0,.03,0);sand.rotation.
 const pathTexture=makeSurfaceTexture('#927c91',['#b49eaa','#6d5d70','#d1b7bc','#817080'],720);
 const promenadeMat=new T.MeshStandardMaterial({map:pathTexture,color:0xd6c2cb,roughness:.96});
 const promenade=new T.Shape();
-promenade.moveTo(-1.65,-28);promenade.lineTo(1.65,-28);promenade.lineTo(1.65,28);promenade.lineTo(-1.65,28);promenade.close();
+promenade.moveTo(-1.65,-28);promenade.lineTo(1.65,-28);promenade.lineTo(1.65,28);promenade.lineTo(-1.65,28);promenade.closePath();
 // Branches to the swing and love house.
-promenade.moveTo(-1.65,-4.7);promenade.lineTo(-14.9,-4.7);promenade.lineTo(-14.9,-7.3);promenade.lineTo(-1.65,-7.3);promenade.close();
-promenade.moveTo(-12.7,-4.7);promenade.lineTo(-15.3,-4.7);promenade.lineTo(-15.3,11.8);promenade.lineTo(-12.7,11.8);promenade.close();
+promenade.moveTo(-1.65,-4.7);promenade.lineTo(-14.9,-4.7);promenade.lineTo(-14.9,-7.3);promenade.lineTo(-1.65,-7.3);promenade.closePath();
+promenade.moveTo(-12.7,-4.7);promenade.lineTo(-15.3,-4.7);promenade.lineTo(-15.3,11.8);promenade.lineTo(-12.7,11.8);promenade.closePath();
 // Branches to the dance floor and gallery.
-promenade.moveTo(1.65,-6.7);promenade.lineTo(15.2,-6.7);promenade.lineTo(15.2,-9.3);promenade.lineTo(1.65,-9.3);promenade.close();
-promenade.moveTo(13.7,-9.3);promenade.lineTo(16.3,-9.3);promenade.lineTo(16.3,11);promenade.lineTo(13.7,11);promenade.close();
+promenade.moveTo(1.65,-6.7);promenade.lineTo(15.2,-6.7);promenade.lineTo(15.2,-9.3);promenade.lineTo(1.65,-9.3);promenade.closePath();
+promenade.moveTo(13.7,-9.3);promenade.lineTo(16.3,-9.3);promenade.lineTo(16.3,11);promenade.lineTo(13.7,11);promenade.closePath();
 const pathMesh=add(new T.ShapeGeometry(promenade),promenadeMat,0,.085,0);pathMesh.rotation.x=-Math.PI/2;
 // A clear wooden approach bridge and spawn deck, no buildings or trees in the ocean
 for(let z=30;z<46;z+=.8)box(0,-.02,z,4.4,.2,.7,0x8a5a3c);
