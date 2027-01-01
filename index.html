@@ -28,6 +28,12 @@ button:disabled{opacity:.65;filter:saturate(.65)}
 #start{min-height:100dvh;padding-top:max(18px,env(safe-area-inset-top));padding-bottom:max(18px,env(safe-area-inset-bottom))}
 @media(max-height:600px){#start{gap:5px}#start h1{font-size:32px}.who button span{font-size:36px}.who button{width:112px;padding:6px}#go{padding:10px 30px}}
 @media(max-width:360px){.who{gap:7px}.who button{width:105px}input{max-width:72vw}}
+
+#startup-error{display:none;position:fixed;inset:0;z-index:30;align-items:center;justify-content:center;flex-direction:column;gap:14px;padding:28px;box-sizing:border-box;text-align:center;background:#100821f5;color:#fff;font:15px system-ui}
+#startup-error.show{display:flex}
+#startup-error strong{font:700 25px Georgia;color:#ffb3d6}
+#startup-error p{max-width:520px;line-height:1.5;color:#eee}
+#startup-error button{min-width:150px}
 </style>
 <div id="start"><div class="moon"></div><h1>DREAMLAND</h1><p class="sub">Our little world under the stars 💗</p>
 <div class="who">
@@ -45,5 +51,47 @@ for (const card of document.querySelectorAll('.who button')) card.onclick = () =
   document.querySelectorAll('.who button').forEach(x => x.classList.toggle('on', x === card));
 };
 </script>
+<div id="startup-error" role="alert" aria-live="assertive"><strong>DREAMLAND could not start</strong><p id="startup-error-message">The game engine did not finish loading.</p><button id="reload-game" type="button">Reload game</button></div>
 <div id="joy"><div id="knob"></div></div><button id="act" class="hidden"></button><div id="msg" class="hidden"></div><div id="big" class="hidden">Happy New Year<br>Shivuu 💗 2027</div>
-<script src="/socket.io/socket.io.js"></script><script type="module" src="/src/main.js"></script>
+<script>
+(() => {
+  const panel = document.getElementById('startup-error');
+  const message = document.getElementById('startup-error-message');
+  const go = document.getElementById('go');
+  let waitingForEngine = false;
+  let bootTimer = 0;
+  window.showDreamlandError = (text) => {
+    message.textContent = String(text || 'Unknown startup error').slice(0, 500);
+    panel.classList.add('show');
+    go.disabled = false;
+    go.textContent = 'Reload game';
+  };
+  window.addEventListener('error', (event) => {
+    const detail = event.message || event.error?.message || 'A game script failed to load';
+    window.showDreamlandError(detail);
+  }, true);
+  window.addEventListener('unhandledrejection', (event) => {
+    window.showDreamlandError(event.reason?.message || event.reason || 'A game startup promise failed');
+  });
+  go.addEventListener('click', () => {
+    if (window.dreamlandReady) return;
+    waitingForEngine = true;
+    go.textContent = 'Loading game…';
+    if (!bootTimer) bootTimer = setTimeout(() => {
+      if (!window.dreamlandReady) window.showDreamlandError('The 3D game script did not finish loading. Check your connection, then reload. If it repeats, open this link directly in Chrome.');
+    }, 12000);
+  });
+  window.addEventListener('dreamland-ready', () => {
+    clearTimeout(bootTimer);
+    if (waitingForEngine) {
+      waitingForEngine = false;
+      go.click();
+    }
+  });
+  document.getElementById('reload-game').addEventListener('click', () => location.reload());
+  document.querySelector('script[type="module"][src^="/src/main.js"]')?.addEventListener('error', () => {
+    window.showDreamlandError('Could not download the game script from this server. Reload and try again.');
+  });
+})();
+</script>
+<script src="/socket.io/socket.io.js"></script><script type="module" src="/src/main.js?v=20270101-local-three-1"></script>
