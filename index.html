@@ -23,6 +23,11 @@ input,select{width:240px;padding:10px;border-radius:20px;border:2px solid #ff9fd
 .who button.on{background:linear-gradient(160deg,#ff5fa2cc,#a875ffcc);border-color:#fff;box-shadow:0 0 25px #ff6faeaa;transform:scale(1.06)}
 label{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:#e9d6ff}
 #go{font-size:17px;padding:13px 40px;box-shadow:0 8px 26px #ff5fa288}
+button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:disabled{opacity:.65;filter:saturate(.65)}
+#start{min-height:100dvh;padding-top:max(18px,env(safe-area-inset-top));padding-bottom:max(18px,env(safe-area-inset-bottom))}
+@media(max-height:600px){#start{gap:5px}#start h1{font-size:32px}.who button span{font-size:36px}.who button{width:112px;padding:6px}#go{padding:10px 30px}}
+@media(max-width:360px){.who{gap:7px}.who button{width:105px}input{max-width:72vw}}
 </style>
 <div id="start"><div class="moon"></div><h1>DREAMLAND</h1><p class="sub">Our little world under the stars 💗</p>
 <div class="who">
@@ -32,7 +37,7 @@ label{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12
 </div>
 <input id="name" type="hidden" value="Hindu"><input id="look" type="hidden" value="boy">
 <label>Our secret code<input id="room" value="SHIVUU2027" maxlength="16"></label>
-<button id="go">Enter our island ✨</button></div>
+<button id="go" type="button">Enter our island ✨</button></div>
 <script>
 for (const card of document.querySelectorAll('.who button')) card.onclick = () => {
   document.getElementById('name').value = card.dataset.name;
