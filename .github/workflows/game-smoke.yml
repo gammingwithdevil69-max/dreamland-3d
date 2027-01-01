@@ -1,0 +1,41 @@
+name: DREAMLAND browser smoke tests
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: dreamland-browser-smoke
+  cancel-in-progress: true
+
+jobs:
+  mobile-chromium:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install app dependencies
+        run: npm install
+      - name: Install Playwright
+        run: npm install --no-save @playwright/test
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Test production game on mobile viewport
+        run: npx playwright test tests/game-smoke.spec.js
+        env:
+          GAME_URL: https://dreamland-3d.onrender.com
+      - name: Upload failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dreamland-playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
