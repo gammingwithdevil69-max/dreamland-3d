@@ -19,7 +19,7 @@ input,select{width:240px;padding:10px;border-radius:20px;border:2px solid #ff9fd
 .who{display:flex;align-items:center;gap:14px}
 .who b{font:italic 30px Georgia;color:#ffb3d6}
 .who button{width:130px;padding:10px;border-radius:24px;background:#ffffff12;border:2px solid #ffffff2a;font:700 18px Georgia;transition:.2s}
-.who button span{display:block;font-size:50px}
+.who button span{display:block;font-size:50px}.who button small{display:block;margin-top:3px;font:700 10px system-ui;letter-spacing:1.5px;color:#f8d8ee}.who button.on small{color:#fff}
 .who button.on{background:linear-gradient(160deg,#ff5fa2cc,#a875ffcc);border-color:#fff;box-shadow:0 0 25px #ff6faeaa;transform:scale(1.06)}
 label{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:#e9d6ff}
 #go{font-size:17px;padding:13px 40px;box-shadow:0 8px 26px #ff5fa288}
@@ -41,9 +41,9 @@ button:disabled{opacity:.65;filter:saturate(.65)}
 </style>
 <div id="start"><div class="moon"></div><h1>DREAMLAND</h1><p class="sub">Our little world under the stars 💗</p>
 <div class="who">
-<button type="button" data-name="Hindu" data-look="boy" class="on"><span>👦🏻</span>Hindu</button>
+<button type="button" data-name="Hindu" data-look="boy" class="on"><span>👦🏻</span>Hindu<small>MALE CHARACTER</small></button>
 <b>&amp;</b>
-<button type="button" data-name="Shivuu" data-look="girl"><span>👧🏻</span>Shivuu</button>
+<button type="button" data-name="Shivuu" data-look="girl"><span>👧🏻</span>Shivuu<small>FEMALE CHARACTER</small></button>
 </div>
 <input id="name" type="hidden" value="Hindu"><input id="look" type="hidden" value="boy">
 <label>Our secret code<input id="room" value="SHIVUU2027" maxlength="16"></label>
