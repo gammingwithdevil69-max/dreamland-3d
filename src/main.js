@@ -111,31 +111,31 @@ for(const x of [-3.5,3.5])box(x/2,4.5,-27.6,.35,9.7,.35,0xeadfff).rotation.z=x>0
 function blockedAt(x,z){if(solidCircles.some(o=>Math.hypot(x-o.x,z-o.z)<o.r+.38))return true;if(x>-17.5&&x<-10.5&&z>-13.5&&z<-8.5)return true;if((Math.abs(x+16)<.42||Math.abs(x+12)<.42)&&Math.abs(z-6)<.42)return true;if(x>9.2&&x<20.8&&z>-10.55&&z<-8.9)return true;for(const sx of [-1.75,1.75])if(Math.hypot(x-sx,z+27.6)<.62)return true;return false}
 // Avatars
 function person(look,name){
- const girl=look==='girl',g=new T.Group(),skin=0xf2c29b;
- const shirt=girl?0xe85e9e:0x4168b9, pants=girl?0x57335f:0x27334f, hair=girl?0x241522:0x34221b;
- const legs=[-.18,.18].map(x=>{const p=new T.Group();p.position.set(x,.66,0);g.add(p);rod(0,-.27,0,.125,.54,pants,p);ball(0,-.55,.1,.15,M(0x211c2c),p);return p});
- add(new T.CapsuleGeometry(.32,.48,8,12),M(shirt),0,1.17,0,g);
- if(girl){const skirt=add(new T.ConeGeometry(.48,.62,24),M(0xff78b6),0,.78,0,g);skirt.rotation.x=Math.PI}
- for(const side of [-1,1]){
-   const arm=add(new T.CapsuleGeometry(.105,.42,6,10),M(shirt),side*.42,1.16,.015,g);arm.rotation.z=side*.2;
-   ball(side*.48,.89,.06,.12,M(skin),g);
- }
+ // Normalize once so local and remote avatars always use the same gender model.
+ const gender=look==='girl'?'girl':'boy',girl=gender==='girl',g=new T.Group(),skin=0xf2c29b;
+ const shirt=girl?0xe85e9e:0x4168b9,pants=girl?0x57335f:0x27334f,hair=girl?0x241522:0x34221b;
+ const legs=[-.18,.18].map(x=>{const p=new T.Group();p.position.set(x,.66,0);g.add(p);rod(0,-.27,0,.125,.54,girl?0xf0b4c9:pants,p);ball(0,-.55,.1,.15,M(0x211c2c),p);return p});
+ // Distinct silhouettes: broad-shouldered male outfit; fitted female bodice and flared dress.
+ const torso=add(new T.CapsuleGeometry(girl?.275:.35,.48,8,12),M(shirt),0,1.2,0,g);
+ if(girl){const dress=add(new T.CylinderGeometry(.25,.57,.72,24),M(0xf36ba9),0,.78,0,g);dress.position.y=.78;add(new T.TorusGeometry(.27,.045,8,24),G(0xffd58a),0,1.02,0,g)}
+ else {box(-.22,1.18,.28,.12,.46,.055,0x9bc7ff,g);box(.22,1.18,.28,.12,.46,.055,0x9bc7ff,g);box(0,1.43,.29,.22,.12,.06,0xffd58a,g)}
+ for(const side of [-1,1]){const arm=add(new T.CapsuleGeometry(girl?.09:.12,.43,6,10),M(shirt),side*(girl?.37:.46),1.18,.015,g);arm.rotation.z=side*.2;ball(side*.48,.89,.06,.12,M(skin),g)}
  ball(0,1.88,0,.45,M(skin),g);
- // Hair cap and back volume give the two avatars a clearer silhouette.
- const cap=add(new T.SphereGeometry(.465,24,16,0,Math.PI*2,0,Math.PI*.58),M(hair),0,1.98,-.035,g);
- ball(0,1.68,-.22,.34,M(hair),g);
- if(girl){ball(-.38,1.66,-.03,.19,M(hair),g);ball(.38,1.66,-.03,.19,M(hair),g)}
- else {for(let i=0;i<5;i++){const tuft=add(new T.ConeGeometry(.13,.34,8),M(hair),-.28+i*.14,2.22,.02,g);tuft.rotation.z=(i-2)*-.22}}
- for(const side of [-1,1]){
-   ball(side*.16,1.91,.397,.085,M(0xfff5ec),g);
-   ball(side*.16,1.91,.468,.043,M(0x29243a),g);
-   ball(side*.27,1.7,.37,.055,M(0xff91ad),g);
+ // Female model has long flowing hair behind shoulders and two side locks; male has short swept hair.
+ add(new T.SphereGeometry(.465,24,16,0,Math.PI*2,0,Math.PI*.58),M(hair),0,1.98,-.035,g);
+ if(girl){
+   const back=add(new T.CapsuleGeometry(.29,.72,6,10),M(hair),0,1.42,-.29,g);back.rotation.x=.08;
+   for(const side of [-1,1]){const lock=add(new T.CapsuleGeometry(.105,.48,6,8),M(hair),side*.37,1.63,.005,g);lock.rotation.z=side*-.12;ball(side*.38,1.45,-.08,.12,M(hair),g)}
+   // Hair bow and small earrings make the female avatar easy to distinguish at a glance.
+   ball(-.29,2.16,.16,.11,G(0xff8fc8),g);ball(-.19,2.2,.16,.075,G(0xffd58a),g);
+   for(const side of [-1,1])ball(side*.43,1.73,.02,.045,G(0xffd58a),g);
+ }else{
+   for(let i=0;i<6;i++){const tuft=add(new T.ConeGeometry(.13,.28,8),M(hair),-.3+i*.12,2.2,.08,g);tuft.rotation.z=(i-2.5)*-.18}
  }
- // Small smile and collar details face the camera-facing (+Z) side.
+ for(const side of [-1,1]){ball(side*.16,1.91,.397,.085,M(0xfff5ec),g);ball(side*.16,1.91,.468,.043,M(0x29243a),g);ball(side*.27,1.7,.37,.055,M(0xff91ad),g)}
  const smile=add(new T.TorusGeometry(.105,.018,6,16,Math.PI),M(0x8e3e55),0,1.72,.405,g);smile.rotation.z=Math.PI;
- box(0,1.48,.29,.18,.12,.045,0xffd58a,g);
  const tag=label(name,2.2,0,2.75,0);g.add(tag);
- g.userData={legs,tag,look,target:new T.Vector3(),rot:0,pose:''};scene.add(g);return g
+ g.userData={legs,tag,look:gender,target:new T.Vector3(),rot:0,pose:''};scene.add(g);return g
 }
 
 let treasureBonusAwarded=false;const treasureItems=[];
@@ -155,8 +155,8 @@ const floatingHearts=[];
 const heartTexture=(()=>{const c=document.createElement('canvas');c.width=c.height=96;const q=c.getContext('2d');q.font='76px serif';q.textAlign='center';q.textBaseline='middle';q.fillStyle='#ffffff';q.shadowColor='#ff5fae';q.shadowBlur=18;q.fillText('♥',48,49);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t})();
 function floatHearts(x,y,z){for(let i=0;i<9;i++){const material=new T.SpriteMaterial({map:heartTexture,color:i%2?0xff8fca:0xffc1e0,transparent:true,depthWrite:false});const h=new T.Sprite(material);h.position.set(x+(Math.random()-.5)*1.5,y+Math.random()*.7,z+(Math.random()-.5)*1.5);h.scale.set(.45,.45,1);scene.add(h);floatingHearts.push({o:h,age:0,phase:Math.random()*6.28})}}
 function celebrate(){$('big').classList.remove('hidden');const palette=[0xff80c8,0x9c8aff,0xffd58a,0x7fffd4];for(let i=0;i<24;i++)setTimeout(()=>firework((Math.random()-.5)*38,8+Math.random()*13,-22+Math.random()*8,palette[i%4],125),i*210);setTimeout(()=>textFirework('HAPPY NEW YEAR',0,16,-21,0xffd58a),900);setTimeout(()=>textFirework('2027',0,11,-20,0xff8fcf),2600);setTimeout(()=>{for(let i=0;i<12;i++)firework((Math.random()-.5)*34,10+Math.random()*12,-19,palette[i%4],190)},3900);setTimeout(()=>$('big').classList.add('hidden'),9000)}
-$('go').onclick=()=>{if(socket?.connected)return;$('go').disabled=true;$('go').textContent='Connecting…';myName=$('name').value.trim()||'Player';look=$('look').value;let joinedOnce=false;const finishJoin=d=>{if(joinedOnce||!d||!Array.isArray(d.players))return;joinedOnce=true;$('start').classList.add('hidden');quest.style.display='block';$('joy').style.display='block';pauseButton.style.display='block';document.querySelectorAll('.dream-pad').forEach(b=>b.style.display='block');if(!me){me=person(look,myName);me.position.set(look==='girl'?.8:-.8,0,40)}others.forEach(o=>scene.remove(o));others.clear();d.players.forEach(meet);$('go').disabled=false;$('go').textContent='Enter our island ✨';say('Welcome to our island 💗 Walk together!')};try{if(typeof io!=='function')throw new Error('Multiplayer client did not load');socket=io({timeout:12000,reconnection:true,reconnectionAttempts:5,reconnectionDelay:900,transports:['websocket','polling']});socket.on('connect',()=>{say('Connected — opening your island…');socket.emit('join',{name:myName,room:$('room').value,look},r=>{if(r?.ok===false){say(r.message||'Room full');$('go').disabled=false;$('go').textContent='Enter our island ✨';socket.disconnect();return}if(r?.ok)finishJoin(r)})});socket.on('joined',finishJoin);socket.on('playerJoined',p=>{meet(p);say(p.name+' is here 💗')});socket.on('playerLeft',p=>{const o=others.get(p.id);if(o)scene.remove(o);others.delete(p.id)});socket.on('playerMove',p=>{const o=others.get(p.id);if(o){o.userData.target.set(p.x,p.y,p.z);o.userData.rot=p.rot}});socket.on('chat',m=>{const [,act,who]=String(m.text).split('~');if(!act)return;if(act==='fire')return celebrate();if(act==='stop'){const o=others.get(m.id);if(o){const previous=o.userData.pose,side=o.userData.look==='girl'?.6:-.6;o.userData.pose='';if(previous==='swing')o.position.set(-14+side,0,9);else if(previous==='wheel')o.position.set(0,0,-20);else if(previous==='dance')o.position.set(14,0,8)}return}if(act==='love'){const p=m.id===socket.id?me:others.get(m.id);if(p)floatHearts(p.position.x,p.position.y+2.4,p.position.z);return say((m.name||'Someone')+' sent you love 💗')}say(words[act]||'');const actor=others.get(m.id);if(actor&&['swing','wheel','dance'].includes(act))actor.userData.pose=act;if(act==='heart'||act==='dance')for(let i=0;i<4;i++)firework(act==='heart'?0:14,5+i,act==='heart'?10:8,0xff5fae)});socket.on('full',()=>{say('This room already has two players.');socket.disconnect();$('go').disabled=false;$('go').textContent='Enter our island ✨'});socket.on('connect_error',e=>{say('Connection failed: '+(e?.message||'server not reachable'));$('go').disabled=false;$('go').textContent='Try again ✨';socket.disconnect()});socket.on('disconnect',reason=>{if(!joinedOnce){$('go').disabled=false;$('go').textContent='Try again ✨'}if(me&&reason!=='io client disconnect')say('Connection lost — trying to reconnect…')})}catch(err){console.error('DREAMLAND start error',err);say('Could not start: '+err.message);$('go').disabled=false;$('go').textContent='Try again ✨'}};
-function meet(p){if(p.id!==socket.id&&!others.has(p.id)){const o=person(p.look,p.name);o.position.set(p.x||0,p.y||0,p.z??38);o.userData.target.copy(o.position);others.set(p.id,o)}}
+$('go').onclick=()=>{if(socket?.connected)return;$('go').disabled=true;$('go').textContent='Connecting…';myName=$('name').value.trim()||'Player';look=$('look').value==='girl'?'girl':'boy';let joinedOnce=false;const finishJoin=d=>{if(joinedOnce||!d||!Array.isArray(d.players))return;joinedOnce=true;$('start').classList.add('hidden');quest.style.display='block';$('joy').style.display='block';pauseButton.style.display='block';document.querySelectorAll('.dream-pad').forEach(b=>b.style.display='block');if(!me){me=person(look,myName);me.position.set(look==='girl'?.8:-.8,0,40)}others.forEach(o=>scene.remove(o));others.clear();d.players.forEach(meet);$('go').disabled=false;$('go').textContent='Enter our island ✨';say('Welcome to our island 💗 Walk together!')};try{if(typeof io!=='function')throw new Error('Multiplayer client did not load');socket=io({timeout:12000,reconnection:true,reconnectionAttempts:5,reconnectionDelay:900,transports:['websocket','polling']});socket.on('connect',()=>{say('Connected — opening your island…');socket.emit('join',{name:myName,room:$('room').value,look},r=>{if(r?.ok===false){say(r.message||'Room full');$('go').disabled=false;$('go').textContent='Enter our island ✨';socket.disconnect();return}if(r?.ok)finishJoin(r)})});socket.on('joined',finishJoin);socket.on('playerJoined',p=>{meet(p);say(p.name+' is here 💗')});socket.on('playerLeft',p=>{const o=others.get(p.id);if(o)scene.remove(o);others.delete(p.id)});socket.on('playerMove',p=>{const o=others.get(p.id);if(o){o.userData.target.set(p.x,p.y,p.z);o.userData.rot=p.rot}});socket.on('chat',m=>{const [,act,who]=String(m.text).split('~');if(!act)return;if(act==='fire')return celebrate();if(act==='stop'){const o=others.get(m.id);if(o){const previous=o.userData.pose,side=o.userData.look==='girl'?.6:-.6;o.userData.pose='';if(previous==='swing')o.position.set(-14+side,0,9);else if(previous==='wheel')o.position.set(0,0,-20);else if(previous==='dance')o.position.set(14,0,8)}return}if(act==='love'){const p=m.id===socket.id?me:others.get(m.id);if(p)floatHearts(p.position.x,p.position.y+2.4,p.position.z);return say((m.name||'Someone')+' sent you love 💗')}say(words[act]||'');const actor=others.get(m.id);if(actor&&['swing','wheel','dance'].includes(act))actor.userData.pose=act;if(act==='heart'||act==='dance')for(let i=0;i<4;i++)firework(act==='heart'?0:14,5+i,act==='heart'?10:8,0xff5fae)});socket.on('full',()=>{say('This room already has two players.');socket.disconnect();$('go').disabled=false;$('go').textContent='Enter our island ✨'});socket.on('connect_error',e=>{say('Connection failed: '+(e?.message||'server not reachable'));$('go').disabled=false;$('go').textContent='Try again ✨';socket.disconnect()});socket.on('disconnect',reason=>{if(!joinedOnce){$('go').disabled=false;$('go').textContent='Try again ✨'}if(me&&reason!=='io client disconnect')say('Connection lost — trying to reconnect…')})}catch(err){console.error('DREAMLAND start error',err);say('Could not start: '+err.message);$('go').disabled=false;$('go').textContent='Try again ✨'}};
+function meet(p){if(p.id!==socket.id&&!others.has(p.id)){const o=person(p.look==='girl'?'girl':'boy',p.name);o.position.set(p.x||0,p.y||0,p.z??38);o.userData.target.copy(o.position);others.set(p.id,o)}}
 
 const missionSteps=[
  {id:'heart',title:'Find the heart of the island',hint:'Walk to the glowing heart and interact.'},
