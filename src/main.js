@@ -68,11 +68,13 @@ const solidCircles=[];
 for(let i=0;i<14;i++){const a=i/14*Math.PI*2+.22,x=Math.cos(a)*25,z=Math.sin(a)*25;if(Math.abs(x)<7&&z>0)continue;rod(x,2.5,z,.25,5,0x7a4f35);solidCircles.push({x,z,r:.62});for(let k=0;k<7;k++){const leaf=ball(x+Math.cos(k*.9)*1.4,5,z+Math.sin(k*.9)*1.4,1,M(0x2f8a62));leaf.scale.set(1.7,.16,.5);leaf.rotation.set(0,-k*.9,-.25)}ball(x*1.1,.3,z*1.1,1,M(0x2d6f60)).scale.y=.6}
 for(let z=26;z>-8;z-=5)for(const x of [-2.8,2.8]){box(x,.35,z,.4,.5,.4,0x2a1b30);box(x,.75,z,.3,.3,.3,0xffc46b).material=G(0xffc46b)}
 for(let i=0;i<48;i++){const t=i/48*Math.PI*2;ball(16*Math.sin(t)**3*.3,.15,10-(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))*.3,.17,G(0xff8fcb))}
-// Swing with one pivot and correctly attached supports
+// Static swing frame plus a separate top-hinged pivot, so only the seat swings.
+const swingFrame=new T.Group();swingFrame.position.set(-14,0,6);scene.add(swingFrame);
+for(const x of [-2,2])rod(x,2.1,0,.18,4.2,0x8a4a3c,swingFrame);
+box(0,4.2,0,5,.25,.3,0x8a4a3c,swingFrame);
 const swing=new T.Group();swing.position.set(-14,4.2,6);scene.add(swing);
-for(const x of [-2,2]){rod(x,0,0,.18,4.2,0x8a4a3c,swing);rod(x*.7,-1.6,0,.04,3.2,0xffd58a,swing)}
-box(0,2.1,0,5,.25,.3,0x8a4a3c,swing);const swingSeat=new T.Group();swingSeat.position.y=-1.6;swing.add(swingSeat);box(0,0,0,3.2,.2,1,0xff7eb6,swingSeat);
-const swingRopes=[];for(const x of [-1.1,1.1]){const r=rod(x,-.8,0,.035,1.6,0xffd58a,swingSeat);swingRopes.push(r)}
+const swingSeat=new T.Group();swingSeat.position.y=-1.6;swing.add(swingSeat);box(0,0,0,3.2,.2,1,0xff7eb6,swingSeat);
+const swingRopes=[];for(const x of [-1.1,1.1]){const r=rod(x,-.8,0,.035,1.6,0xffd58a,swing);swingRopes.push(r)}
 // Love house
 box(-14,2,-11,6,4,4,0x6b3a2a);add(new T.ConeGeometry(5,2.6,4),M(0x3a1c2c),-14,5.3,-11).rotation.y=Math.PI/4;box(-14,1.3,-8.95,1.6,2.6,.1,0xffd9a0);label('Love House ♡',5,-14,3.4,-8.9);
 // Gallery wall; gracefully show framed placeholders until photos are uploaded
@@ -87,7 +89,7 @@ const wheel=new T.Group();wheel.position.set(0,9,-27);scene.add(wheel);add(new T
 for(let i=0;i<10;i++){const a=i*Math.PI/5;box(Math.cos(a)*3.75,Math.sin(a)*3.75,0,7.5,.08,.08,0xc6a6ff,wheel).rotation.z=a;const pod=new T.Group();pod.position.set(Math.cos(a)*7.5,Math.sin(a)*7.5,0);wheel.add(pod);box(0,-.9,0,1.8,.5,1.2,0xff6fae,pod);pods.push(pod)}
 for(const x of [-3.5,3.5])box(x/2,4.5,-27.6,.35,9.7,.35,0xeadfff).rotation.z=x>0?.38:-.38;
 // Fixed obstacle bounds for the love house, gallery and Ferris-wheel supports.
-function blockedAt(x,z){if(solidCircles.some(o=>Math.hypot(x-o.x,z-o.z)<o.r+.38))return true;if(x>-17.5&&x<-10.5&&z>-13.5&&z<-8.5)return true;if(x>9.2&&x<20.8&&z>-10.55&&z<-8.9)return true;for(const sx of [-1.75,1.75])if(Math.hypot(x-sx,z+27.6)<.62)return true;return false}
+function blockedAt(x,z){if(solidCircles.some(o=>Math.hypot(x-o.x,z-o.z)<o.r+.38))return true;if(x>-17.5&&x<-10.5&&z>-13.5&&z<-8.5)return true;if((Math.abs(x+16)<.42||Math.abs(x+12)<.42)&&Math.abs(z-6)<.42)return true;if(x>9.2&&x<20.8&&z>-10.55&&z<-8.9)return true;for(const sx of [-1.75,1.75])if(Math.hypot(x-sx,z+27.6)<.62)return true;return false}
 // Avatars
 function person(look,name){const girl=look==='girl',g=new T.Group(),top=girl?0xff6fae:0x4a6cf7;const legs=[-.17,.17].map(x=>{const p=new T.Group();p.position.set(x,.65,0);g.add(p);rod(0,-.28,0,.12,.55,0x2a2748,p);ball(0,-.56,.07,.14,M(0xffffff),p);return p});add(new T.CapsuleGeometry(.3,.35,8,12),M(top),0,1.03,0,g);if(girl)add(new T.ConeGeometry(.52,.55,20),M(top),0,.82,0,g);for(const s of [-1,1])add(new T.CapsuleGeometry(.09,.4,6,10),M(0xf2c29b),s*.39,1.02,0,g).rotation.z=s*.25;ball(0,1.85,0,.47,M(0xf2c29b),g);add(new T.SphereGeometry(.51,24,16,0,Math.PI*2,0,1.15),M(0x24151f),0,1.86,-.04,g).rotation.x=-.3;add(new T.SphereGeometry(.5,24,16,Math.PI,Math.PI,0,girl?2.5:2),M(0x24151f),0,1.85,-.02,g);for(const s of [-1,1]){ball(s*.17,1.84,.43,.06,M(0x1c1420),g);ball(s*.28,1.7,.38,.06,M(0xff8fa8),g)}const tag=label(name,2.2,0,2.75,0);g.add(tag);g.userData={legs,tag,look,target:new T.Vector3(),rot:0,pose:''};scene.add(g);return g}
 const spots=[[0,10,'Stand in our heart 💗','heart'],[-14,7,'Swing together','swing'],[-14,-7,'Open the love letter 💌','letter'],[15,-6,'Look at our memories 📸','memory'],[14,8,'Dance with me 💃','dance'],[0,-24,'Ride the Ferris wheel 🎡','wheel'],[0,-18,'Light up our 2027 🎆','fire']];
