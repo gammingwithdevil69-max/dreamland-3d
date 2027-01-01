@@ -1,3 +1,44 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Dreamland — Hindu & Shivuu</title><style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#1b1148;color:#fff;font:600 14px system-ui}button,input{font:inherit}button{border:1px solid #ffffff55;border-radius:24px;padding:12px 18px;background:linear-gradient(110deg,#ff8fc8,#aa8cff);color:#29123d;font-weight:900}#start{position:fixed;inset:0;z-index:5;display:grid;place-items:center;background:radial-gradient(circle at 50% 30%,#63356eaa,#100820ee)}#start.hidden,#big.hidden,#toast.hidden,#act.hidden{display:none}#panel{width:min(420px,90vw);padding:28px;border:1px solid #ffd1eb88;border-radius:26px;background:#20102eeF;text-align:center;box-shadow:0 20px 70px #0009}h1{font:italic 800 42px Georgia;color:#ffe0ef;margin:5px}p{color:#e7cce6}input{display:block;width:100%;padding:13px;margin:10px 0;border-radius:12px;border:1px solid #ffffff44;background:#ffffff12;color:#fff}select{padding:10px;border-radius:12px;background:#38204b;color:#fff;border:1px solid #ffffff44}#go{width:100%;margin-top:14px}#joy{position:fixed;z-index:2;left:18px;bottom:18px;width:112px;height:112px;border:2px solid #ffb7dc88;border-radius:50%;background:#20102e88;touch-action:none}#knob{position:absolute;left:30px;top:30px;width:48px;height:48px;border-radius:50%;background:linear-gradient(140deg,#ffe0ef,#aa8cff)}#act{position:fixed;z-index:3;right:18px;bottom:32px;max-width:55vw}#toast{position:fixed;z-index:4;top:18px;left:50%;transform:translateX(-50%);padding:10px 18px;border-radius:20px;background:#241134dd;color:#ffe6f4;max-width:90vw;text-align:center}#big{position:fixed;z-index:6;inset:20% 5% auto;text-align:center;font:900 clamp(30px,7vw,60px) Georgia;color:#fff1f8;text-shadow:0 0 20px #ff4fa3,0 0 50px #ff4fa3;pointer-events:none}#help{position:fixed;z-index:2;right:14px;top:14px;color:#fff;background:#1a102a99;padding:8px 12px;border-radius:16px;font-size:11px}@media(orientation:portrait){#start:after{content:'Rotate your phone to landscape to explore 💗';position:fixed;bottom:20px;left:10px;right:10px;text-align:center;color:#ffd6ec}} 
-</style></head><body><div id="start"><div id="panel"><h1>DREAMLAND ♡</h1><p>A little island made for Hindu & Shivuu</p><input id="name" value="Zero" maxlength="18" placeholder="Your name"><select id="look"><option value="boy">Boy avatar</option><option value="girl">Girl avatar</option></select><input id="room" type="hidden" value="SHIVUU2027"><br><button id="go">ENTER OUR ISLAND ✦</button></div></div><div id="help">Drag to look · Joystick to move</div><div id="joy"><div id="knob"></div></div><button id="act" class="hidden">ACTION</button><div id="toast" class="hidden"></div><div id="big" class="hidden">Happy New Year<br>Hindu & Shivuu 💗</div><script src="/socket.io/socket.io.js"></script><script type="module" src="/src/main.js"></script></body></html>
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Our Island</title>
+<style>
+body{margin:0;overflow:hidden;background:#140b33;color:#fff;font-family:system-ui;touch-action:none}
+canvas{display:block}.hide{display:none!important}
+button{border:0;border-radius:30px;padding:12px 20px;font-weight:700;color:#fff;background:linear-gradient(90deg,#ff5fa2,#a875ff)}
+#start{position:fixed;inset:0;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;background:#140b33dd;z-index:5;overflow:auto}
+#start h1{font:italic 700 34px Georgia;margin:0;color:#ffb3d6}
+input,select{width:240px;padding:10px;border-radius:20px;border:2px solid #ff9fd066;background:#0d0822;color:#fff;text-align:center;font-size:16px}
+#joy{position:fixed;left:24px;bottom:24px;width:110px;height:110px;border-radius:50%;border:2px solid #ff9fd088;background:#0006}
+#knob{position:absolute;left:32px;top:32px;width:46px;height:46px;border-radius:50%;background:#ffc2e3}
+#act{position:fixed;right:24px;bottom:30px}
+#msg{position:fixed;top:14px;left:50%;transform:translateX(-50%);padding:10px 18px;border-radius:24px;background:#3a1650dd;font:600 15px Georgia;text-align:center;max-width:80%;pointer-events:none}
+#big{position:fixed;top:22%;width:100%;text-align:center;font:700 38px Georgia;text-shadow:0 0 20px #ff4fa3;pointer-events:none}
+#start{gap:8px;justify-content:safe center;padding:10px;box-sizing:border-box;background:radial-gradient(circle at 20% 20%,#ff6fae55,transparent 40%),radial-gradient(circle at 80% 85%,#5fd8ff33,transparent 45%),linear-gradient(#160c3a,#4a1c5c)}
+#start>*{flex:none}
+.moon{position:absolute;top:18px;right:30px;width:46px;height:46px;border-radius:50%;background:#fff3d6;box-shadow:0 0 35px #fff3d6aa}
+#start h1{font-size:40px;text-shadow:0 0 18px #ff4fa3}
+.sub{margin:0;font:15px Georgia;color:#e9d6ff}
+.who{display:flex;align-items:center;gap:14px}
+.who b{font:italic 30px Georgia;color:#ffb3d6}
+.who button{width:130px;padding:10px;border-radius:24px;background:#ffffff12;border:2px solid #ffffff2a;font:700 18px Georgia;transition:.2s}
+.who button span{display:block;font-size:50px}
+.who button.on{background:linear-gradient(160deg,#ff5fa2cc,#a875ffcc);border-color:#fff;box-shadow:0 0 25px #ff6faeaa;transform:scale(1.06)}
+label{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:#e9d6ff}
+#go{font-size:17px;padding:13px 40px;box-shadow:0 8px 26px #ff5fa288}
+</style>
+<div id="start"><div class="moon"></div><h1>Our Island</h1><p class="sub">Who are you? 💗</p>
+<div class="who">
+<button type="button" data-name="Hindu" data-look="boy" class="on"><span>👦🏻</span>Hindu</button>
+<b>&amp;</b>
+<button type="button" data-name="Shivuu" data-look="girl"><span>👧🏻</span>Shivuu</button>
+</div>
+<input id="name" type="hidden" value="Hindu"><input id="look" type="hidden" value="boy">
+<label>Our secret code<input id="room" value="SHIVUU2027" maxlength="16"></label>
+<button id="go">Enter our island ✨</button></div>
+<script>
+for (const card of document.querySelectorAll('.who button')) card.onclick = () => {
+  document.getElementById('name').value = card.dataset.name;
+  document.getElementById('look').value = card.dataset.look;
+  document.querySelectorAll('.who button').forEach(x => x.classList.toggle('on', x === card));
+};
+</script>
+<div id="joy"><div id="knob"></div></div><button id="act" class="hide"></button><div id="msg" class="hide"></div><div id="big" class="hide">Happy New Year<br>Shivuu 💗 2027</div>
+<script src="/socket.io/socket.io.js"></script><script type="module" src="/src/main.js"></script>
