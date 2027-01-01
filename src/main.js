@@ -102,9 +102,9 @@ for(let z=24;z>-8;z-=8)for(const x of [-4.2,4.2]){
 for(let i=0;i<48;i++){const t=i/48*Math.PI*2;ball(16*Math.sin(t)**3*.3,.15,10-(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))*.3,.17,G(0xff8fcb))}
 // Static swing frame plus a separate top-hinged pivot, so only the seat swings.
 const swingFrame=new T.Group();swingFrame.position.set(-14,0,6);scene.add(swingFrame);
-for(const x of [-2,2])rod(x,1.72,0,.18,3.44,0x8a4a3c,swingFrame);
-box(0,3.44,0,5,.25,.3,0x8a4a3c,swingFrame);
-const swing=new T.Group();swing.position.set(-14,3.44,6);scene.add(swing);
+for(const x of [-2,2])rod(x,1.38,0,.18,2.76,0x8a4a3c,swingFrame);
+box(0,2.76,0,5,.25,.3,0x8a4a3c,swingFrame);
+const swing=new T.Group();swing.position.set(-14,2.76,6);scene.add(swing);
 const swingSeat=new T.Group();swingSeat.position.y=-1.42;swing.add(swingSeat);
 // Compact two-person bench with a clear seat surface and a backrest behind the riders.
 box(0,0,0,2.9,.18,.92,0x9a477d,swingSeat);
@@ -112,21 +112,30 @@ box(0,.52,.43,2.9,.92,.16,0xff8fbd,swingSeat);
 box(0,.12,-.02,2.55,.12,.72,0xffc1dc,swingSeat);
 for(const x of [-1.35,1.35]){box(x,.28,0,.14,.48,.88,0xd7a76e,swingSeat);ball(x,.54,0,.1,G(0xffe1a8),swingSeat)}
 const swingRopes=[];for(const x of [-1.08,1.08]){const r=rod(x,-.71,0,.045,1.42,0xffd58a,swing);swingRopes.push(r);ball(x,-1.42,0,.075,G(0xffe1a8),swing)}
-// Moonlit promise fountain replaces the old box-shaped Love House.
-add(new T.CylinderGeometry(2.35,2.55,.38,48),M(0x6b3a62),-14,.22,-11);
-add(new T.TorusGeometry(2.18,.13,10,64),G(0xffb5dc),-14,.46,-11);
-add(new T.CylinderGeometry(1.52,1.68,.12,48),M(0xb88ba9),-14,.49,-11);
-add(new T.TorusGeometry(1.35,.06,8,48),G(0x9feaff),-14,.58,-11);
-rod(-14,1.22,-11,.13,1.28,0xd7a76e);
-const promiseHeart=add(new T.OctahedronGeometry(.78,1),new T.MeshStandardMaterial({color:0xff83c4,emissive:0xff3c9e,emissiveIntensity:.7,metalness:.3,roughness:.25}),-14,2.05,-11);promiseHeart.rotation.z=Math.PI/4;promiseHeart.scale.set(1.05,1.05,.58);
-label('Our Promise ♡',5.4,-14,3.65,-11);
-for(let i=0;i<8;i++){const a=i*Math.PI/4;ball(-14+Math.cos(a)*2.7,.2,-11+Math.sin(a)*2.7,.11,G(0xff8fc8))}
+// Romantic open-air letter pavilion with a raised deck, carved posts, canopy and a glowing letter.
+add(new T.BoxGeometry(6.8,.28,5.8),M(0x55304f),-14,.16,-11);
+add(new T.BoxGeometry(6.35,.12,5.35),M(0xc58da9),-14,.36,-11);
+for(const x of [-2.65,2.65])for(const z of [-2.15,2.15]){
+ rod(-14+x,1.95,-11+z,.16,3.15,0x70402f);
+ add(new T.TorusGeometry(.2,.045,8,20),G(0xffd58a),-14+x,3.25,-11+z);
+}
+box(-14,3.58,-11,6.9,.28,5.9,0x56304f);
+box(-14,3.76,-11,6.45,.12,5.45,0xffc2dc);
+add(new T.TorusGeometry(1.15,.08,10,48),G(0xff8fc8),-14,2.55,-11);
+box(-14,1.15,-10.05,1.8,.18,.9,0x9c5c80);
+add(new T.PlaneGeometry(1.12,1.3),new T.MeshBasicMaterial({color:0xffe8f4,side:T.DoubleSide}),-14,2.05,-10.05);
+const letterHeart=add(new T.OctahedronGeometry(.38,1),new T.MeshStandardMaterial({color:0xff83c4,emissive:0xff3c9e,emissiveIntensity:.9}),-14,2.85,-10.05);letterHeart.rotation.z=Math.PI/4;
+label('A Letter For You ♡',5.6,-14,4.25,-11);
+for(let i=0;i<10;i++){const a=i*Math.PI/5;ball(-14+Math.cos(a)*3.15,.48,-11+Math.sin(a)*2.65,.075,G(0xff8fc8))}
 // Enclosed gallery pavilion: photos are displayed INSIDE, on the back wall.
 box(15,.02,-8.55,12,.18,8.5,0x4a3458);
 box(9.05,2.35,-8.55,.32,4.5,8.5,0x6b3a55);
 box(20.95,2.35,-8.55,.32,4.5,8.5,0x6b3a55);
 box(15,2.35,-12.72,12,4.5,.32,0x6b3a55);
 box(15,4.72,-8.55,12.2,.3,8.7,0x3a1c3c);
+// Front portal: a clear walk-in entrance to the enclosed photo room.
+for(const x of [10.15,19.85]){rod(x,2.05,-4.35,.17,4.1,0x9a6685);add(new T.TorusGeometry(.2,.045,8,20),G(0xffd58a),x,4.15,-4.35)}
+box(15,4.12,-4.35,9.9,.22,.28,0x9a6685);
 box(15,2.35,-12.52,11.1,4.18,.08,0x3b1a36);
 label('Our Gallery ♡',6,15,4.35,-12.38);
 const memoryCards=[],galleryCanvases=[],galleryTextures=[];
@@ -211,7 +220,7 @@ const wheelSign=label('LOVE GOES ROUND ♡',6.2,0,19.1,-27.15,'#ffe7f4');wheelSi
 const wheelEntry=add(new T.BoxGeometry(4.4,.3,3.1),supportDark,0,.32,-19.2);wheelEntry.rotation.y=0;
 box(0,.52,-20.55,4.2,.12,.28,0xffd58a); 
 // Fixed obstacle bounds for the love house, gallery and Ferris-wheel supports.
-function blockedAt(x,z){if(solidCircles.some(o=>Math.hypot(x-o.x,z-o.z)<o.r+.38))return true;if(Math.hypot(x+14,z+11)<2.35)return true;if((Math.abs(x-9.05)<.42||Math.abs(x-20.95)<.42)&&z>-12.8&&z<-4.3)return true;if(x>9.1&&x<20.9&&z>-12.9&&z<-12.45)return true;for(const sx of [-4.75,4.75])if(Math.hypot(x-sx,z+27)<.7)return true;return false}
+function blockedAt(x,z){if(solidCircles.some(o=>Math.hypot(x-o.x,z-o.z)<o.r+.38))return true;if(Math.abs(x+14)<3.35&&Math.abs(z+11)<2.9)return true;if((Math.abs(x-9.05)<.42||Math.abs(x-20.95)<.42)&&z>-12.8&&z<-4.3)return true;if(x>9.1&&x<20.9&&z>-12.9&&z<-12.45)return true;for(const sx of [-4.75,4.75])if(Math.hypot(x-sx,z+27)<.7)return true;return false}
 // Avatars
 function person(look,name){
  // Normalize once so local and remote avatars always use the same gender model.
@@ -312,23 +321,23 @@ addEventListener('keydown',e=>{if(e.code==='Space'&&me&&!me.userData.pose&&jumpH
 function pose(p,t){
  const u=p.userData,side=u.look==='girl'?.72:-.72;
  if(u.pose==='swing'){
-  const a=swing.rotation.x,seatY=3.44-1.42*Math.cos(a);
+  const a=swing.rotation.x,seatY=2.76-1.42*Math.cos(a);
   p.position.set(-14+side*.42,seatY-.88,5.72-1.42*Math.sin(a));
   p.rotation.set(a*.1,Math.PI,0);
   u.legs.forEach((leg,i)=>{leg.rotation.x=-1.05;leg.rotation.z=i===0?-.08:.08});
   u.arms.forEach((arm,i)=>{arm.rotation.x=-.08;arm.rotation.z=(i===0?-.12:.12)});
  }else if(u.pose==='wheel'){
   const pod=pods[0];pod.getWorldPosition(p.position);
-  p.position.x+=side*.28;p.position.y-=1.18;p.position.z+=.28;
+  p.position.x+=side*.12;p.position.y-=1.48;p.position.z+=.22;
   p.rotation.set(0,Math.PI,0);
   u.legs.forEach(leg=>{leg.rotation.x=-1.12;leg.rotation.z=0});
   u.arms.forEach((arm,i)=>{arm.rotation.x=-.18;arm.rotation.z=i===0?-.12:.12});
  }else if(u.pose==='dance'){
-  const phase=t*2.15,step=Math.sin(phase),sway=Math.sin(phase*2);
-  p.position.set(14+step*.18,0,8+Math.cos(phase)*.06);
+  const phase=t*1.45,step=Math.sin(phase),sway=Math.sin(phase*.7);
+  p.position.set(14+step*.22,.025+Math.abs(Math.sin(phase))*.018,8+Math.cos(phase)*.08);
   p.rotation.set(0,Math.sin(phase*.5)*.22,Math.sin(phase)*.045);
-  u.legs.forEach((leg,i)=>{leg.rotation.x=Math.sin(phase+i*Math.PI)*.36;leg.rotation.z=i===0?-.08:.08});
-  u.arms.forEach((arm,i)=>{arm.rotation.x=-.15+Math.sin(phase+i*Math.PI)*.2;arm.rotation.z=(i===0?-.82:.82)+sway*.13*(i===0?1:-1)});
+  u.legs.forEach((leg,i)=>{leg.rotation.x=Math.sin(phase+i*Math.PI)*.24;leg.rotation.z=(i===0?-.08:.08)+Math.sin(phase+i*Math.PI)*.06});
+  u.arms.forEach((arm,i)=>{arm.rotation.x=-.08+Math.sin(phase+i*Math.PI)*.12;arm.rotation.z=(i===0?-.58:.58)+sway*.12*(i===0?1:-1)});
   u.torso.rotation.z=Math.sin(phase)*.045;
  }else{
   u.arms.forEach(arm=>{arm.rotation.x=0;arm.rotation.z=arm.userData.restZ||0});
@@ -341,7 +350,7 @@ const swingOccupied=me?.userData.pose==='swing'||[...others.values()].some(o=>o.
 // A gentle, damped pendulum: starts only with a rider and settles completely when empty.
 const swingTarget=swingOccupied?Math.sin(t*1.05)*.16:0;
 swing.rotation.x+= (swingTarget-swing.rotation.x)*Math.min(1,dt*(swingOccupied?1.9:2.4));
-wheel.rotation.z=t*.13;for(const pod of pods){pod.rotation.z=-wheel.rotation.z;pod.rotation.x=0;pod.rotation.y=0;}stars.rotation.y=Math.sin(t*.025)*.035;fireflies.forEach(f=>{const u=f.userData;f.position.set(u.baseX+Math.sin(t*.7+u.phase)*1.1,u.baseY+Math.sin(t*1.4+u.phase)*.55,u.baseZ+Math.cos(t*.6+u.phase)*1.1);f.material.opacity=.55+.4*(.5+.5*Math.sin(t*3+u.phase))});petals.forEach(p=>{const u=p.userData;p.position.y-=dt*u.fall;if(p.position.y<.25)p.position.y=10+Math.random()*5;p.position.x+=Math.sin(t+u.phase)*dt*.35;p.rotation.z=Math.sin(t*1.2+u.phase)*.8});waveRings.forEach((r,i)=>{const pulse=1+Math.sin(t*.8+i*1.7)*.012;r.scale.setScalar(pulse)});for(let i=floatingHearts.length-1;i>=0;i--){const h=floatingHearts[i];h.age+=dt;h.o.position.y+=dt*h.speed;h.o.position.x+=Math.cos(h.phase)*dt*.42;h.o.position.z+=Math.sin(h.phase)*dt*.42;h.o.material.opacity=Math.max(0,1-h.age/2.8);h.o.scale.setScalar(.48+h.age*.16);if(h.age>2.8){scene.remove(h.o);h.o.material.dispose();floatingHearts.splice(i,1)}}tiles.forEach((tile,i)=>tile.material.color.setHSL((i*.09+t*.15)%1,.75,.6));scene.updateMatrixWorld();for(const item of treasureItems){if(!item.collected){item.crystal.rotation.y+=dt*1.5;item.crystal.position.y=.9+Math.sin(t*2+item.phase)*.18;item.halo.rotation.z+=dt*.7;if(me&&Math.hypot(me.position.x-item.x,me.position.z-item.z)<1.35){item.collected=true;track('love_crystal_collected',{collected_count:treasureItems.filter(x=>x.collected).length});item.crystal.visible=false;item.halo.visible=false;missionStars+=2;questStars.textContent='♡ '+missionStars;try{localStorage.setItem('dreamland-mission-stars',String(missionStars))}catch{}floatHearts(item.x,1.8,item.z);say('Love crystal found! +2 bonus stars ✨ ('+treasureItems.filter(x=>x.collected).length+'/5)');if(treasureItems.every(x=>x.collected)&&!treasureBonusAwarded){treasureBonusAwarded=true;track('treasure_hunt_completed',{crystals_collected:treasureItems.length,bonus_stars:10});missionStars+=10;questStars.textContent='♡ '+missionStars;try{localStorage.setItem('dreamland-mission-stars',String(missionStars))}catch{}say('Treasure hunt complete! +10 bonus love stars 💗')}}}}for(let i=sparks.length-1;i>=0;i--){const s=sparks[i],a=s.o.geometry.attributes.position;s.age+=dt;s.vel.forEach((v,j)=>{v.y-=3*dt;a.setXYZ(j,a.getX(j)+v.x*dt,a.getY(j)+v.y*dt,a.getZ(j)+v.z*dt)});a.needsUpdate=true;s.o.material.opacity=Math.max(0,1-s.age/2.5);if(s.age>2.5){scene.remove(s.o);s.o.geometry.dispose();s.o.material.dispose();sparks.splice(i,1)}}for(let i=formedFireworks.length-1;i>=0;i--){const f=formedFireworks[i],a=f.points.geometry.attributes.position;f.age+=dt;const progress=Math.min(1,f.age/1.35),ease=1-Math.pow(1-progress,3);for(let j=0;j<f.targets.length;j++){const target=f.targets[j];const sx=a.getX(j),sy=a.getY(j),sz=a.getZ(j);if(f.age<=1.35){const scatterX=f.startX?.[j]??sx,scatterY=f.startY?.[j]??sy,scatterZ=f.startZ?.[j]??sz;a.setXYZ(j,scatterX+(target.x-scatterX)*ease,scatterY+(target.y-scatterY)*ease,scatterZ+(target.z-scatterZ)*ease)}}a.needsUpdate=true;f.points.material.opacity=f.age<2.6?1:Math.max(0,1-(f.age-2.6)/1.2);if(f.age>3.8){scene.remove(f.points);f.points.geometry.dispose();f.points.material.dispose();formedFireworks.splice(i,1)}}for(const o of others.values()){const u=o.userData,moving=o.position.distanceTo(u.target)>.08;o.position.lerp(u.target,Math.min(1,dt*10));o.rotation.y=u.rot;if(moving&&!['swing','wheel','dance'].includes(u.pose))u.pose='';pose(o,t);u.legs.forEach((l,i)=>l.rotation.x=['swing','wheel'].includes(u.pose)?-1.1:moving?Math.sin(t*10+i*Math.PI)*.6:0);u.tag.quaternion.copy(o.quaternion).invert().multiply(cam.quaternion)}if(me){const u=me.userData,sx=joy.x+(keys.d?1:0)-(keys.a?1:0),sy=joy.y+(keys.s?1:0)-(keys.w?1:0),showingFireworks=performance.now()<fireworksShowUntil,moving=!u.pose&&!showingFireworks&&Math.hypot(sx,sy)>.15;if(moving){const k=7*dt/Math.max(1,Math.hypot(sx,sy)),dx=(sx*Math.cos(yaw)+sy*Math.sin(yaw))*k,dz=(-sx*Math.sin(yaw)+sy*Math.cos(yaw))*k,x=me.position.x+dx,z=me.position.z+dz;if((Math.hypot(x,z)<30||(Math.abs(x)<1.9&&z>0&&z<45))&&!blockedAt(x,z)&&![...others.values()].some(o=>!o.userData.pose&&Math.hypot(x-o.position.x,z-o.position.z)<.78))me.position.set(x,0,z);me.rotation.y=Math.atan2(dx,dz)}if(!u.pose){jumpVelocity-=16*dt;jumpHeight=Math.max(0,jumpHeight+jumpVelocity*dt);if(jumpHeight===0)jumpVelocity=0;me.position.y=jumpHeight}pose(me,t);u.legs.forEach((l,i)=>l.rotation.x=['swing','wheel'].includes(u.pose)?-1.1:moving?Math.sin(t*10+i*Math.PI)*.6:0);if(!u.pose)near=spots.find(s=>Math.hypot(me.position.x-s[0],me.position.z-s[1])<3.2)||null;$('act').classList.toggle('hidden',!near);if(near)$('act').textContent=u.pose?'Get off':near[2];const d=cameraDistance;
+wheel.rotation.z=t*.13;for(const pod of pods){pod.rotation.z=-wheel.rotation.z;pod.rotation.x=0;pod.rotation.y=0;}stars.rotation.y=Math.sin(t*.025)*.035;fireflies.forEach(f=>{const u=f.userData;f.position.set(u.baseX+Math.sin(t*.7+u.phase)*1.1,u.baseY+Math.sin(t*1.4+u.phase)*.55,u.baseZ+Math.cos(t*.6+u.phase)*1.1);f.material.opacity=.55+.4*(.5+.5*Math.sin(t*3+u.phase))});petals.forEach(p=>{const u=p.userData;p.position.y-=dt*u.fall;if(p.position.y<.25)p.position.y=10+Math.random()*5;p.position.x+=Math.sin(t+u.phase)*dt*.35;p.rotation.z=Math.sin(t*1.2+u.phase)*.8});waveRings.forEach((r,i)=>{const pulse=1+Math.sin(t*.8+i*1.7)*.012;r.scale.setScalar(pulse)});for(let i=floatingHearts.length-1;i>=0;i--){const h=floatingHearts[i];h.age+=dt;h.o.position.y+=dt*h.speed;h.o.position.x+=Math.cos(h.phase)*dt*.42;h.o.position.z+=Math.sin(h.phase)*dt*.42;h.o.material.opacity=Math.max(0,1-h.age/2.8);h.o.scale.setScalar(.48+h.age*.16);if(h.age>2.8){scene.remove(h.o);h.o.material.dispose();floatingHearts.splice(i,1)}}tiles.forEach((tile,i)=>tile.material.color.setHSL((i*.09+t*.15)%1,.75,.6));scene.updateMatrixWorld();for(const item of treasureItems){if(!item.collected){item.crystal.rotation.y+=dt*1.5;item.crystal.position.y=.9+Math.sin(t*2+item.phase)*.18;item.halo.rotation.z+=dt*.7;if(me&&Math.hypot(me.position.x-item.x,me.position.z-item.z)<1.35){item.collected=true;track('love_crystal_collected',{collected_count:treasureItems.filter(x=>x.collected).length});item.crystal.visible=false;item.halo.visible=false;missionStars+=2;questStars.textContent='♡ '+missionStars;try{localStorage.setItem('dreamland-mission-stars',String(missionStars))}catch{}floatHearts(item.x,1.8,item.z);say('Love crystal found! +2 bonus stars ✨ ('+treasureItems.filter(x=>x.collected).length+'/5)');if(treasureItems.every(x=>x.collected)&&!treasureBonusAwarded){treasureBonusAwarded=true;track('treasure_hunt_completed',{crystals_collected:treasureItems.length,bonus_stars:10});missionStars+=10;questStars.textContent='♡ '+missionStars;try{localStorage.setItem('dreamland-mission-stars',String(missionStars))}catch{}say('Treasure hunt complete! +10 bonus love stars 💗')}}}}for(let i=sparks.length-1;i>=0;i--){const s=sparks[i],a=s.o.geometry.attributes.position;s.age+=dt;s.vel.forEach((v,j)=>{v.y-=3*dt;a.setXYZ(j,a.getX(j)+v.x*dt,a.getY(j)+v.y*dt,a.getZ(j)+v.z*dt)});a.needsUpdate=true;s.o.material.opacity=Math.max(0,1-s.age/2.5);if(s.age>2.5){scene.remove(s.o);s.o.geometry.dispose();s.o.material.dispose();sparks.splice(i,1)}}for(let i=formedFireworks.length-1;i>=0;i--){const f=formedFireworks[i],a=f.points.geometry.attributes.position;f.age+=dt;const progress=Math.min(1,f.age/1.35),ease=1-Math.pow(1-progress,3);for(let j=0;j<f.targets.length;j++){const target=f.targets[j];const sx=a.getX(j),sy=a.getY(j),sz=a.getZ(j);if(f.age<=1.35){const scatterX=f.startX?.[j]??sx,scatterY=f.startY?.[j]??sy,scatterZ=f.startZ?.[j]??sz;a.setXYZ(j,scatterX+(target.x-scatterX)*ease,scatterY+(target.y-scatterY)*ease,scatterZ+(target.z-scatterZ)*ease)}}a.needsUpdate=true;f.points.material.opacity=f.age<2.6?1:Math.max(0,1-(f.age-2.6)/1.2);if(f.age>3.8){scene.remove(f.points);f.points.geometry.dispose();f.points.material.dispose();formedFireworks.splice(i,1)}}for(const o of others.values()){const u=o.userData,moving=o.position.distanceTo(u.target)>.08;o.position.lerp(u.target,Math.min(1,dt*10));o.rotation.y=u.rot;if(moving&&!['swing','wheel','dance'].includes(u.pose))u.pose='';pose(o,t);if(!['dance','swing','wheel'].includes(u.pose))u.legs.forEach((l,i)=>l.rotation.x=moving?Math.sin(t*10+i*Math.PI)*.6:0);u.tag.quaternion.copy(o.quaternion).invert().multiply(cam.quaternion)}if(me){const u=me.userData,sx=joy.x+(keys.d?1:0)-(keys.a?1:0),sy=joy.y+(keys.s?1:0)-(keys.w?1:0),showingFireworks=performance.now()<fireworksShowUntil,moving=!u.pose&&!showingFireworks&&Math.hypot(sx,sy)>.15;if(moving){const k=7*dt/Math.max(1,Math.hypot(sx,sy)),dx=(sx*Math.cos(yaw)+sy*Math.sin(yaw))*k,dz=(-sx*Math.sin(yaw)+sy*Math.cos(yaw))*k,x=me.position.x+dx,z=me.position.z+dz;if((Math.hypot(x,z)<30||(Math.abs(x)<1.9&&z>0&&z<45))&&!blockedAt(x,z)&&![...others.values()].some(o=>!o.userData.pose&&Math.hypot(x-o.position.x,z-o.position.z)<.78))me.position.set(x,0,z);me.rotation.y=Math.atan2(dx,dz)}if(!u.pose){jumpVelocity-=16*dt;jumpHeight=Math.max(0,jumpHeight+jumpVelocity*dt);if(jumpHeight===0)jumpVelocity=0;me.position.y=jumpHeight}pose(me,t);if(!['dance','swing','wheel'].includes(u.pose))u.legs.forEach((l,i)=>l.rotation.x=moving?Math.sin(t*10+i*Math.PI)*.6:0);if(!u.pose)near=spots.find(s=>Math.hypot(me.position.x-s[0],me.position.z-s[1])<3.2)||null;$('act').classList.toggle('hidden',!near);if(near)$('act').textContent=u.pose?'Get off':near[2];const d=cameraDistance;
 if(showingFireworks){
   fireworksCameraPosition.set(44,25,20);
   cam.position.lerp(fireworksCameraPosition,Math.min(1,dt*2.6));
