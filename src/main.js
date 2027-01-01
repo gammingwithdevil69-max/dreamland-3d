@@ -54,7 +54,7 @@ const texturedColors = new Map([
     [0x8a4a3c,'wood'],[0x70452f,'wood'],[0xa87550,'wood'],[0x2f8a62,'leaf'],
     [0x2d6f60,'leaf'],[0xd9a7a0,'sand'],[0xb98a78,'sand'],[0x3a1c2c,'stone']
 ]);
-const mats=new Map(),M=c=>{if(!mats.has(c)){const tex=surfaceTextures[texturedColors.get(c)];mats.set(c,new T.MeshStandardMaterial({color:0xffffff,roughness:texturedColors.has(c)?.92:.8,map:tex||null,bumpMap:tex||null,bumpScale:tex ? 0.035 : 0}));if(!tex)mats.get(c).color.setHex(c)}return mats.get(c)},G=c=>new T.MeshBasicMaterial({color:c});
+const mats=new Map(),M=c=>{if(!mats.has(c)){const tex=surfaceTextures[texturedColors.get(c)];mats.set(c,new T.MeshStandardMaterial({color:0xffffff,roughness:texturedColors.has(c)?.96:.82,map:tex||null,bumpMap:null,metalness:0}));if(!tex)mats.get(c).color.setHex(c)}return mats.get(c)},G=c=>new T.MeshBasicMaterial({color:c});
 function add(geo,mat,x,y,z,p=scene){const o=new T.Mesh(geo,mat);o.position.set(x,y,z);p.add(o);return o}
 const box=(x,y,z,w,h,d,c,p)=>add(new T.BoxGeometry(w,h,d),M(c),x,y,z,p),ball=(x,y,z,r,mat,p)=>add(new T.SphereGeometry(r,16,12),mat,x,y,z,p),rod=(x,y,z,r,h,c,p)=>add(new T.CylinderGeometry(r,r,h,10),M(c),x,y,z,p);
 function label(txt,w,x,y,z,color='#fff'){const c=document.createElement('canvas');c.width=512;c.height=128;const q=c.getContext('2d');q.font='italic bold 56px Georgia';q.textAlign='center';q.shadowColor='#ff4fa3';q.shadowBlur=18;q.fillStyle=color;q.fillText(txt,256,82,500);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return add(new T.PlaneGeometry(w,w/4),new T.MeshBasicMaterial({map:t,transparent:true,side:T.DoubleSide}),x,y,z)}
@@ -69,18 +69,20 @@ add(new T.TorusGeometry(31.5,.35,8,100),G(0x6ff3ff),0,-.6,0).rotation.x=Math.PI/
 const islandSandMaterial=new T.MeshStandardMaterial({color:0xffffff,map:surfaceTextures.sand,roughness:1,metalness:0});
 islandSandMaterial.map.repeat.set(2.4,2.4);
 const sand=add(new T.CircleGeometry(30.8,96),islandSandMaterial,0,.035,0);sand.rotation.x=-Math.PI/2;
-// A continuous stone promenade links the island attractions without covering the beach edge.
-const pathTexture=makeSurfaceTexture('#927c91',['#b49eaa','#6d5d70','#d1b7bc','#817080'],720);
-const promenadeMat=new T.MeshStandardMaterial({map:pathTexture,color:0xd6c2cb,roughness:.96});
-const promenade=new T.Shape();
-promenade.moveTo(-1.65,-28);promenade.lineTo(1.65,-28);promenade.lineTo(1.65,28);promenade.lineTo(-1.65,28);promenade.closePath();
-// Branches to the swing and love house.
-promenade.moveTo(-1.65,-4.7);promenade.lineTo(-14.9,-4.7);promenade.lineTo(-14.9,-7.3);promenade.lineTo(-1.65,-7.3);promenade.closePath();
-promenade.moveTo(-12.7,-4.7);promenade.lineTo(-15.3,-4.7);promenade.lineTo(-15.3,11.8);promenade.lineTo(-12.7,11.8);promenade.closePath();
-// Branches to the dance floor and gallery.
-promenade.moveTo(1.65,-6.7);promenade.lineTo(15.2,-6.7);promenade.lineTo(15.2,-9.3);promenade.lineTo(1.65,-9.3);promenade.closePath();
-promenade.moveTo(13.7,-9.3);promenade.lineTo(16.3,-9.3);promenade.lineTo(16.3,11);promenade.lineTo(13.7,11);promenade.closePath();
-const pathMesh=add(new T.ShapeGeometry(promenade),promenadeMat,0,.085,0);pathMesh.rotation.x=-Math.PI/2;
+// Separate rectangular promenade slabs: disconnected contours in one ShapeGeometry
+// were triangulated as holes, creating the giant purple triangles seen on mobile.
+const pathTexture=makeSurfaceTexture('#927c91',['#b49eaa','#817080','#c5a8b5'],360);
+function pathSlab(width,length,x,z,repeatX,repeatY){
+  const tex=pathTexture.clone();tex.needsUpdate=true;tex.repeat.set(repeatX,repeatY);
+  const mat=new T.MeshStandardMaterial({map:tex,color:0xffffff,roughness:1,metalness:0});
+  const slab=add(new T.PlaneGeometry(width,length),mat,x,.085,z);slab.rotation.x=-Math.PI/2;slab.renderOrder=1;return slab;
+}
+pathSlab(3.3,56,0,0,1.5,16);
+// Branches to the swing, love house, dance floor and gallery.
+pathSlab(13.5,2.8,-8.4,-6,4.5,1);
+pathSlab(2.8,16,-14,3.5,1,5.5);
+pathSlab(13.5,2.8,8.4,-8,4.5,1);
+pathSlab(2.8,20,15,1,1,7);
 // A clear wooden approach bridge and spawn deck, no buildings or trees in the ocean
 for(let z=30;z<46;z+=.8)box(0,-.02,z,4.4,.2,.7,0x8a5a3c);
 box(0,.1,43.2,8,.35,7,0x70452f);box(0,.3,43.2,7.7,.12,6.7,0xa87550);
@@ -90,20 +92,26 @@ box(0,5,29,7,1.3,.25,0x3a1c2c);label(NAMES,6.4,0,5,29.2,'#ffe3a8');
 for(let i=0;i<160;i++){const a=i/160*Math.PI*2;ball(Math.cos(a)*28,3.6-Math.abs(Math.sin(a*10)),Math.sin(a)*28,.09,G(0xffd58a));if(i%16===0)rod(Math.cos(a)*28,1.8,Math.sin(a)*28,.1,3.6,0x4a2c20)}
 // Palm trees and bushes stay entirely on the island; trunks are registered for player collision.
 for(let i=0;i<14;i++){const a=i/14*Math.PI*2+.22,x=Math.cos(a)*25,z=Math.sin(a)*25;if(Math.abs(x)<7&&z>0)continue;rod(x,2.5,z,.25,5,0x7a4f35);solidCircles.push({x,z,r:.62});for(let k=0;k<7;k++){const leaf=ball(x+Math.cos(k*.9)*1.4,5,z+Math.sin(k*.9)*1.4,1,M(0x2f8a62));leaf.scale.set(1.7,.16,.5);leaf.rotation.set(0,-k*.9,-.25)}ball(x*1.1,.3,z*1.1,1,M(0x2d6f60)).scale.y=.6}
-for(let z=26;z>-8;z-=5)for(const x of [-2.8,2.8]){box(x,.35,z,.4,.5,.4,0x2a1b30);box(x,.75,z,.3,.3,.3,0xffc46b).material=G(0xffc46b)}
+// Warm low-profile promenade lanterns sit beside the walkway, not in the player's path.
+for(let z=24;z>-8;z-=8)for(const x of [-4.2,4.2]){
+  const base=add(new T.CylinderGeometry(.22,.28,.16,12),M(0x49314f),x,.16,z);
+  const post=add(new T.CylinderGeometry(.075,.09,.48,10),M(0x49314f),x,.46,z);
+  const glow=add(new T.SphereGeometry(.19,12,10),new T.MeshStandardMaterial({color:0xffd98a,emissive:0xffb84a,emissiveIntensity:1.2,roughness:.35}),x,.79,z);
+  glow.scale.y=1.12;
+}
 for(let i=0;i<48;i++){const t=i/48*Math.PI*2;ball(16*Math.sin(t)**3*.3,.15,10-(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))*.3,.17,G(0xff8fcb))}
 // Static swing frame plus a separate top-hinged pivot, so only the seat swings.
 const swingFrame=new T.Group();swingFrame.position.set(-14,0,6);scene.add(swingFrame);
 for(const x of [-2,2])rod(x,2.1,0,.18,4.2,0x8a4a3c,swingFrame);
 box(0,4.2,0,5,.25,.3,0x8a4a3c,swingFrame);
 const swing=new T.Group();swing.position.set(-14,4.2,6);scene.add(swing);
-const swingSeat=new T.Group();swingSeat.position.y=-1.6;swing.add(swingSeat);
-// Deep padded bench, backrest and arm rails make this a proper two-person love swing.
-box(0,0,0,3.25,.22,1.12,0x9a477d,swingSeat);
-box(0,.58,.47,3.25,1.05,.2,0xff8fbd,swingSeat);
-box(0,.16,.04,2.85,.16,.88,0xffc1dc,swingSeat);
-for(const x of [-1.52,1.52]){box(x,.35,.02,.18,.62,1.05,0xd7a76e,swingSeat);ball(x,.69,.02,.13,G(0xffe1a8),swingSeat)}
-const swingRopes=[];for(const x of [-1.18,1.18]){const r=rod(x,-.8,0,.045,1.6,0xffd58a,swing);swingRopes.push(r);ball(x,-1.6,0,.085,G(0xffe1a8),swing)}
+const swingSeat=new T.Group();swingSeat.position.y=-1.62;swing.add(swingSeat);
+// Compact two-person bench with a clear seat surface and a backrest behind the riders.
+box(0,0,0,2.9,.18,.92,0x9a477d,swingSeat);
+box(0,.52,.43,2.9,.92,.16,0xff8fbd,swingSeat);
+box(0,.12,-.02,2.55,.12,.72,0xffc1dc,swingSeat);
+for(const x of [-1.35,1.35]){box(x,.28,0,.14,.48,.88,0xd7a76e,swingSeat);ball(x,.54,0,.1,G(0xffe1a8),swingSeat)}
+const swingRopes=[];for(const x of [-1.08,1.08]){const r=rod(x,-.81,0,.045,1.62,0xffd58a,swing);swingRopes.push(r);ball(x,-1.62,0,.075,G(0xffe1a8),swing)}
 // Love house
 box(-14,2,-11,6,4,4,0x6b3a2a);add(new T.ConeGeometry(5,2.6,4),M(0x3a1c2c),-14,5.3,-11).rotation.y=Math.PI/4;box(-14,1.3,-8.95,1.6,2.6,.1,0xffd9a0);label('Love House ♡',5,-14,3.4,-8.9);
 // Gallery wall; gracefully show framed placeholders until photos are uploaded
@@ -267,11 +275,12 @@ function addDreamPad(symbol,right,handler){const b=document.createElement('butto
 addDreamPad('⬆️',20,()=>{if(me&&!me.userData.pose&&jumpHeight===0)jumpVelocity=6.2});
 addDreamPad('💗',90,()=>{if(me&&socket?.connected)socket.emit('chat','~love~'+look)});
 addEventListener('keydown',e=>{if(e.code==='Space'&&me&&!me.userData.pose&&jumpHeight===0&&e.target.tagName!=='INPUT')jumpVelocity=6.2});
-function pose(p,t){const u=p.userData,side=u.look==='girl'?.72:-.72;if(u.pose==='swing'){const a=swing.rotation.x,seatY=4.2-1.6*Math.cos(a);p.position.set(-14+side,seatY-1.02,6-1.6*Math.sin(a));p.rotation.set(a*.22,Math.PI,0);u.legs.forEach((leg,i)=>{leg.rotation.x=-.78;leg.rotation.z=(i===0?-.12:.12)});}if(u.pose==='wheel'){pods[0].getWorldPosition(p.position);p.position.x+=side*.72;p.position.y-=1.45;p.rotation.set(0,0,0)}if(u.pose==='dance'){p.position.y=Math.abs(Math.sin(t*5))*.35;p.rotation.y=Math.sin(t*2.5)*1.4}}
+function pose(p,t){const u=p.userData,side=u.look==='girl'?.72:-.72;if(u.pose==='swing'){const a=swing.rotation.x,seatY=4.2-1.6*Math.cos(a);p.position.set(-14+side,seatY-.88,5.72-1.6*Math.sin(a));p.rotation.set(a*.12,Math.PI,0);u.legs.forEach((leg,i)=>{leg.rotation.x=-1.18;leg.rotation.z=(i===0?-.1:.1)});}if(u.pose==='wheel'){pods[0].getWorldPosition(p.position);p.position.x+=side*.72;p.position.y-=1.45;p.rotation.set(0,0,0)}if(u.pose==='dance'){p.position.y=Math.abs(Math.sin(t*5))*.35;p.rotation.y=Math.sin(t*2.5)*1.4}}
 let paused=false;const pauseButton=document.createElement('button');pauseButton.textContent='Ⅱ';pauseButton.setAttribute('aria-label','Pause game');pauseButton.style.cssText='display:none;position:fixed;top:max(14px,env(safe-area-inset-top));right:14px;z-index:8;width:48px;height:48px;padding:0;border:1px solid #ffffff88;border-radius:50%;background:#35164ddd;color:white;font-size:22px;touch-action:manipulation';document.body.append(pauseButton);const pauseShade=document.createElement('div');pauseShade.style.cssText='display:none;position:fixed;inset:0;z-index:9;background:#09051cbb;align-items:center;justify-content:center;flex-direction:column;gap:14px;color:white;font:700 28px Georgia;text-align:center';pauseShade.innerHTML='<div>Dreamland paused</div><div style="font:14px system-ui">Take your time together 💗</div>';const resumeButton=document.createElement('button');resumeButton.textContent='Resume';pauseShade.append(resumeButton);document.body.append(pauseShade);function setPaused(value){const wasPaused=paused;paused=!!value;if(paused!==wasPaused)track(paused?'game_paused':'game_resumed');if(paused){joy.x=joy.y=0;Object.keys(keys).forEach(k=>keys[k]=false);$('knob').style.transform=''}pauseShade.style.display=paused?'flex':'none';pauseButton.textContent=paused?'▶':'Ⅱ';pauseButton.setAttribute('aria-label',paused?'Resume game':'Pause game')}pauseButton.onclick=()=>setPaused(!paused);resumeButton.onclick=()=>setPaused(false);addEventListener('keydown',e=>{if(e.key==='Escape'&&me){e.preventDefault();setPaused(!paused)}});document.addEventListener('visibilitychange',()=>{if(document.hidden&&me)setPaused(true)});let last=performance.now(),sent=0;ren.setAnimationLoop(now=>{const dt=Math.min(.1,(now-last)/1000),t=Date.now()/1000;last=now;if(paused){ren.render(scene,cam);return}
 const swingOccupied=me?.userData.pose==='swing'||[...others.values()].some(o=>o.userData.pose==='swing');
-const swingTarget=swingOccupied?Math.sin(t*1.45)*.27:0;
-swing.rotation.x+= (swingTarget-swing.rotation.x)*Math.min(1,dt*(swingOccupied?2.8:1.7));
+// A gentle, damped pendulum: starts only with a rider and settles completely when empty.
+const swingTarget=swingOccupied?Math.sin(t*1.05)*.16:0;
+swing.rotation.x+= (swingTarget-swing.rotation.x)*Math.min(1,dt*(swingOccupied?1.9:2.4));
 wheel.rotation.z=t*.13;for(const pod of pods){pod.rotation.z=-wheel.rotation.z;pod.rotation.x=0;pod.rotation.y=0;}stars.rotation.y=Math.sin(t*.025)*.035;fireflies.forEach(f=>{const u=f.userData;f.position.set(u.baseX+Math.sin(t*.7+u.phase)*1.1,u.baseY+Math.sin(t*1.4+u.phase)*.55,u.baseZ+Math.cos(t*.6+u.phase)*1.1);f.material.opacity=.55+.4*(.5+.5*Math.sin(t*3+u.phase))});petals.forEach(p=>{const u=p.userData;p.position.y-=dt*u.fall;if(p.position.y<.25)p.position.y=10+Math.random()*5;p.position.x+=Math.sin(t+u.phase)*dt*.35;p.rotation.z=Math.sin(t*1.2+u.phase)*.8});waveRings.forEach((r,i)=>{const pulse=1+Math.sin(t*.8+i*1.7)*.012;r.scale.setScalar(pulse)});for(let i=floatingHearts.length-1;i>=0;i--){const h=floatingHearts[i];h.age+=dt;h.o.position.y+=dt*h.speed;h.o.position.x+=Math.cos(h.phase)*dt*.42;h.o.position.z+=Math.sin(h.phase)*dt*.42;h.o.material.opacity=Math.max(0,1-h.age/2.8);h.o.scale.setScalar(.48+h.age*.16);if(h.age>2.8){scene.remove(h.o);h.o.material.dispose();floatingHearts.splice(i,1)}}tiles.forEach((tile,i)=>tile.material.color.setHSL((i*.09+t*.15)%1,.75,.6));scene.updateMatrixWorld();for(const item of treasureItems){if(!item.collected){item.crystal.rotation.y+=dt*1.5;item.crystal.position.y=.9+Math.sin(t*2+item.phase)*.18;item.halo.rotation.z+=dt*.7;if(me&&Math.hypot(me.position.x-item.x,me.position.z-item.z)<1.35){item.collected=true;track('love_crystal_collected',{collected_count:treasureItems.filter(x=>x.collected).length});item.crystal.visible=false;item.halo.visible=false;missionStars+=2;questStars.textContent='♡ '+missionStars;try{localStorage.setItem('dreamland-mission-stars',String(missionStars))}catch{}floatHearts(item.x,1.8,item.z);say('Love crystal found! +2 bonus stars ✨ ('+treasureItems.filter(x=>x.collected).length+'/5)');if(treasureItems.every(x=>x.collected)&&!treasureBonusAwarded){treasureBonusAwarded=true;track('treasure_hunt_completed',{crystals_collected:treasureItems.length,bonus_stars:10});missionStars+=10;questStars.textContent='♡ '+missionStars;try{localStorage.setItem('dreamland-mission-stars',String(missionStars))}catch{}say('Treasure hunt complete! +10 bonus love stars 💗')}}}}for(let i=sparks.length-1;i>=0;i--){const s=sparks[i],a=s.o.geometry.attributes.position;s.age+=dt;s.vel.forEach((v,j)=>{v.y-=3*dt;a.setXYZ(j,a.getX(j)+v.x*dt,a.getY(j)+v.y*dt,a.getZ(j)+v.z*dt)});a.needsUpdate=true;s.o.material.opacity=Math.max(0,1-s.age/2.5);if(s.age>2.5){scene.remove(s.o);s.o.geometry.dispose();s.o.material.dispose();sparks.splice(i,1)}}for(let i=formedFireworks.length-1;i>=0;i--){const f=formedFireworks[i],a=f.points.geometry.attributes.position;f.age+=dt;const progress=Math.min(1,f.age/1.35),ease=1-Math.pow(1-progress,3);for(let j=0;j<f.targets.length;j++){const target=f.targets[j];const sx=a.getX(j),sy=a.getY(j),sz=a.getZ(j);if(f.age<=1.35){const scatterX=f.startX?.[j]??sx,scatterY=f.startY?.[j]??sy,scatterZ=f.startZ?.[j]??sz;a.setXYZ(j,scatterX+(target.x-scatterX)*ease,scatterY+(target.y-scatterY)*ease,scatterZ+(target.z-scatterZ)*ease)}}a.needsUpdate=true;f.points.material.opacity=f.age<2.6?1:Math.max(0,1-(f.age-2.6)/1.2);if(f.age>3.8){scene.remove(f.points);f.points.geometry.dispose();f.points.material.dispose();formedFireworks.splice(i,1)}}for(const o of others.values()){const u=o.userData,moving=o.position.distanceTo(u.target)>.08;o.position.lerp(u.target,Math.min(1,dt*10));o.rotation.y=u.rot;if(moving&&!['swing','wheel','dance'].includes(u.pose))u.pose='';pose(o,t);u.legs.forEach((l,i)=>l.rotation.x=['swing','wheel'].includes(u.pose)?-1.1:moving?Math.sin(t*10+i*Math.PI)*.6:0);u.tag.quaternion.copy(o.quaternion).invert().multiply(cam.quaternion)}if(me){const u=me.userData,sx=joy.x+(keys.d?1:0)-(keys.a?1:0),sy=joy.y+(keys.s?1:0)-(keys.w?1:0),showingFireworks=performance.now()<fireworksShowUntil,moving=!u.pose&&!showingFireworks&&Math.hypot(sx,sy)>.15;if(moving){const k=7*dt/Math.max(1,Math.hypot(sx,sy)),dx=(sx*Math.cos(yaw)+sy*Math.sin(yaw))*k,dz=(-sx*Math.sin(yaw)+sy*Math.cos(yaw))*k,x=me.position.x+dx,z=me.position.z+dz;if((Math.hypot(x,z)<30||(Math.abs(x)<1.9&&z>0&&z<45))&&!blockedAt(x,z)&&![...others.values()].some(o=>!o.userData.pose&&Math.hypot(x-o.position.x,z-o.position.z)<.78))me.position.set(x,0,z);me.rotation.y=Math.atan2(dx,dz)}if(!u.pose){jumpVelocity-=16*dt;jumpHeight=Math.max(0,jumpHeight+jumpVelocity*dt);if(jumpHeight===0)jumpVelocity=0;me.position.y=jumpHeight}pose(me,t);u.legs.forEach((l,i)=>l.rotation.x=['swing','wheel'].includes(u.pose)?-1.1:moving?Math.sin(t*10+i*Math.PI)*.6:0);if(!u.pose)near=spots.find(s=>Math.hypot(me.position.x-s[0],me.position.z-s[1])<3.2)||null;$('act').classList.toggle('hidden',!near);if(near)$('act').textContent=u.pose?'Get off':near[2];const d=cameraDistance;
 if(showingFireworks){
   fireworksCameraPosition.set(0,6,-12);
@@ -288,7 +297,7 @@ if(new URLSearchParams(location.search).has('e2e')){
     startSwing:()=>{if(me)me.userData.pose='swing'},
     stopSwing:()=>{if(me){me.userData.pose='';me.position.set(-14,0,9)}},
     getSwingAngle:()=>swing.rotation.x,
-    getTextureState:()=>({islandHasMap:!!island.material.map,islandHasBump:!!island.material.bumpMap,sandHasMap:!!sand.material.map,sandHasBump:!!sand.material.bumpMap}),
+    getTextureState:()=>({islandHasMap:!!island.material.map,islandHasBump:!!island.material.bumpMap,sandHasMap:!!sand.material.map,sandHasBump:!!sand.material.bumpMap,pathSlabCount:scene.children.filter(o=>o.geometry?.type==='PlaneGeometry'&&o.position.y===.085).length}),
     getFireworksCamera:()=>{const d=new T.Vector3();cam.getWorldDirection(d);return {directionY:d.y,position:{x:cam.position.x,y:cam.position.y,z:cam.position.z},showActive:performance.now()<fireworksShowUntil}}
   };
 }
