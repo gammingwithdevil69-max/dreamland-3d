@@ -108,10 +108,13 @@ for (const card of document.querySelectorAll('.who button')) card.onclick = () =
     go.disabled = false;
     go.textContent = 'Reload game';
   };
+  // Ignore failed third-party analytics scripts: they must never block the game.
+  // Module fetch/parse failures are reported by the explicit import() catch below.
   window.addEventListener('error', (event) => {
-    const detail = event.message || event.error?.message || 'A game script failed to load';
-    window.showDreamlandError(detail);
-  }, true);
+    if (event.target && event.target !== window) return;
+    const detail = event.message || event.error?.message || 'A JavaScript runtime error occurred';
+    window.showDreamlandError(detail, event.error);
+  });
   window.addEventListener('unhandledrejection', (event) => {
     window.showDreamlandError(event.reason?.message || event.reason || 'A game startup promise failed');
   });
