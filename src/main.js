@@ -1371,8 +1371,16 @@ for(const x of [-3.95,3.95]) for(const z of [-3.35,3.35]){
     const cap=new T.Mesh(new T.SphereGeometry(.17,8,6),deckEdge);
     cap.position.set(x,.86,z); arrivalDeck.add(cap);
 }
-const deckSign = new T.Mesh(new T.PlaneGeometry(5.2,.8),canvasSign('WELCOME TO DREAMLAND',1024,220,'#f8d8a4'));
-deckSign.position.set(0,1.55,-3.48); arrivalDeck.add(deckSign);
+// Large welcome sign stands directly in front of the spawn deck,
+ // facing inward toward the island (not in the island centre).
+const welcomeFrameMat = new T.MeshStandardMaterial({color:0x3c203e,metalness:.42,roughness:.38});
+box(arrivalDeck,4.32,3.05,0,.28,3.35,7.5,welcomeFrameMat);
+const welcomeGlow = new T.Mesh(new T.PlaneGeometry(7.05,2.05),new T.MeshBasicMaterial({color:0xff55bd,transparent:true,opacity:.26,side:T.DoubleSide,blending:T.AdditiveBlending,depthWrite:false}));
+welcomeGlow.rotation.y=Math.PI/2; welcomeGlow.position.set(4.49,3.2,0); arrivalDeck.add(welcomeGlow);
+const deckSign = new T.Mesh(new T.PlaneGeometry(6.8,1.8),canvasSign('WELCOME SHIVUU & HINDU',2048,512,'#fff0fa'));
+deckSign.rotation.y=Math.PI/2; deckSign.position.set(4.5,3.2,0); arrivalDeck.add(deckSign);
+const welcomeLight = new T.PointLight(0xff72c8,3.2,18,1.6);
+welcomeLight.position.set(5.1,3.2,0); arrivalDeck.add(welcomeLight);
 
 // Large illuminated heart at the dance plaza.
 const heartStage=new T.Group(); heartStage.position.set(0,0,2.5); scene.add(heartStage);
@@ -1456,16 +1464,7 @@ for(const z of [-7,-2.5,2,6.5]) {
     const light=new T.PointLight(0xffbd79,1.15,7,2); light.position.set(x,1.5,0); lamp.add(light);
   }
 }
-// A large glowing sign faces the island approach so players can see exactly where to board.
-const boardCanvas=document.createElement('canvas'); boardCanvas.width=1024; boardCanvas.height=256;
-const boardCtx=boardCanvas.getContext('2d');
-boardCtx.clearRect(0,0,1024,256); boardCtx.textAlign='center'; boardCtx.textBaseline='middle';
-boardCtx.shadowColor='#ff69bd'; boardCtx.shadowBlur=30; boardCtx.font='900 92px Georgia';
-boardCtx.fillStyle='#fff5fb'; boardCtx.fillText('BOARD THE SHIP  →',512,128);
-const boardTex=new T.CanvasTexture(boardCanvas); boardTex.colorSpace=T.SRGBColorSpace;
-const boardSign=new T.Mesh(new T.PlaneGeometry(8.4,2.1),new T.MeshBasicMaterial({map:boardTex,transparent:true,side:T.DoubleSide,toneMapped:false}));
-boardSign.position.set(0,4.1,-42.1); scene.add(boardSign);
-const boardGlow=new T.PointLight(0xff70c4,2.8,20,1.7); boardGlow.position.set(0,4,-43); scene.add(boardGlow);
+// Boarding route is marked by the lit wooden pier; welcome sign remains at spawn.
 // Large ocean-going New Year ship, moored beyond the island's sandy shoreline.
 const newYearShip=new T.Group(); newYearShip.position.set(0,0,-70); scene.add(newYearShip);
 const hullShape=new T.Shape();
