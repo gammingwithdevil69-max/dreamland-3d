@@ -1381,6 +1381,29 @@ for(const x of [-2.0,2.0]){
 }
 const deckLight = new T.PointLight(0xffc77c,2.0,18);
 deckLight.position.set(-64.5,4,0); scene.add(deckLight);
+// Freestanding welcome board directly in front of the offshore wooden spawn deck.
+const spawnWelcome = new T.Group();
+spawnWelcome.position.set(-59.85,0.12,0);
+scene.add(spawnWelcome);
+const welcomeWood = new T.MeshStandardMaterial({color:0x3c203e,metalness:.38,roughness:.42});
+const welcomeGold = new T.MeshStandardMaterial({color:0xe9bd75,metalness:.72,roughness:.28,emissive:0x6b3b18,emissiveIntensity:.22});
+box(spawnWelcome,0,2.35,0,.42,3.65,8.6,welcomeWood);
+for(const z of [-4.05,4.05]) {
+    beam(spawnWelcome,[-.28,.45,z],[-.28,4.25,z],.16,welcomeGold);
+    ball(spawnWelcome,-.28,4.38,z,.22,welcomeGold);
+}
+beam(spawnWelcome,[-.28,4.15,-4.1],[-.28,4.15,4.1],.18,welcomeGold);
+beam(spawnWelcome,[-.28,.55,-4.1],[-.28,.55,4.1],.14,welcomeGold);
+const spawnSignGlow = new T.Mesh(new T.PlaneGeometry(7.7,2.35),new T.MeshBasicMaterial({color:0xff5ebc,transparent:true,opacity:.32,side:T.DoubleSide,blending:T.AdditiveBlending,depthWrite:false}));
+spawnSignGlow.rotation.y=-Math.PI/2; spawnSignGlow.position.set(-.23,2.65,0); spawnWelcome.add(spawnSignGlow);
+const spawnSignText = new T.Mesh(new T.PlaneGeometry(7.45,2.05),canvasSign('WELCOME SHIVUU & HINDU',2048,512,'#fff2fb'));
+spawnSignText.rotation.y=-Math.PI/2; spawnSignText.position.set(-.25,2.65,0); spawnWelcome.add(spawnSignText);
+for(const z of [-3.2,3.2]) {
+    const lampPost=box(spawnWelcome,-.55,4.85,z,.13,1.15,.13,welcomeGold);
+    const lampBall=ball(spawnWelcome,-.55,5.48,z,.24,new T.MeshBasicMaterial({color:0xffdca0}));
+    const glow=new T.PointLight(0xffb6dc,2.1,10); glow.position.set(-.7,5.45,z); spawnWelcome.add(glow);
+}
+
 
 // Large illuminated heart at the dance plaza.
 const heartStage=new T.Group(); heartStage.position.set(0,0,2.5); scene.add(heartStage);
@@ -1511,6 +1534,22 @@ const bowHeart=new T.Mesh(new T.ShapeGeometry(stageHeartShape),new T.MeshBasicMa
 bowHeart.position.set(0,1.3,-12.5); bowHeart.scale.set(.55,.55,1); newYearShip.add(bowHeart);
 const shipLantern=new T.PointLight(0xff9ed8,4.2,28); shipLantern.position.set(0,4,0); newYearShip.add(shipLantern);
 const shipWarmLight=new T.PointLight(0xffc779,3.2,24); shipWarmLight.position.set(0,3,8); newYearShip.add(shipWarmLight);
+// Decorative stern balcony, side portholes, mast rigging and a warm deck-light chain.
+for(const x of [-2.45,2.45]) {
+  for(const z of [8.7,10.2,11.7]) {
+    const porthole=new T.Mesh(new T.CircleGeometry(.22,20),new T.MeshBasicMaterial({color:0xffd99a}));
+    porthole.position.set(x,2.55,z); porthole.rotation.y=x<0?-Math.PI/2:Math.PI/2; newYearShip.add(porthole);
+    const ring=new T.Mesh(new T.TorusGeometry(.27,.055,8,24),trim);
+    ring.position.copy(porthole.position); ring.rotation.copy(porthole.rotation); newYearShip.add(ring);
+  }
+}
+for(const z of [-3,6]) {
+  beam(newYearShip,[-3.05,1.9,z],[0,12.3,z],.035,trim);
+  beam(newYearShip,[3.05,1.9,z],[0,12.3,z],.035,trim);
+}
+const sternRail=box(newYearShip,0,3.05,10.0,5.1,.12,3.2,trim);
+for(let x=-2.2;x<=2.21;x+=.55) beam(newYearShip,[x,3.05,8.45],[x,3.95,8.45],.045,trim);
+const shipDeckGlow=new T.PointLight(0xff73c4,2.2,18); shipDeckGlow.position.set(0,5.2,-4); newYearShip.add(shipDeckGlow);
 for(const x of [-2.8,2.8]) for(const z of [-9,-4,1,6,10]) {
  const bulb=ball(newYearShip,x,1.8,z,.14,new T.MeshBasicMaterial({color:0xffe3a6}));
  const lampGlow=new T.PointLight(0xffbd78,.65,6); lampGlow.position.set(x,1.9,z); newYearShip.add(lampGlow);
@@ -1528,7 +1567,7 @@ titleCtx.fillStyle='#fff4fb'; titleCtx.fillText('HAPPY NEW YEAR SHIVUU',1024,210
 titleCtx.shadowBlur=0; titleCtx.lineWidth=5; titleCtx.strokeStyle='#ff9bd1'; titleCtx.strokeText('HAPPY NEW YEAR SHIVUU',1024,210);
 const titleTexture=new T.CanvasTexture(titleCanvas); titleTexture.colorSpace=T.SRGBColorSpace;
 const islandNewYearTitle=new T.Mesh(new T.PlaneGeometry(31,6.4),new T.MeshBasicMaterial({map:titleTexture,transparent:true,side:T.DoubleSide,depthWrite:false,toneMapped:false}));
-islandNewYearTitle.position.set(0,15,0); islandNewYearTitle.visible=false; scene.add(islandNewYearTitle);
+islandNewYearTitle.position.set(0,15,0); islandNewYearTitle.rotation.y=Math.PI; islandNewYearTitle.visible=false; scene.add(islandNewYearTitle);
 
 // Soft glow used by fairy lights, lanterns and petals.
 const dot = document.createElement('canvas');
@@ -2394,7 +2433,7 @@ const motes = [];
 // the ocean. Keep the New Year island, sky and its lighting.
 const newYearWorldKeep = new Set([
     islandLand, islandBeach, islandOcean, islandMoon, islandStars,
-    newYearGateGroup, arrivalDeck, spawnLink, heartStage, heartHalo, coupleSwing, swingLamp, islandFill, plazaWarm, deckLight,
+    newYearGateGroup, arrivalDeck, spawnLink, spawnWelcome, heartStage, heartHalo, coupleSwing, swingLamp, islandFill, plazaWarm, deckLight,
     letterTable, newYearShip, islandNewYearTitle, fairyLights, lampHalos, lanterns, petals,
     // Keep the useful island-side atmosphere and furnishings from the original build.
     flowers, dustMotes, ...volumetricBeams,
