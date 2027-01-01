@@ -35,3 +35,40 @@ test('mobile browser can boot the 3D game and enter the island', async ({ page }
   expect(pageErrors, 'browser runtime errors after entering').toEqual([]);
   expect(firstPartyFailures, 'failed first-party requests').toEqual([]);
 });
+
+
+test('fireworks launch far over the ocean and move the camera upward', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto(BASE_URL + '/?e2e=1', { waitUntil: 'domcontentloaded', timeout: 45000 });
+  await page.waitForFunction(() => window.dreamlandReady === true, { timeout: 30000 });
+  await page.locator('#go').click();
+  await expect.poll(() => page.locator('#msg').textContent(), { timeout: 20000 }).toContain('Welcome to our island');
+  await page.evaluate(() => window.__dreamlandTest.startFireworks());
+  await expect.poll(() => page.evaluate(() => window.__dreamlandTest.getFireworksCamera().showActive), { timeout: 3000 }).toBe(true);
+  await expect.poll(() => page.evaluate(() => window.__dreamlandTest.getFireworksCamera().directionY), { timeout: 5000 }).toBeGreaterThan(0.2);
+  expect(errors).toEqual([]);
+});
+
+test('the swing stays still when empty, swings while occupied, then settles', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto(BASE_URL + '/?e2e=1', { waitUntil: 'domcontentloaded', timeout: 45000 });
+  await page.waitForFunction(() => window.dreamlandReady === true, { timeout: 30000 });
+  await page.locator('#go').click();
+  await expect.poll(() => page.locator('#msg').textContent(), { timeout: 20000 }).toContain('Welcome to our island');
+  await page.waitForTimeout(1200);
+  expect(await page.evaluate(() => Math.abs(window.__dreamlandTest.getSwingAngle()))).toBeLessThan(0.005);
+  await page.evaluate(() => window.__dreamlandTest.startSwing());
+  await expect.poll(() => page.evaluate(() => Math.abs(window.__dreamlandTest.getSwingAngle())), { timeout: 5000 }).toBeGreaterThan(0.06);
+  await page.evaluate(() => window.__dreamlandTest.stopSwing());
+  await expect.poll(() => page.evaluate(() => Math.abs(window.__dreamlandTest.getSwingAngle())), { timeout: 7000 }).toBeLessThan(0.015);
+  expect(errors).toEqual([]);
+});
+
+test('island uses clean sand and sidewall materials without bump-map artifacts', async ({ page }) => {
+  await page.goto(BASE_URL + '/?e2e=1', { waitUntil: 'domcontentloaded', timeout: 45000 });
+  await page.waitForFunction(() => window.dreamlandReady === true, { timeout: 30000 });
+  const materials = await page.evaluate(() => window.__dreamlandTest.getTextureState());
+  expect(materials).toEqual({ islandHasMap: false, islandHasBump: false, sandHasMap: true, sandHasBump: false });
+});
