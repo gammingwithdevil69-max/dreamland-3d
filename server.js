@@ -10,7 +10,8 @@ app.get(['/', '/index.html'], async (req, res) => {
     const html = await fs.promises.readFile(path.join(__dirname, 'index.html'), 'utf8');
     const configuredHtml = html
       .replace('__POSTHOG_PROJECT_TOKEN_JSON__', JSON.stringify(process.env.POSTHOG_PROJECT_TOKEN || ''))
-      .replace('__POSTHOG_HOST_JSON__', JSON.stringify(process.env.POSTHOG_HOST || ''))\n      .replace('__SENTRY_DSN_JSON__', JSON.stringify(process.env.SENTRY_DSN || ''));
+      .replace('__POSTHOG_HOST_JSON__', JSON.stringify(process.env.POSTHOG_HOST || ''))
+      .replace('__SENTRY_DSN_JSON__', JSON.stringify(process.env.SENTRY_DSN || ''));
     res.type('html').send(configuredHtml);
   } catch (error) {
     console.error('Failed to serve DREAMLAND HTML:', error?.message || error);
