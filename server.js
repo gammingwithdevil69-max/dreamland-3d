@@ -1,10 +1,22 @@
-const express = require('express'), http = require('http'), path = require('path');
+const express = require('express'), http = require('http'), path = require('path'), fs = require('fs');
 const { Server } = require('socket.io');
 const app = express(), server = http.createServer(app);
 const io = new Server(server, { maxHttpBufferSize: 4096 });
 
 // Serve only the game's public files.
-app.get(['/', '/index.html'], (req, res) => { res.set('Cache-Control', 'no-store'); res.sendFile(path.join(__dirname, 'index.html')); });
+app.get(['/', '/index.html'], async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  try {
+    const html = await fs.promises.readFile(path.join(__dirname, 'index.html'), 'utf8');
+    const configuredHtml = html
+      .replace('__POSTHOG_PROJECT_TOKEN_JSON__', JSON.stringify(process.env.POSTHOG_PROJECT_TOKEN || ''))
+      .replace('__POSTHOG_HOST_JSON__', JSON.stringify(process.env.POSTHOG_HOST || ''));
+    res.type('html').send(configuredHtml);
+  } catch (error) {
+    console.error('Failed to serve DREAMLAND HTML:', error?.message || error);
+    res.status(500).send('DREAMLAND could not load. Please refresh and try again.');
+  }
+});
 app.get('/healthz', (req, res) => res.status(200).json({ ok: true, service: 'dreamland-3d' }));
 app.use('/vendor/three', express.static(path.join(__dirname, 'node_modules/three/build'), { maxAge: '7d', immutable: true }));
 app.use('/src', express.static(path.join(__dirname, 'src'), { maxAge: 0, etag: true }));
